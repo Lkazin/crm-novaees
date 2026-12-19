@@ -20,12 +20,12 @@ jobs:
       - name: Consultar RPC de leitura no Supabase
         env:
           SUPABASE_URL: ${{ secrets.CRM_SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ secrets.CRM_SUPABASE_ANON_KEY }}
+          SUPABASE_ANON_KEY: ${{ secrets.CRM_SUPABASE_ANON_KEY || secrets.CRM_SUPABASE_PUBLISHABLE_KEY }}
         run: |
           set -euo pipefail
           if [ -z "${SUPABASE_URL:-}" ] || [ -z "${SUPABASE_ANON_KEY:-}" ]; then
-            echo "Segredos CRM_SUPABASE_URL / CRM_SUPABASE_ANON_KEY não definidos. Encerrando sem executar."
-            exit 0
+            echo "::error::Segredos CRM_SUPABASE_URL e CRM_SUPABASE_ANON_KEY (ou CRM_SUPABASE_PUBLISHABLE_KEY) não definidos nos Secrets do GitHub Actions."
+            exit 1
           fi
           url="${SUPABASE_URL%/}/rest/v1/rpc/nw_crm_keepalive"
           for attempt in 1 2 3; do
@@ -33,6 +33,7 @@ jobs:
             status="$(curl --silent --show-error --output "$response_file" --write-out '%{http_code}' --max-time 15 \
               --request POST \
               --header "apikey: $SUPABASE_ANON_KEY" \
+              --header "Authorization: Bearer $SUPABASE_ANON_KEY" \
               --header 'Content-Type: application/json' \
               --data '{}' \
               "$url")" || status="000"
