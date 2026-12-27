@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { authorizeCrmInstance, resolveCanonicalCrmInstance } from "@/lib/crm/tenant-access";
+import { authorizeCrmInstance, patchCrmConfig, resolveCanonicalCrmInstance } from "@/lib/crm/tenant-access";
 import { verifyOperator, isAllowedOrigin } from "@/lib/crm/supabase-server";
 import { verifyMasterRequest } from "@/lib/crm/master-auth";
 import { getEffectiveTenantPlan, getRedis } from "@/lib/crm/plans";
@@ -596,6 +596,33 @@ export async function DELETE(req: NextRequest) {
 
     const tenantId = channelAccess.tenant.id;
     await syncChannelStatus(instanceName, tenantId, "disconnected");
+
+    // Regra global do CRM: desconectou o WhatsApp, registra o marco de corte para que
+    // conversas/mensagens antigas deste numero nao voltem para o Atendimento ao Vivo
+    // (nem se conectar outro WhatsApp no mesmo espaco). Os contatos continuam salvos
+    // normalmente na aba Contatos & Clientes.
+    try {
+      const resetIso = new Date().toISOString();
+      let existingResetMap: Record<string, string> = {};
+      if (supaUrl && supaKey) {
+        const sRes = await fetch(`${supaUrl}/rest/v1/crm_tenant_settings?tenant_id=eq.${encodeURIComponent(tenantId)}&select=business_description&limit=1`, {
+          headers: { apikey: supaKey, Authorization: `Bearer ${supaKey}` },
+          cache: "no-store",
+          signal: AbortSignal.timeout(4000)
+        });
+        if (sRes.ok) {
+          const rows = await sRes.json();
+          const raw = rows?.[0]?.business_description;
+          const parsed = typeof raw === "string" && raw.trim().startsWith("{") ? JSON.parse(raw) : (raw && typeof raw === "object" ? raw : {});
+          if (parsed?.channelResetAt && typeof parsed.channelResetAt === "object") {
+            existingResetMap = parsed.channelResetAt as Record<string, string>;
+          }
+        }
+      }
+      await patchCrmConfig(tenantId, {
+        channelResetAt: { ...existingResetMap, [instanceName]: resetIso }
+      });
+    } catch {}
 
     return NextResponse.json({
       success: true,

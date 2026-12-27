@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { normalizeLocalServiceUrl } from "@/lib/runtime-url";
-import { authorizeCrmInstance, resolveCanonicalCrmInstance } from "@/lib/crm/tenant-access";
+import { authorizeCrmInstance, patchCrmConfig, resolveCanonicalCrmInstance } from "@/lib/crm/tenant-access";
 import Redis from "ioredis";
 import { verifyOperator } from "@/lib/crm/supabase-server";
 import { verifyMasterRequest } from "@/lib/crm/master-auth";
@@ -235,6 +235,8 @@ export async function GET(req: NextRequest) {
 
       // Sync channel status in Supabase (qualquer estado diferente de "open" conta como desconectado; "connecting" nao e conectado)
       if (supaUrl && supaKey && !isChannelPausedByDowngrade) {
+        const prevChannel = channels.find((c: { instance_name: string; status: string }) => c.instance_name === instanceName);
+        const wasConnected = prevChannel?.status === "connected" || prevChannel?.status === "open";
         const dbStatus = isConnected ? "connected" : "disconnected";
         try {
           const patchRes = await fetch(`${supaUrl}/rest/v1/crm_channels?instance_name=eq.${encodeURIComponent(instanceName)}&tenant_id=eq.${tenantId}`, {
@@ -264,6 +266,38 @@ export async function GET(req: NextRequest) {
                 status: dbStatus
               })
             });
+          }
+          // Se o WhatsApp caiu externamente (pelo celular) ou trocou de numero neste espaco,
+          // registra o marco de corte para isolar conversas do WhatsApp antigo no Atendimento ao Vivo.
+          if ((wasConnected && !isConnected) || (isConnected && phoneNumber)) {
+            const sRes = await fetch(`${supaUrl}/rest/v1/crm_tenant_settings?tenant_id=eq.${encodeURIComponent(tenantId)}&select=business_description&limit=1`, {
+              headers: { apikey: supaKey, Authorization: "Bearer " + supaKey },
+              cache: "no-store",
+              signal: AbortSignal.timeout(3500)
+            });
+            const sRows = sRes.ok ? await sRes.json() : [];
+            const rawDesc = sRows?.[0]?.business_description;
+            const parsed = typeof rawDesc === "string" && rawDesc.trim().startsWith("{") ? JSON.parse(rawDesc) : (rawDesc && typeof rawDesc === "object" ? rawDesc : {});
+            const prevReset = (parsed?.channelResetAt && typeof parsed.channelResetAt === "object") ? parsed.channelResetAt as Record<string, string> : {};
+            const prevPhones = (parsed?.channelPhones && typeof parsed.channelPhones === "object") ? parsed.channelPhones as Record<string, string> : {};
+
+            if (wasConnected && !isConnected) {
+              await patchCrmConfig(tenantId, {
+                channelResetAt: { ...prevReset, [instanceName]: new Date().toISOString() }
+              });
+            } else if (isConnected && phoneNumber) {
+              const oldPhone = prevPhones[instanceName];
+              if (oldPhone && oldPhone !== phoneNumber) {
+                await patchCrmConfig(tenantId, {
+                  channelPhones: { ...prevPhones, [instanceName]: phoneNumber },
+                  channelResetAt: { ...prevReset, [instanceName]: new Date().toISOString() }
+                });
+              } else if (!oldPhone) {
+                await patchCrmConfig(tenantId, {
+                  channelPhones: { ...prevPhones, [instanceName]: phoneNumber }
+                });
+              }
+            }
           }
         } catch {}
       }

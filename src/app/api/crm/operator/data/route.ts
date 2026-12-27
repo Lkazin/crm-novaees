@@ -132,8 +132,12 @@ export async function GET(request: NextRequest) {
     const internalNotes = notesRes.status === "fulfilled" ? notesRes.value : [];
 
     const channelSlotMap = new Map<string, number>();
+    const connectedChannelById = new Map<string, ChannelRow>();
     for (const ch of channels) {
       channelSlotMap.set(ch.id, extractSlotFromInstanceName(ch.instance_name || ""));
+      if (ch.status === "connected" || ch.status === "open") {
+        connectedChannelById.set(ch.id, ch);
+      }
     }
 
     let tenantSettings: Record<string, unknown> = {};
@@ -151,6 +155,45 @@ export async function GET(request: NextRequest) {
     }
     const persistedConvTags = (tenantSettings.conversationTags as Record<string, string>) || {};
     const persistedConvPriorities = (tenantSettings.conversationPriorities as Record<string, { priority?: string }>) || {};
+    const channelResetAtMap = (tenantSettings.channelResetAt as Record<string, string>) || {};
+
+    // Regra global de todo CRM (Master e Cliente):
+    // 1. Conversas de canais desconectados NUNCA aparecem no Atendimento ao Vivo.
+    // 2. Conversas anteriores ao ultimo corte/desconexao do canal (channelResetAt) tambem
+    //    nao voltam ao conectar um novo WhatsApp. Os contatos continuam preservados em Contatos & Clientes.
+    const channelCutoffMsById = new Map<string, number>();
+    for (const [chId, ch] of connectedChannelById.entries()) {
+      const inst = (ch.instance_name || "").trim().toLowerCase();
+      const iso = (inst && channelResetAtMap[inst]) || (ch.instance_name && channelResetAtMap[ch.instance_name]) || "";
+      const parsedMs = iso ? Date.parse(iso) : NaN;
+      if (!Number.isNaN(parsedMs)) {
+        channelCutoffMsById.set(chId, parsedMs);
+      }
+    }
+
+    const activeRawConversations = rawConversations.filter((c) => {
+      if (!c.channel_id || !connectedChannelById.has(c.channel_id)) return false;
+      const cutoffMs = channelCutoffMsById.get(c.channel_id);
+      if (cutoffMs !== undefined) {
+        const lastMs = c.last_message_at ? Date.parse(c.last_message_at) : NaN;
+        if (Number.isNaN(lastMs) || lastMs <= cutoffMs) return false;
+      }
+      return true;
+    });
+    const activeConvCutoffById = new Map<string, number | undefined>();
+    for (const c of activeRawConversations) {
+      activeConvCutoffById.set(c.id, c.channel_id ? channelCutoffMsById.get(c.channel_id) : undefined);
+    }
+    const visibleMessages = messages.filter((m) => {
+      if (!activeConvCutoffById.has(m.conversation_id)) return false;
+      const cutoffMs = activeConvCutoffById.get(m.conversation_id);
+      if (cutoffMs !== undefined) {
+        const msgMs = m.created_at ? Date.parse(m.created_at) : NaN;
+        if (Number.isNaN(msgMs) || msgMs <= cutoffMs) return false;
+      }
+      return true;
+    });
+    const visibleInternalNotes = internalNotes.filter((n) => activeConvCutoffById.has(n.conversation_id));
     const persistedSurveys = Array.isArray(tenantSettings.satisfactionSurveys)
       ? (tenantSettings.satisfactionSurveys as Array<{ conversationId?: string; rating: number; comment: string; createdAt: string }>)
       : [];
@@ -193,7 +236,7 @@ export async function GET(request: NextRequest) {
           quotaUsed = Math.max(quotaUsed, parseInt(quotaUsedRaw || "0", 10));
         }
 
-        for (const c of rawConversations) {
+        for (const c of activeRawConversations) {
           const [rawEsc, rawTag, rawPrio] = await Promise.all([
             redis.get(`crm:escalation:${c.id}`).catch(() => null),
             redis.get(`crm:conv_tag:${c.id}`).catch(() => null),
@@ -212,8 +255,8 @@ export async function GET(request: NextRequest) {
     }
 
     // Derive logical conversation status, mode, priority, tag, slot & satisfaction
-    const mappedConversations: Conversation[] = rawConversations.map(c => {
-      const convMsgs = messages.filter(m => m.conversation_id === c.id);
+    const mappedConversations: Conversation[] = activeRawConversations.map(c => {
+      const convMsgs = visibleMessages.filter(m => m.conversation_id === c.id);
       const newestMsg = convMsgs[0];
       const pendingHandoff = pendingHandoffMap.get(c.id);
 
@@ -314,8 +357,7 @@ export async function GET(request: NextRequest) {
 
     // Enrich contacts with real WhatsApp profile pictures (cached 6h in Redis/memory)
     const activeChannelInstance =
-      channels.find(ch => ch.status === "connected" && ch.instance_name)?.instance_name ||
-      channels.find(ch => ch.instance_name)?.instance_name ||
+      channels.find(ch => (ch.status === "connected" || ch.status === "open") && ch.instance_name)?.instance_name ||
       "";
     let enrichedContacts: Contact[] = contacts;
     if (activeChannelInstance && contacts.length > 0) {
@@ -351,8 +393,8 @@ export async function GET(request: NextRequest) {
       dataHealth: (contactsRes.status === "rejected" || conversationsRes.status === "rejected") ? "degraded" : "healthy",
       contacts: enrichedContacts,
       conversations,
-      messages,
-      internalNotes,
+      messages: visibleMessages,
+      internalNotes: visibleInternalNotes,
       escalations,
       tags: crmFeatureAllowed(effectivePlan, "commercial_tags") ? tags : [],
       contactTags: crmFeatureAllowed(effectivePlan, "commercial_tags") ? contactTags : [],
