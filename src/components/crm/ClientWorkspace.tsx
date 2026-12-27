@@ -5,6 +5,7 @@ import { CrmToastStack, useCrmToast, CrmEmptyState } from "@/components/crm/CrmU
 import { QuotaExplainer } from "@/components/crm/QuotaExplainer";
 import { AsaasCheckoutPanel } from "@/components/crm/AsaasCheckoutPanel";
 import { TrialCountdownBadge } from "@/components/crm/TrialCountdownBadge";
+import { PrivateUrlBanner, ClientAccessUrlsCard } from "@/components/crm/PrivateUrlBanner";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import styles from "./ClientWorkspace.module.css";
@@ -2821,7 +2822,13 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
   }));
   function selectWorkspaceSection(id:Tab) {
     if (!canAccessTab(id)) return;
-    if (id === "artigos" && !embedded) { window.location.assign("/cliente/knowledge"); return; }
+    if (id === "artigos" && !embedded) {
+      const base = window.location.pathname.startsWith("/acesso-")
+        ? window.location.pathname.split("/").slice(0, 2).join("/")
+        : "/cliente";
+      window.location.assign(`${base}/knowledge`);
+      return;
+    }
     setActiveTab(id);
     if(id === "relatorios" && tenant) void fetchReports(tenant);
     if(id === "seguranca") void fetchClientRecoverySettings();
@@ -3404,6 +3411,9 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                 </button>
               </section>
             )}
+
+            {/* LEMBRETE PARA SALVAR O LINK EXCLUSIVO ALEATÓRIO DO PAINEL */}
+            {!embedded && <PrivateUrlBanner />}
 
             {/* BANNER INFORMATIVO: TESTE GRÁTIS DE 7 DIAS (COM RÉGUA PREVENTIVA DIAS 5, 6 E 7) */}
             {data?.plan?.isTrial && !isSuspended && (
@@ -7993,6 +8003,9 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
             {/* SEÇÃO SEGURANÇA & RECUPERAÇÃO DE SENHA */}
             {activeTab === "seguranca" && (
               <section className="op-section animate-fade-in" style={{ display: "grid", gap: "24px" }}>
+                {/* LINKS & URLs DE ACESSO DA EMPRESA (TITULAR E OPERADORES — SEM ADMIN) */}
+                {!embedded && <ClientAccessUrlsCard />}
+
                 {/* CARDS DE STATUS RÁPIDO */}
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "16px" }}>
                   <div className="op-card" style={{ padding: "20px", borderRadius: "16px" }}>

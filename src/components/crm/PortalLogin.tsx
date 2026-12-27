@@ -79,7 +79,7 @@ export default function PortalLogin({ scope }: { scope: "master" | "client" }) {
       .then(async response => (response.ok ? response.json() : null))
       .then(session => {
         if (active && session?.authenticated && session.role === scope) {
-          window.location.assign(master ? "/admin" : "/cliente");
+          window.location.assign(master ? "/admin" : (session.redirectTo || "/cliente"));
         }
       })
       .catch(() => {})
@@ -140,7 +140,7 @@ export default function PortalLogin({ scope }: { scope: "master" | "client" }) {
         setError(master ? "Este acesso é exclusivo da administração NovaesWeb." : "Use o acesso de cliente da sua empresa.");
         return;
       }
-      window.location.assign(master ? "/admin" : "/cliente");
+      window.location.assign(master ? "/admin" : (result.redirectTo || "/cliente"));
     } catch (cause) {
       setError(recover && cause instanceof Error ? cause.message : "Falha de comunicação. Tente novamente.");
     } finally {
@@ -281,7 +281,7 @@ export default function PortalLogin({ scope }: { scope: "master" | "client" }) {
       }
       const targetUrl = master ? "/admin" : (data.redirectTo || "/");
       setNotice(
-        master || targetUrl.startsWith("/cliente")
+        master || targetUrl.startsWith("/cliente") || targetUrl.startsWith("/acesso-")
           ? "Senha definitiva salva com sucesso! Entrando no painel..."
           : "Senha definitiva salva com sucesso! Redirecionando para o login..."
       );

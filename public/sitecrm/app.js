@@ -194,29 +194,182 @@ function clearFormError(form) {
   }
 }
 
+function formatBrWhatsapp(raw) {
+  const d = String(raw || "").replace(/\D/g, "").slice(0, 11);
+  if (d.length <= 2) return d;
+  if (d.length <= 6) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
+  if (d.length <= 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+}
+
 function bindLiveForms() {
-  // 1. REAL SELF-SERVICE 7-DAY TRIAL SIGNUP
+  // 1. REAL SELF-SERVICE 7-DAY TRIAL SIGNUP (2-STEP INTERACTIVE + DOUBLE PASSWORD)
   const signupForm = $("#form-trial-signup");
   if (signupForm) {
+    const step1 = $("#signup-step-1");
+    const step2 = $("#signup-step-2");
+    const pill1 = $("#step-pill-1");
+    const pill2 = $("#step-pill-2");
+    const nextBtn = $("#signup-next-btn");
+    const backBtn = $("#signup-back-btn");
+    const phoneInput = $("#signup-phone");
+    const passInput = $("#signup-pass");
+    const passConfirmInput = $("#signup-pass-confirm");
+    const strengthRow = $("#pass-strength-row");
+    const strengthBar = $("#pass-strength-bar");
+    const strengthLabel = $("#pass-strength-label");
+    const matchHint = $("#pass-match-hint");
+
+    function goToSignupStep(step) {
+      clearFormError(signupForm);
+      if (step === 1) {
+        if (step1) step1.hidden = false;
+        if (step2) step2.hidden = true;
+        pill1?.classList.add("active");
+        pill1?.classList.remove("done");
+        pill2?.classList.remove("active", "done");
+        $("#signup-store")?.focus();
+      } else {
+        if (step1) step1.hidden = true;
+        if (step2) step2.hidden = false;
+        pill1?.classList.remove("active");
+        pill1?.classList.add("done");
+        pill2?.classList.add("active");
+        $("#signup-email")?.focus();
+      }
+    }
+
+    function updatePasswordFeedback() {
+      const p1 = passInput?.value || "";
+      const p2 = passConfirmInput?.value || "";
+      if (strengthRow && strengthBar && strengthLabel) {
+        if (!p1) {
+          strengthRow.hidden = true;
+        } else {
+          strengthRow.hidden = false;
+          let score = 0;
+          if (p1.length >= 8) score += 1;
+          if (/[A-Z]/.test(p1) && /[a-z]/.test(p1)) score += 1;
+          if (/\d/.test(p1)) score += 1;
+          if (/[^A-Za-z0-9]/.test(p1) || p1.length >= 12) score += 1;
+          if (score <= 1) {
+            strengthBar.style.width = "30%";
+            strengthBar.style.background = "#fb7185";
+            strengthLabel.style.color = "#fb7185";
+            strengthLabel.textContent = p1.length < 8 ? "Mínimo 8 caracteres" : "Senha fraca";
+          } else if (score === 2) {
+            strengthBar.style.width = "65%";
+            strengthBar.style.background = "#facc15";
+            strengthLabel.style.color = "#fde047";
+            strengthLabel.textContent = "Senha boa";
+          } else {
+            strengthBar.style.width = "100%";
+            strengthBar.style.background = "#4ade80";
+            strengthLabel.style.color = "#4ade80";
+            strengthLabel.textContent = "Senha forte";
+          }
+        }
+      }
+      if (matchHint) {
+        if (!p2) {
+          matchHint.hidden = true;
+        } else if (p1 === p2 && p1.length >= 8) {
+          matchHint.hidden = false;
+          matchHint.className = "pass-match-hint ok";
+          matchHint.textContent = "✓ As senhas conferem perfeitamente";
+        } else {
+          matchHint.hidden = false;
+          matchHint.className = "pass-match-hint err";
+          matchHint.textContent = p1 !== p2 ? "✗ As duas senhas não são iguais" : "✗ A senha precisa ter no mínimo 8 caracteres";
+        }
+      }
+    }
+
+    phoneInput?.addEventListener("input", () => {
+      phoneInput.value = formatBrWhatsapp(phoneInput.value);
+    });
+    passInput?.addEventListener("input", updatePasswordFeedback);
+    passConfirmInput?.addEventListener("input", updatePasswordFeedback);
+
+    $$("[data-toggle-pass]", signupForm).forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const target = document.getElementById(btn.dataset.togglePass);
+        if (!target) return;
+        const showing = target.type === "text";
+        target.type = showing ? "password" : "text";
+        btn.textContent = showing ? "👁️" : "🙈";
+      });
+    });
+
+    nextBtn?.addEventListener("click", () => {
+      const storeVal = ($("#signup-store")?.value || "").trim();
+      const nameVal = ($("#signup-name")?.value || "").trim();
+      const phoneDigits = ($("#signup-phone")?.value || "").replace(/\D/g, "");
+      if (storeVal.length < 2) {
+        showFormError(signupForm, "Informe o nome da sua empresa ou loja para continuar.");
+        $("#signup-store")?.focus();
+        return;
+      }
+      if (nameVal.length < 2) {
+        showFormError(signupForm, "Informe seu nome completo para continuar.");
+        $("#signup-name")?.focus();
+        return;
+      }
+      if (phoneDigits.length < 10) {
+        showFormError(signupForm, "Informe um WhatsApp válido com DDD (ex.: (11) 99999-9999).");
+        $("#signup-phone")?.focus();
+        return;
+      }
+      goToSignupStep(2);
+    });
+
+    backBtn?.addEventListener("click", () => goToSignupStep(1));
+
     signupForm.addEventListener("submit", async (event) => {
       event.preventDefault();
       clearFormError(signupForm);
       const submitBtn = signupForm.querySelector('button[type="submit"]');
-      const originalText = submitBtn?.textContent || "Começar teste";
+      const originalText = submitBtn?.textContent || "Ativar 7 Dias Grátis →";
+
+      const fd = new FormData(signupForm);
+      const emailVal = String(fd.get("email") || "").trim();
+      const passVal = String(fd.get("password") || "");
+      const passConfirmVal = String(fd.get("passwordConfirm") || "");
+
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailVal)) {
+        showFormError(signupForm, "Informe um e-mail válido para acessar seu painel.");
+        $("#signup-email")?.focus();
+        return;
+      }
+      if (passVal.length < 8) {
+        showFormError(signupForm, "Sua senha precisa ter no mínimo 8 caracteres.");
+        passInput?.focus();
+        return;
+      }
+      if (passVal !== passConfirmVal) {
+        showFormError(signupForm, "As duas senhas digitadas não conferem. Verifique e digite novamente.");
+        passConfirmInput?.focus();
+        return;
+      }
+      if (!signupForm.querySelector("#signup-terms")?.checked) {
+        showFormError(signupForm, "Você precisa aceitar os Termos de Uso e Política de Privacidade (LGPD) para criar sua conta.");
+        return;
+      }
+
       if (submitBtn) {
         submitBtn.disabled = true;
         submitBtn.textContent = "Criando conta...";
       }
 
       try {
-        const fd = new FormData(signupForm);
         const payload = {
           storeName: String(fd.get("storeName") || "").trim(),
           ownerName: String(fd.get("name") || "").trim(),
           whatsapp: String(fd.get("phone") || "").trim(),
-          email: String(fd.get("email") || "").trim(),
-          password: String(fd.get("password") || ""),
+          email: emailVal,
+          password: passVal,
           interestedPlan: selectedInterestPlan || "",
+          termsAccepted: true,
         };
 
         const res = await fetch("/api/crm/public/trial-signup", {
@@ -232,15 +385,64 @@ function bindLiveForms() {
           return;
         }
 
+        const targetPath = data.redirectTo || "/acesso-9f4k2m8x7q3p6v1z5n0w4r2b9d6c";
+        const fullPanelUrl = `${window.location.origin}${targetPath}`;
         const success = signupForm.parentElement?.querySelector(".success");
         signupForm.hidden = true;
+        const stepsBar = $("#modal-signup .signup-steps-bar");
+        if (stepsBar) stepsBar.hidden = true;
         if (success) {
-          success.textContent = "Conta criada com sucesso! Seu teste grátis de 7 dias já está ativo. Entrando no seu painel...";
+          success.innerHTML = "";
+          const title = document.createElement("strong");
+          title.style.display = "block";
+          title.style.marginBottom = "8px";
+          title.textContent = "Conta criada! Seu teste grátis de 7 dias já está ativo.";
+
+          const warn = document.createElement("p");
+          warn.style.margin = "0 0 10px";
+          warn.style.fontSize = "13px";
+          warn.style.lineHeight = "1.5";
+          warn.textContent = "IMPORTANTE: Copie e guarde o link exclusivo do seu painel abaixo. Por segurança, o endereço é aleatório — se perder, será preciso chamar o suporte da NovaesWeb para receber novamente:";
+
+          const urlBox = document.createElement("div");
+          urlBox.style.padding = "10px 12px";
+          urlBox.style.borderRadius = "10px";
+          urlBox.style.background = "rgba(6, 2, 12, 0.72)";
+          urlBox.style.border = "1px solid rgba(236, 64, 132, 0.35)";
+          urlBox.style.fontFamily = "monospace";
+          urlBox.style.fontSize = "12px";
+          urlBox.style.wordBreak = "break-all";
+          urlBox.style.marginBottom = "12px";
+          urlBox.textContent = fullPanelUrl;
+
+          const btnRow = document.createElement("div");
+          btnRow.style.display = "flex";
+          btnRow.style.gap = "8px";
+          btnRow.style.flexWrap = "wrap";
+
+          const copyBtn = document.createElement("button");
+          copyBtn.type = "button";
+          copyBtn.className = "btn btn-ghost";
+          copyBtn.textContent = "📋 Copiar link e guardar";
+          copyBtn.addEventListener("click", async () => {
+            try {
+              await navigator.clipboard.writeText(fullPanelUrl);
+              copyBtn.textContent = "✅ Link copiado!";
+            } catch {}
+          });
+
+          const enterBtn = document.createElement("button");
+          enterBtn.type = "button";
+          enterBtn.className = "btn btn-primary";
+          enterBtn.textContent = "Acessar meu painel agora →";
+          enterBtn.addEventListener("click", () => {
+            window.location.assign(targetPath);
+          });
+
+          btnRow.append(copyBtn, enterBtn);
+          success.append(title, warn, urlBox, btnRow);
           success.classList.add("show");
         }
-        setTimeout(() => {
-          window.location.assign(data.redirectTo || "/cliente");
-        }, 900);
       } catch {
         showFormError(signupForm, "Falha de conexão. Tente novamente em instantes.");
       } finally {
@@ -292,7 +494,7 @@ function bindLiveForms() {
           success.classList.add("show");
         }
         setTimeout(() => {
-          window.location.assign(data.redirectTo || "/cliente");
+          window.location.assign(data.redirectTo || "/acesso-9f4k2m8x7q3p6v1z5n0w4r2b9d6c");
         }, 500);
       } catch {
         showFormError(loginForm, "Falha de comunicação. Tente novamente.");

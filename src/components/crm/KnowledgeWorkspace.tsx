@@ -109,7 +109,7 @@ export default function KnowledgeWorkspace({ embedded = false, tenantId = "" }: 
  const Heading = embedded ? "h3" : "h1";
  return <Container className={`${embedded ? "" : "kn-shell"} ${styles.workspace}`} aria-label="Base de conhecimento">
    {!embedded && <div className="kn-top">
-    <Link href="/cliente" className="adm-back"><ArrowLeft size={17}/> Voltar ao Painel da Loja</Link>
+    <Link href={typeof window !== "undefined" && window.location.pathname.startsWith("/acesso-") ? window.location.pathname.split("/").slice(0, 2).join("/") : "/cliente"} className="adm-back"><ArrowLeft size={17}/> Voltar ao Painel da Loja</Link>
     <span><Sparkles size={20}/> Treinamento da IA · Base de Conhecimento</span>
    </div>}
    <header className="adm-header">

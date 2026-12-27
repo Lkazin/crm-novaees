@@ -21,6 +21,7 @@ import {
   getActiveMasterOtpForIp
 } from "@/lib/crm/master-auth";
 import { findUserRecoveryPhoneByEmail, createRecoveryChallenge } from "@/lib/crm/recovery-store";
+import { resolveAppSurface, resolveClientWorkspacePath } from "@/lib/crm/surface";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -38,6 +39,9 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export async function GET(request: NextRequest) {
   try {
     const scope = request.nextUrl.searchParams.get("scope") || "";
+    const clientWorkspacePath = resolveClientWorkspacePath(
+      resolveAppSurface(request.headers.get("x-forwarded-host") || request.headers.get("host"))
+    );
 
     // If caller explicitly asked for client verification only:
     if (scope === "client") {
@@ -60,7 +64,7 @@ export async function GET(request: NextRequest) {
                 role: "client",
                 actor: operator.email || operator.id,
                 tenants,
-                redirectTo: "/cliente"
+                redirectTo: clientWorkspacePath
               });
             }
           }
@@ -103,7 +107,7 @@ export async function GET(request: NextRequest) {
               role: "client",
               actor: operator.email || operator.id,
               tenants,
-              redirectTo: "/cliente"
+              redirectTo: clientWorkspacePath
             });
           }
         }
@@ -330,11 +334,14 @@ export async function POST(request: NextRequest) {
           }, 403);
         }
 
+        const clientWorkspacePath = resolveClientWorkspacePath(
+          resolveAppSurface(request.headers.get("x-forwarded-host") || request.headers.get("host"))
+        );
         const maxAge = Math.max(60, Math.min(supaMaxAge - 30, 3600));
         const response = NextResponse.json({
           success: true,
           role: "client",
-          redirectTo: "/cliente",
+          redirectTo: clientWorkspacePath,
           tenants: activeTenants,
           actor: supaUserEmail || supaUserId
         });

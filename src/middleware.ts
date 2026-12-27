@@ -1,5 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { evaluateSurfaceRoute, resolveAppSurface } from "@/lib/crm/surface";
+import {
+  evaluateSurfaceRoute,
+  isObfuscatedClientWorkspacePath,
+  mapObfuscatedClientToInternalPath,
+  resolveAppSurface,
+  resolveClientWorkspacePath,
+} from "@/lib/crm/surface";
 
 export const config = {
   matcher: [
@@ -158,13 +164,16 @@ export async function middleware(request: NextRequest) {
     return NextResponse.redirect(new URL(target, request.url));
   }
 
+  const isObfuscatedClient = isObfuscatedClientWorkspacePath(pathname);
+
   const needsMasterCheck =
     pathname === "/admin" ||
     pathname.startsWith("/admin/") ||
     pathname === "/novaescrmadm" ||
     pathname === "/novaescrmadm/" ||
     pathname === "/cliente" ||
-    pathname.startsWith("/cliente/");
+    pathname.startsWith("/cliente/") ||
+    isObfuscatedClient;
 
   const hasValidMaster = needsMasterCheck ? await verifyMasterCookieInEdge(masterCookie) : false;
   const hasValidOperator = isValidOperatorJwtFormat(operatorCookie);
@@ -191,9 +200,9 @@ export async function middleware(request: NextRequest) {
     return NextResponse.next();
   }
 
-  // 4. Protect /cliente routes: must have Client/Operator session cookie or valid Master preview
-  if (pathname === "/cliente" || pathname.startsWith("/cliente/")) {
-    if (pathname === "/cliente" && hasValidMaster && request.nextUrl.searchParams.get("tenant") === "novaesweb") {
+  // 4. Protect obfuscated client workspace ("/workspace-nw-8f3k") and internal "/cliente" routes
+  if (isObfuscatedClient || pathname === "/cliente" || pathname.startsWith("/cliente/")) {
+    if ((pathname === "/cliente" || isObfuscatedClient) && hasValidMaster && request.nextUrl.searchParams.get("tenant") === "novaesweb") {
       return NextResponse.redirect(new URL("/admin?section=crm", request.url));
     }
     if (!hasValidOperator && !hasValidMaster) {
@@ -201,6 +210,11 @@ export async function middleware(request: NextRequest) {
       const loginUrl = new URL(loginPath, request.url);
       loginUrl.searchParams.set("error", "unauthorized_client");
       return NextResponse.redirect(loginUrl);
+    }
+    if (isObfuscatedClient) {
+      const rewritten = new URL(mapObfuscatedClientToInternalPath(pathname), request.url);
+      rewritten.search = request.nextUrl.search;
+      return NextResponse.rewrite(rewritten);
     }
     return NextResponse.next();
   }
@@ -213,7 +227,7 @@ export async function middleware(request: NextRequest) {
     }
 
     if (hasValidOperator) {
-      return NextResponse.redirect(new URL("/cliente", request.url));
+      return NextResponse.redirect(new URL(resolveClientWorkspacePath(surface), request.url));
     }
     return NextResponse.next();
   }

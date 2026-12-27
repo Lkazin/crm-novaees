@@ -124,14 +124,16 @@ export async function GET(request: NextRequest) {
       let suspension: { isSuspended?: boolean; publicReason?: string; internalNote?: string; updatedAt?: string } = {};
       let paymentHistory: Array<Record<string, unknown>> = [];
       let upgradeRequests: Array<Record<string, unknown>> = [];
-      let businessDetails = {
+      let asaasBilling: Record<string, unknown> | null = null;
+      let businessDetails: Record<string, string> = {
         customerId: "",
         ownerName: "",
         ownerEmail: "",
         niche: "",
         businessWhatsapp: "",
         document: "",
-        agentName: ""
+        agentName: "",
+        signupSource: ""
       };
 
       const rawDesc = settingsMap.get(t.id) || "";
@@ -149,6 +151,9 @@ export async function GET(request: NextRequest) {
           }
           if (Array.isArray(parsed.upgradeRequests)) {
             upgradeRequests = parsed.upgradeRequests;
+          }
+          if (parsed.asaasBilling && typeof parsed.asaasBilling === "object") {
+            asaasBilling = parsed.asaasBilling;
           }
           if (parsed.businessDetails && typeof parsed.businessDetails === "object") {
             businessDetails = { ...businessDetails, ...parsed.businessDetails };
@@ -206,6 +211,8 @@ export async function GET(request: NextRequest) {
         maxWhatsappConnections: plan.maxWhatsappConnections ?? 0,
         suspension,
         paymentHistory,
+        asaasBilling,
+        signupSource: businessDetails.signupSource || "",
         upgradeRequests,
         plan
       });

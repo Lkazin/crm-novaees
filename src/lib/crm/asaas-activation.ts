@@ -70,6 +70,7 @@ export type StoredAsaasBilling = {
     pixEncodedImage?: string | null;
     pixPayload?: string | null;
     pixExpirationDate?: string | null;
+    pixLocalExpiresAt?: string | null;
     createdAt: string;
   };
   invoices?: StoredAsaasInvoice[];

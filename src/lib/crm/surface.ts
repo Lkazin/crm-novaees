@@ -1,5 +1,9 @@
 export type AppSurface = "all" | "public" | "site" | "client" | "admin";
 
+export const PUBLIC_CLIENT_WORKSPACE_PATH =
+  (process.env.NEXT_PUBLIC_CLIENT_WORKSPACE_PATH || "/acesso-9f4k2m8x7q3p6v1z5n0w4r2b9d6c").trim().replace(/\/+$/, "") ||
+  "/acesso-9f4k2m8x7q3p6v1z5n0w4r2b9d6c";
+
 export type SurfaceRouteDecision =
   | { action: "allow"; surface: AppSurface }
   | { action: "not_found"; surface: AppSurface }
@@ -41,6 +45,10 @@ export function resolveAppSurface(
   return "all";
 }
 
+export function resolveClientWorkspacePath(surface: AppSurface): string {
+  return surface === "public" ? PUBLIC_CLIENT_WORKSPACE_PATH : "/cliente";
+}
+
 export function isAdminPath(pathname: string): boolean {
   return (
     pathname === "/admin" ||
@@ -50,6 +58,30 @@ export function isAdminPath(pathname: string): boolean {
     pathname === "/api/crm/admin" ||
     pathname.startsWith("/api/crm/admin/")
   );
+}
+
+export function isGuessableClientPath(pathname: string): boolean {
+  return (
+    pathname === "/cliente" ||
+    pathname.startsWith("/cliente/") ||
+    pathname === "/operator" ||
+    pathname.startsWith("/operator/")
+  );
+}
+
+export function isObfuscatedClientWorkspacePath(pathname: string): boolean {
+  return (
+    pathname === PUBLIC_CLIENT_WORKSPACE_PATH ||
+    pathname.startsWith(`${PUBLIC_CLIENT_WORKSPACE_PATH}/`)
+  );
+}
+
+export function mapObfuscatedClientToInternalPath(pathname: string): string {
+  if (pathname === PUBLIC_CLIENT_WORKSPACE_PATH) return "/cliente";
+  if (pathname.startsWith(`${PUBLIC_CLIENT_WORKSPACE_PATH}/`)) {
+    return `/cliente${pathname.slice(PUBLIC_CLIENT_WORKSPACE_PATH.length)}`;
+  }
+  return pathname;
 }
 
 export function evaluateSurfaceRoute(pathname: string, surface: AppSurface): SurfaceRouteDecision {
@@ -62,6 +94,10 @@ export function evaluateSurfaceRoute(pathname: string, surface: AppSurface): Sur
   }
 
   if (surface === "public") {
+    // Block easy-to-guess /cliente and /operator paths on the public domain
+    if (isGuessableClientPath(pathname)) {
+      return { action: "not_found", surface };
+    }
     if (pathname === "/") {
       return { action: "rewrite", surface, destination: "/site" };
     }
@@ -69,6 +105,9 @@ export function evaluateSurfaceRoute(pathname: string, surface: AppSurface): Sur
   }
 
   if (surface === "site") {
+    if (isGuessableClientPath(pathname)) {
+      return { action: "not_found", surface };
+    }
     if (pathname === "/") {
       return { action: "rewrite", surface, destination: "/site" };
     }

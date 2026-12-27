@@ -42,6 +42,154 @@
       .login-helper-link:hover {
         color: var(--text);
       }
+      .terms-check-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 9px;
+        margin: 10px 0 14px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: rgba(107, 3, 204, 0.14);
+        border: 1px solid rgba(236, 64, 132, 0.28);
+        font-size: 12px;
+        line-height: 1.45;
+        color: var(--text-soft);
+      }
+      .terms-check-row input[type="checkbox"] {
+        width: 16px;
+        height: 16px;
+        margin-top: 2px;
+        flex-shrink: 0;
+        accent-color: #ec4084;
+      }
+      .terms-link-btn {
+        background: none;
+        border: 0;
+        padding: 0;
+        color: #fcfaff;
+        text-decoration: underline;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .terms-scroll {
+        max-height: 55vh;
+        overflow-y: auto;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        font-size: 13px;
+        line-height: 1.6;
+        color: var(--text-soft);
+        margin-bottom: 14px;
+        padding-right: 4px;
+      }
+      .terms-scroll strong {
+        color: var(--text);
+      }
+      .signup-steps-bar {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin: 0 0 14px;
+      }
+      .signup-step-pill {
+        flex: 1;
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        padding: 7px 10px;
+        border-radius: 10px;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--text-soft);
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        transition: all 0.2s ease;
+      }
+      .signup-step-pill.active {
+        color: #fcfaff;
+        background: rgba(236, 64, 132, 0.16);
+        border-color: rgba(236, 64, 132, 0.45);
+      }
+      .signup-step-pill.done {
+        color: #86efac;
+        background: rgba(34, 197, 94, 0.12);
+        border-color: rgba(34, 197, 94, 0.35);
+      }
+      .signup-step-num {
+        width: 20px;
+        height: 20px;
+        border-radius: 999px;
+        display: inline-grid;
+        place-items: center;
+        font-size: 11px;
+        font-weight: 800;
+        background: rgba(255, 255, 255, 0.1);
+      }
+      .signup-step-pill.active .signup-step-num {
+        background: var(--grad);
+        color: #fff;
+      }
+      .signup-step-pill.done .signup-step-num {
+        background: #22c55e;
+        color: #052e16;
+      }
+      .pass-input-wrap {
+        position: relative;
+        display: flex;
+        align-items: center;
+      }
+      .pass-input-wrap input {
+        width: 100%;
+        padding-right: 44px;
+      }
+      .pass-eye-btn {
+        position: absolute;
+        right: 10px;
+        background: none;
+        border: 0;
+        color: var(--text-soft);
+        cursor: pointer;
+        padding: 4px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .pass-eye-btn:hover {
+        color: var(--text);
+      }
+      .pass-strength-row {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 6px;
+        font-size: 11.5px;
+        font-weight: 700;
+      }
+      .pass-strength-track {
+        flex: 1;
+        height: 5px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.1);
+        overflow: hidden;
+      }
+      .pass-strength-bar {
+        height: 100%;
+        width: 0%;
+        border-radius: 999px;
+        transition: width 0.25s ease, background 0.25s ease;
+      }
+      .pass-match-hint {
+        margin-top: 5px;
+        font-size: 12px;
+        font-weight: 700;
+      }
+      .pass-match-hint.ok {
+        color: #4ade80;
+      }
+      .pass-match-hint.err {
+        color: #fb7185;
+      }
     </style>
   </head>
   <body>
@@ -538,6 +686,7 @@
           <a href="#niveis">Níveis de IA</a>
           <a href="#planos">Planos</a>
           <a href="#duvidas" data-open="modal-faq">Dúvidas</a>
+          <a href="#termos" data-open="modal-terms">Termos &amp; Privacidade (LGPD)</a>
         </div>
       </div>
     </footer>
@@ -560,32 +709,79 @@
     <div class="modal-backdrop" id="modal-signup" aria-hidden="true">
       <div class="modal" role="dialog" aria-labelledby="signup-title">
         <h2 id="signup-title">Criar conta grátis (7 dias)</h2>
-        <p>Teste o Novaes CRM IA sem cartão de crédito. Ao final, assine online com PIX ou Cartão.</p>
+        <p>Teste o Novaes CRM IA sem cartão de crédito. Ativação imediata após o cadastro.</p>
+
+        <div class="signup-steps-bar" aria-label="Etapas do cadastro">
+          <div class="signup-step-pill active" id="step-pill-1">
+            <span class="signup-step-num">1</span>
+            <span>Sua Empresa</span>
+          </div>
+          <div class="signup-step-pill" id="step-pill-2">
+            <span class="signup-step-num">2</span>
+            <span>Login &amp; Senha</span>
+          </div>
+        </div>
+
         <div class="form-error" hidden></div>
-        <form id="form-trial-signup">
-          <div class="field">
-            <label for="signup-store">Nome da empresa / loja</label>
-            <input id="signup-store" name="storeName" placeholder="Ex.: Pizzaria Bella Massa" required />
+
+        <form id="form-trial-signup" novalidate>
+          <!-- ETAPA 1: DADOS DA EMPRESA -->
+          <div id="signup-step-1">
+            <div class="field">
+              <label for="signup-store">Nome da empresa / loja</label>
+              <input id="signup-store" name="storeName" placeholder="Ex.: Pizzaria Bella Massa" required />
+            </div>
+            <div class="field">
+              <label for="signup-name">Seu nome completo</label>
+              <input id="signup-name" name="name" placeholder="Como devemos te chamar?" required />
+            </div>
+            <div class="field">
+              <label for="signup-phone">WhatsApp da empresa (com DDD)</label>
+              <input id="signup-phone" name="phone" inputmode="tel" placeholder="(11) 99999-9999" required />
+            </div>
+            <div class="modal-actions">
+              <button class="btn btn-ghost" type="button" data-close>Cancelar</button>
+              <button class="btn btn-primary" type="button" id="signup-next-btn">Continuar →</button>
+            </div>
           </div>
-          <div class="field">
-            <label for="signup-name">Seu nome</label>
-            <input id="signup-name" name="name" placeholder="Seu nome completo" required />
-          </div>
-          <div class="field">
-            <label for="signup-phone">WhatsApp (com DDD)</label>
-            <input id="signup-phone" name="phone" placeholder="(11) 99999-9999" required />
-          </div>
-          <div class="field">
-            <label for="signup-email">E-mail de acesso</label>
-            <input id="signup-email" name="email" type="email" placeholder="voce@suaempresa.com" required />
-          </div>
-          <div class="field">
-            <label for="signup-pass">Crie sua senha (mínimo 8 caracteres)</label>
-            <input id="signup-pass" name="password" type="password" minlength="8" placeholder="Mínimo 8 caracteres" required />
-          </div>
-          <div class="modal-actions">
-            <button class="btn btn-ghost" type="button" data-close>Cancelar</button>
-            <button class="btn btn-primary" type="submit">Começar teste grátis</button>
+
+          <!-- ETAPA 2: E-MAIL, SENHA DUPLA COM VISUALIZADOR E TERMOS -->
+          <div id="signup-step-2" hidden>
+            <div class="field">
+              <label for="signup-email">E-mail de acesso</label>
+              <input id="signup-email" name="email" type="email" placeholder="voce@suaempresa.com" required />
+            </div>
+            <div class="field">
+              <label for="signup-pass">Crie sua senha (mínimo 8 caracteres)</label>
+              <div class="pass-input-wrap">
+                <input id="signup-pass" name="password" type="password" minlength="8" placeholder="Digite sua senha" required />
+                <button type="button" class="pass-eye-btn" data-toggle-pass="signup-pass" aria-label="Mostrar ou ocultar senha">👁️</button>
+              </div>
+              <div class="pass-strength-row" id="pass-strength-row" hidden>
+                <div class="pass-strength-track"><div class="pass-strength-bar" id="pass-strength-bar"></div></div>
+                <span id="pass-strength-label"></span>
+              </div>
+            </div>
+            <div class="field">
+              <label for="signup-pass-confirm">Repita a senha para confirmar</label>
+              <div class="pass-input-wrap">
+                <input id="signup-pass-confirm" name="passwordConfirm" type="password" minlength="8" placeholder="Digite a mesma senha novamente" required />
+                <button type="button" class="pass-eye-btn" data-toggle-pass="signup-pass-confirm" aria-label="Mostrar ou ocultar confirmação de senha">👁️</button>
+              </div>
+              <div class="pass-match-hint" id="pass-match-hint" hidden></div>
+            </div>
+            <label class="terms-check-row">
+              <input id="signup-terms" name="termsAccepted" type="checkbox" required />
+              <span>
+                Li e aceito os
+                <button type="button" class="terms-link-btn" data-open="modal-terms">Termos de Uso, Política de Privacidade (LGPD) e Segurança de Pagamento</button>
+                da NovaesWeb. Estou ciente de que meus dados financeiros/cartão nunca ficam salvos pela NovaesWeb e ninguém consegue visualizá-los.
+              </span>
+            </label>
+            <div class="modal-actions">
+              <button class="btn btn-ghost" type="button" id="signup-back-btn">← Voltar</button>
+              <button class="btn btn-primary" type="submit">Ativar 7 Dias Grátis →</button>
+            </div>
           </div>
         </form>
         <div class="success">Conta criada! Seu teste de 7 dias já está ativo.</div>
@@ -666,6 +862,33 @@
         </div>
         <div class="modal-actions">
           <button class="btn btn-primary" type="button" data-close>Fechar</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="modal-terms" aria-hidden="true">
+      <div class="modal" role="dialog" aria-labelledby="terms-title" style="max-width: 640px;">
+        <h2 id="terms-title">Termos de Uso, Privacidade (LGPD) &amp; Segurança</h2>
+        <p>Transparência total antes do seu cadastro e de qualquer pagamento na NovaesWeb.</p>
+        <div class="terms-scroll">
+          <div>
+            <strong>1. Seus dados financeiros e cartão NUNCA são salvos nem visíveis:</strong> A NovaesWeb não armazena número de cartão de crédito, CVV nem senhas bancárias, e nenhum administrador tem acesso a esses dados. Qualquer pagamento futuro (PIX, Cartão ou Boleto) é processado diretamente em ambiente criptografado da instituição financeira regulamentada <strong>Asaas</strong> (padrão internacional PCI-DSS).
+          </div>
+          <div>
+            <strong>2. Uso exclusivo dos seus dados (LGPD — Lei nº 13.709/2018):</strong> Nome, empresa, e-mail, WhatsApp e (quando você escolher assinar) CPF/CNPJ servem exclusivamente para criar seu acesso isolado ao CRM, emitir cobranças/comprovantes oficiais e dar suporte à sua conta. Nunca vendemos ou compartilhamos seus dados com terceiros.
+          </div>
+          <div>
+            <strong>3. Teste Grátis de 7 Dias sem Cartão:</strong> Você testa o sistema por 7 dias corridos sem informar cartão de crédito e sem cobrança automática. Quando o prazo de 7 dias encerrar, a IA pausa e seus dados continuam 100% preservados até você escolher e ativar um plano.
+          </div>
+          <div>
+            <strong>4. Planos, Taxa de Implantação Única e Validade do PIX:</strong> A Taxa de Implantação (quando aplicável) é cobrada uma única vez na primeira contratação e nunca se repete nas mensalidades futuras. Por segurança, todo QR Code PIX expira em <strong>4 minutos</strong> — vencendo o prazo, basta gerar um novo código atualizado.
+          </div>
+          <div>
+            <strong>5. Isolamento Total e Cancelamento:</strong> Suas conversas, contatos e base de conhecimento ficam 100% isolados da conta de outras empresas. Sem fidelidade abusiva e com garantia de arrependimento de 7 dias conforme o Código de Defesa do Consumidor (art. 49).
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-primary" type="button" data-close>Entendi e Fechar</button>
         </div>
       </div>
     </div>

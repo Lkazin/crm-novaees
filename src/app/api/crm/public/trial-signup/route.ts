@@ -10,6 +10,7 @@ import {
 } from "@/lib/crm/plans";
 import type { StoredTenantConfig } from "@/lib/crm/settings-types";
 import { TENANT_UUID } from "@/lib/crm/tenant-access";
+import { resolveAppSurface, resolveClientWorkspacePath } from "@/lib/crm/surface";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -88,6 +89,15 @@ export async function POST(request: NextRequest) {
     }
     if (password.length < 8 || password.length > 128) {
       return privateJson({ error: "invalid_password", message: "Crie uma senha com pelo menos 8 caracteres." }, 400);
+    }
+    if (body.termsAccepted !== true) {
+      return privateJson(
+        {
+          error: "terms_not_accepted",
+          message: "É obrigatório aceitar os Termos de Uso e Política de Privacidade (LGPD) da NovaesWeb.",
+        },
+        400
+      );
     }
 
     // 1. IP rate limit & anti-abuse checks
@@ -263,6 +273,11 @@ export async function POST(request: NextRequest) {
           createdAt: trialStartedAt,
         },
       ],
+      termsAcceptance: {
+        accepted: true,
+        acceptedAt: trialStartedAt,
+        version: "2026-lgpd-v1",
+      },
     };
 
     const rSettings = await fetch(`${url}/rest/v1/crm_tenant_settings`, {
@@ -361,14 +376,17 @@ export async function POST(request: NextRequest) {
       await redis.set(`crm:trial:registered:phone:${whatsappDigits}`, tenantId, "EX", 365 * 86400).catch(() => {});
     }
 
-    // 10. Auto-login the new owner immediately so they land directly inside /cliente
+    // 10. Auto-login the new owner immediately so they land directly inside their workspace
+    const redirectTo = resolveClientWorkspacePath(
+      resolveAppSurface(request.headers.get("x-forwarded-host") || request.headers.get("host"))
+    );
     const response = NextResponse.json(
       {
         created: true,
         tenantId,
         storeName,
         trialExpiresAt,
-        redirectTo: "/cliente",
+        redirectTo,
       },
       {
         status: 201,

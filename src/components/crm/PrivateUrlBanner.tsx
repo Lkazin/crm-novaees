@@ -1,0 +1,313 @@
+"use client";
+
+import React, { useEffect, useState } from "react";
+import { Check, Copy, Globe, Link2, LockKeyhole, Users, X } from "lucide-react";
+
+const DISMISS_KEY = "nw_private_panel_url_saved_v1";
+const PUBLIC_CLIENT_BASE = "/acesso-9f4k2m8x7q3p6v1z5n0w4r2b9d6c";
+
+function resolvePublicOrigin(): string {
+  if (typeof window === "undefined") return "https://crm.novaesweb.site";
+  const host = window.location.hostname.toLowerCase();
+  // Never expose internal Railway hostnames as customer-facing URLs
+  if (host.endsWith(".up.railway.app")) {
+    return "https://crm.novaesweb.site";
+  }
+  return window.location.origin;
+}
+
+export function PrivateUrlBanner() {
+  const [panelUrl, setPanelUrl] = useState("");
+  const [copied, setCopied] = useState(false);
+  const [dismissed, setDismissed] = useState(true);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    if (!window.location.pathname.startsWith("/acesso-")) return;
+    const base = window.location.pathname.split("/").slice(0, 2).join("/");
+    setPanelUrl(`${window.location.origin}${base}`);
+    try {
+      setDismissed(localStorage.getItem(DISMISS_KEY) === "1");
+    } catch {
+      setDismissed(false);
+    }
+  }, []);
+
+  if (!panelUrl || dismissed) return null;
+
+  async function handleCopy() {
+    try {
+      await navigator.clipboard.writeText(panelUrl);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 3000);
+    } catch {}
+  }
+
+  function handleDismiss() {
+    setDismissed(true);
+    try {
+      localStorage.setItem(DISMISS_KEY, "1");
+    } catch {}
+  }
+
+  return (
+    <section
+      aria-label="Endereço exclusivo do painel"
+      style={{
+        background: "#f5f3ff",
+        border: "1.5px solid #c4b5fd",
+        borderRadius: "14px",
+        padding: "14px 18px",
+        marginBottom: "18px",
+        display: "flex",
+        alignItems: "center",
+        justifyContent: "space-between",
+        flexWrap: "wrap",
+        gap: "12px",
+      }}
+    >
+      <div style={{ display: "flex", alignItems: "flex-start", gap: "12px", flex: "1 1 320px" }}>
+        <div
+          style={{
+            width: "36px",
+            height: "36px",
+            borderRadius: "10px",
+            background: "#ede9fe",
+            border: "1px solid #c4b5fd",
+            display: "grid",
+            placeItems: "center",
+            flexShrink: 0,
+            marginTop: "2px",
+          }}
+        >
+          <LockKeyhole size={18} color="#6d28d9" />
+        </div>
+        <div style={{ display: "flex", flexDirection: "column", gap: "4px", minWidth: 0 }}>
+          <strong style={{ fontSize: "14px", color: "#0f172a" }}>
+            Copie e guarde o link exclusivo do seu painel
+          </strong>
+          <span style={{ fontSize: "12.5px", color: "#475569", lineHeight: 1.45 }}>
+            Por segurança, este endereço é aleatório e não pode ser adivinhado. Salve nos favoritos ou no seu WhatsApp — se perder, só entrando em contato com o suporte da NovaesWeb para receber novamente.
+          </span>
+          <code
+            style={{
+              marginTop: "4px",
+              padding: "6px 10px",
+              borderRadius: "8px",
+              background: "#ffffff",
+              border: "1px solid #ddd6fe",
+              color: "#5b21b6",
+              fontSize: "12px",
+              fontWeight: 700,
+              wordBreak: "break-all",
+            }}
+          >
+            {panelUrl}
+          </code>
+        </div>
+      </div>
+
+      <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+        <button
+          type="button"
+          onClick={() => void handleCopy()}
+          style={{
+            padding: "9px 14px",
+            borderRadius: "10px",
+            border: "none",
+            background: copied ? "#059669" : "linear-gradient(135deg, #7c3aed, #6d28d9)",
+            color: "#ffffff",
+            fontWeight: 700,
+            fontSize: "12.5px",
+            cursor: "pointer",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "6px",
+          }}
+        >
+          {copied ? <Check size={15} /> : <Copy size={15} />}
+          {copied ? "Link copiado!" : "Copiar link e guardar"}
+        </button>
+        <button
+          type="button"
+          onClick={handleDismiss}
+          title="Já salvei o link"
+          style={{
+            padding: "8px 10px",
+            borderRadius: "9px",
+            border: "1px solid #ddd6fe",
+            background: "#ffffff",
+            color: "#64748b",
+            fontWeight: 600,
+            fontSize: "12px",
+            cursor: "pointer",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "4px",
+          }}
+        >
+          <X size={14} /> Já salvei
+        </button>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Customer-facing URLs card inside Account & Security tab.
+ * Shows ONLY client/operator URLs — NEVER exposes Master/Admin URLs.
+ */
+export function ClientAccessUrlsCard() {
+  const [origin, setOrigin] = useState("https://crm.novaesweb.site");
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    setOrigin(resolvePublicOrigin());
+  }, []);
+
+  const links = [
+    {
+      id: "client_panel",
+      title: "URL Exclusiva do Painel do Cliente",
+      description: "Endereço privado e aleatório para você acessar diretamente o painel da sua empresa. Guarde nos favoritos!",
+      url: `${origin}${PUBLIC_CLIENT_BASE}`,
+      icon: <LockKeyhole size={18} color="#6d28d9" />,
+      badge: "Privado",
+    },
+    {
+      id: "operator_login",
+      title: "URL de Acesso para Operadores (Equipe)",
+      description: "Envie este link aos atendentes cadastrados na aba Equipe para eles fazerem login com e-mail e senha.",
+      url: `${origin}/entrar`,
+      icon: <Users size={18} color="#2563eb" />,
+      badge: "Equipe",
+    },
+    {
+      id: "public_site",
+      title: "Site Oficial Novaes CRM IA",
+      description: "Página principal da plataforma com planos e central de dúvidas.",
+      url: origin,
+      icon: <Globe size={18} color="#059669" />,
+      badge: "Site",
+    },
+  ];
+
+  async function copyLink(id: string, url: string) {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopiedId(id);
+      setTimeout(() => setCopiedId((prev) => (prev === id ? null : prev)), 2500);
+    } catch {}
+  }
+
+  return (
+    <div className="op-card" style={{ padding: "22px", borderRadius: "16px", display: "flex", flexDirection: "column", gap: "16px" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+        <div
+          style={{
+            width: "40px",
+            height: "40px",
+            borderRadius: "11px",
+            background: "#f5f3ff",
+            border: "1px solid #ddd6fe",
+            display: "grid",
+            placeItems: "center",
+            flexShrink: 0,
+          }}
+        >
+          <Link2 size={20} color="#6d28d9" />
+        </div>
+        <div>
+          <h3 style={{ margin: 0, fontSize: "17px", fontWeight: 800, color: "var(--crm-ink)" }}>
+            URLs &amp; Links de Acesso da Sua Empresa
+          </h3>
+          <p style={{ margin: "3px 0 0", fontSize: "13px", color: "var(--crm-muted)" }}>
+            Copie e guarde seus links oficiais de acesso do titular e da sua equipe de operadores.
+          </p>
+        </div>
+      </div>
+
+      <div style={{ display: "grid", gap: "12px" }}>
+        {links.map((item) => {
+          const isCopied = copiedId === item.id;
+          return (
+            <div
+              key={item.id}
+              style={{
+                padding: "14px 16px",
+                borderRadius: "12px",
+                background: "#f8fafc",
+                border: "1px solid #e2e8f0",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                flexWrap: "wrap",
+                gap: "12px",
+              }}
+            >
+              <div style={{ display: "flex", alignItems: "flex-start", gap: "11px", flex: "1 1 300px", minWidth: 0 }}>
+                <div style={{ marginTop: "2px", flexShrink: 0 }}>{item.icon}</div>
+                <div style={{ display: "flex", flexDirection: "column", gap: "3px", minWidth: 0, width: "100%" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                    <strong style={{ fontSize: "14px", color: "#0f172a" }}>{item.title}</strong>
+                    <span
+                      style={{
+                        fontSize: "10.5px",
+                        fontWeight: 800,
+                        padding: "2px 8px",
+                        borderRadius: "999px",
+                        background: "#ede9fe",
+                        color: "#5b21b6",
+                        textTransform: "uppercase",
+                      }}
+                    >
+                      {item.badge}
+                    </span>
+                  </div>
+                  <span style={{ fontSize: "12.5px", color: "#64748b" }}>{item.description}</span>
+                  <code
+                    style={{
+                      marginTop: "4px",
+                      padding: "6px 10px",
+                      borderRadius: "8px",
+                      background: "#ffffff",
+                      border: "1px solid #e2e8f0",
+                      color: "#334155",
+                      fontSize: "12px",
+                      fontWeight: 700,
+                      wordBreak: "break-all",
+                    }}
+                  >
+                    {item.url}
+                  </code>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => void copyLink(item.id, item.url)}
+                style={{
+                  padding: "9px 14px",
+                  borderRadius: "10px",
+                  border: "none",
+                  background: isCopied ? "#059669" : "linear-gradient(135deg, #7c3aed, #6d28d9)",
+                  color: "#ffffff",
+                  fontWeight: 700,
+                  fontSize: "12.5px",
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  flexShrink: 0,
+                }}
+              >
+                {isCopied ? <Check size={14} /> : <Copy size={14} />}
+                {isCopied ? "Copiado!" : "Copiar URL"}
+              </button>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

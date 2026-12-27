@@ -235,6 +235,16 @@ export async function POST(request: NextRequest) {
     const billingType: AsaasBillingType =
       rawMethod === "CREDIT_CARD" || rawMethod === "BOLETO" ? rawMethod : "PIX";
 
+    if (body.termsAccepted !== true) {
+      return privateJson(
+        {
+          error: "terms_not_accepted",
+          message: "É obrigatório aceitar os Termos de Uso, Política de Privacidade (LGPD) e Regras de Cobrança antes de gerar o pagamento.",
+        },
+        400
+      );
+    }
+
     if (!TENANT_UUID.test(tenantId)) {
       return privateJson({ error: "invalid_tenant", message: "Empresa inválida." }, 400);
     }
@@ -347,6 +357,7 @@ export async function POST(request: NextRequest) {
     }
 
     const nowIso = new Date().toISOString();
+    const pixLocalExpiresAt = billingType === "PIX" ? new Date(Date.now() + 4 * 60 * 1000).toISOString() : null;
     const newInvoice: StoredAsaasInvoice = {
       paymentId: payment.id,
       subscriptionId: payment.subscription || null,
@@ -384,6 +395,7 @@ export async function POST(request: NextRequest) {
         pixEncodedImage: pixQrCode?.encodedImage || null,
         pixPayload: pixQrCode?.payload || null,
         pixExpirationDate: pixQrCode?.expirationDate || null,
+        pixLocalExpiresAt,
         createdAt: nowIso,
       },
       invoices: [newInvoice, ...existingInvoices.filter((i) => i.paymentId !== payment.id)].slice(0, 60),
@@ -399,6 +411,11 @@ export async function POST(request: NextRequest) {
     await patchCrmConfig(tenantId, {
       asaasBilling: updatedBilling,
       businessDetails,
+      termsAcceptance: {
+        accepted: true,
+        acceptedAt: nowIso,
+        version: "2026-lgpd-v1",
+      },
     });
 
     return privateJson(
@@ -414,6 +431,8 @@ export async function POST(request: NextRequest) {
           bankSlipUrl: payment.bankSlipUrl || null,
         },
         pixQrCode,
+        pixLocalExpiresAt,
+        createdAt: nowIso,
         breakdown,
       },
       201

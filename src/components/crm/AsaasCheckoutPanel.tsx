@@ -4,16 +4,19 @@ import React, { useCallback, useEffect, useState } from "react";
 import {
   Check,
   CheckCircle2,
+  Clock,
   Copy,
   CreditCard,
   ExternalLink,
   FileText,
+  LockKeyhole,
   MessageCircle,
   QrCode,
   RefreshCw,
   ShieldCheck,
   Sparkles,
   AlertCircle,
+  X,
 } from "lucide-react";
 
 type CheckoutBreakdown = {
@@ -90,6 +93,8 @@ type LatestCheckoutState = {
   pixEncodedImage?: string | null;
   pixPayload?: string | null;
   pixExpirationDate?: string | null;
+  pixLocalExpiresAt?: string | null;
+  createdAt?: string;
 };
 
 type CheckoutPayload = {
@@ -182,6 +187,9 @@ export function AsaasCheckoutPanel({
   const [successMsg, setSuccessMsg] = useState("");
   const [copiedPix, setCopiedPix] = useState(false);
   const [activeCheckout, setActiveCheckout] = useState<LatestCheckoutState | null>(null);
+  const [pixSecondsLeft, setPixSecondsLeft] = useState<number>(240);
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [termsModalOpen, setTermsModalOpen] = useState(false);
 
   const loadCheckout = useCallback(
     async (pollPaymentId?: string) => {
@@ -237,21 +245,50 @@ export function AsaasCheckoutPanel({
     void loadCheckout();
   }, [loadCheckout]);
 
+  // 4-minute hard countdown for PIX QR Code security
+  useEffect(() => {
+    if (!activeCheckout || activeCheckout.billingType !== "PIX") {
+      setPixSecondsLeft(240);
+      return;
+    }
+    const status = (activeCheckout.status || "").toUpperCase();
+    if (status === "RECEIVED" || status === "CONFIRMED") return;
+
+    const targetMs = activeCheckout.pixLocalExpiresAt
+      ? Date.parse(activeCheckout.pixLocalExpiresAt)
+      : activeCheckout.createdAt
+        ? Date.parse(activeCheckout.createdAt) + 4 * 60 * 1000
+        : Date.now() + 4 * 60 * 1000;
+
+    const tick = () => {
+      const diffSec = Math.max(0, Math.ceil((targetMs - Date.now()) / 1000));
+      setPixSecondsLeft(diffSec);
+    };
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [activeCheckout]);
+
   // Automatic status polling every 5s while waiting for a pending PIX / Credit Card payment
   useEffect(() => {
     if (!activeCheckout?.paymentId) return;
     const status = (activeCheckout.status || "").toUpperCase();
     if (status === "RECEIVED" || status === "CONFIRMED") return;
+    if (activeCheckout.billingType === "PIX" && pixSecondsLeft <= 0) return;
 
     const timer = setInterval(() => {
       void loadCheckout(activeCheckout.paymentId);
     }, 5000);
     return () => clearInterval(timer);
-  }, [activeCheckout?.paymentId, activeCheckout?.status, loadCheckout]);
+  }, [activeCheckout?.paymentId, activeCheckout?.status, activeCheckout?.billingType, pixSecondsLeft, loadCheckout]);
 
   async function handleGeneratePayment(e: React.FormEvent) {
     e.preventDefault();
     if (submitting || !tenantId) return;
+    if (!termsAccepted) {
+      setError("Para sua segurança, confirme que leu e aceitou os Termos de Uso e Política de Privacidade (LGPD) antes de prosseguir.");
+      return;
+    }
     setError("");
     setSuccessMsg("");
     setSubmitting(true);
@@ -270,6 +307,7 @@ export function AsaasCheckoutPanel({
           customerName,
           customerEmail,
           customerPhone,
+          termsAccepted: true,
         }),
       });
       const data = await res.json();
@@ -294,6 +332,8 @@ export function AsaasCheckoutPanel({
         pixEncodedImage: data.pixQrCode?.encodedImage || null,
         pixPayload: data.pixQrCode?.payload || null,
         pixExpirationDate: data.pixQrCode?.expirationDate || null,
+        pixLocalExpiresAt: data.pixLocalExpiresAt || (billingType === "PIX" ? new Date(Date.now() + 4 * 60 * 1000).toISOString() : null),
+        createdAt: data.createdAt || new Date().toISOString(),
       };
       setActiveCheckout(nextCheckout);
 
@@ -668,16 +708,41 @@ export function AsaasCheckoutPanel({
             <span style={{ fontSize: "12px", fontWeight: 800, color: "#6d28d9", textTransform: "uppercase" }}>
               Cobrança Asaas Gerada · {activeCheckout.planName}
             </span>
+            {activeCheckout.billingType === "PIX" && (
+              <span
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "6px",
+                  width: "fit-content",
+                  padding: "5px 12px",
+                  borderRadius: "999px",
+                  fontSize: "12.5px",
+                  fontWeight: 800,
+                  fontVariantNumeric: "tabular-nums",
+                  background: pixSecondsLeft <= 0 ? "#ffe4e6" : pixSecondsLeft <= 60 ? "#fef3c7" : "#ede9fe",
+                  color: pixSecondsLeft <= 0 ? "#be123c" : pixSecondsLeft <= 60 ? "#b45309" : "#6d28d9",
+                  border: `1px solid ${pixSecondsLeft <= 0 ? "#fda4af" : pixSecondsLeft <= 60 ? "#fcd34d" : "#c4b5fd"}`,
+                }}
+              >
+                <Clock size={14} />
+                {pixSecondsLeft > 0
+                  ? `QR Code PIX expira em ${String(Math.floor(pixSecondsLeft / 60)).padStart(2, "0")}:${String(pixSecondsLeft % 60).padStart(2, "0")}`
+                  : "Tempo limite de 4 minutos encerrado — gere um novo QR Code"}
+              </span>
+            )}
             <h4 style={{ margin: 0, fontSize: "24px", fontWeight: 900, color: "#0f172a" }}>
               Total hoje: R$ {activeCheckout.value.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
             </h4>
             <p style={{ margin: 0, fontSize: "13px", color: "#475569", lineHeight: 1.5 }}>
               {activeCheckout.billingType === "PIX"
-                ? "Escaneie o QR Code ou copie o código PIX abaixo. Assim que o pagamento for confirmado, seu plano será liberado automaticamente em segundos!"
+                ? pixSecondsLeft > 0
+                  ? "Escaneie o QR Code ou copie o código PIX em até 4 minutos. Assim que o pagamento for confirmado, seu plano será liberado automaticamente em segundos!"
+                  : "Por segurança, este QR Code PIX expirou após 4 minutos. Clique abaixo para gerar um novo QR Code atualizado."
                 : "Finalize seu pagamento com segurança no ambiente oficial do Asaas. Assim que confirmado, seu plano será liberado automaticamente."}
             </p>
 
-            {activeCheckout.pixPayload && (
+            {activeCheckout.pixPayload && pixSecondsLeft > 0 && (
               <div style={{ display: "flex", flexDirection: "column", gap: "8px", marginTop: "4px" }}>
                 <div
                   style={{
@@ -720,70 +785,94 @@ export function AsaasCheckoutPanel({
             )}
 
             <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginTop: "6px" }}>
-              {activeCheckout.invoiceUrl && (
-                <a
-                  href={activeCheckout.invoiceUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
+              {activeCheckout.billingType === "PIX" && pixSecondsLeft <= 0 ? (
+                <button
+                  type="button"
+                  onClick={() => setActiveCheckout(null)}
                   style={{
-                    padding: "9px 14px",
+                    padding: "10px 16px",
                     borderRadius: "10px",
-                    background: "#0f172a",
+                    border: "none",
+                    background: "linear-gradient(135deg, #7c3aed, #ec4899)",
                     color: "#fff",
-                    textDecoration: "none",
-                    fontWeight: 700,
+                    fontWeight: 800,
                     fontSize: "13px",
+                    cursor: "pointer",
                     display: "inline-flex",
                     alignItems: "center",
                     gap: "6px",
                   }}
                 >
-                  <ExternalLink size={15} /> Abrir Fatura Oficial Asaas
-                </a>
+                  <RefreshCw size={15} /> Gerar Novo QR Code PIX
+                </button>
+              ) : (
+                <>
+                  {activeCheckout.invoiceUrl && (
+                    <a
+                      href={activeCheckout.invoiceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={{
+                        padding: "9px 14px",
+                        borderRadius: "10px",
+                        background: "#0f172a",
+                        color: "#fff",
+                        textDecoration: "none",
+                        fontWeight: 700,
+                        fontSize: "13px",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "6px",
+                      }}
+                    >
+                      <ExternalLink size={15} /> Abrir Fatura Oficial Asaas
+                    </a>
+                  )}
+                  <button
+                    type="button"
+                    disabled={checkingPayment}
+                    onClick={() => {
+                      setCheckingPayment(true);
+                      void loadCheckout(activeCheckout.paymentId);
+                    }}
+                    style={{
+                      padding: "9px 14px",
+                      borderRadius: "10px",
+                      border: "1px solid #cbd5e1",
+                      background: "#fff",
+                      color: "#0f172a",
+                      fontWeight: 700,
+                      fontSize: "13px",
+                      cursor: "pointer",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "6px",
+                    }}
+                  >
+                    <RefreshCw size={14} /> {checkingPayment ? "Verificando..." : "Já paguei · Verificar agora"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveCheckout(null)}
+                    style={{
+                      padding: "9px 12px",
+                      borderRadius: "10px",
+                      border: "none",
+                      background: "transparent",
+                      color: "#64748b",
+                      fontWeight: 600,
+                      fontSize: "12.5px",
+                      cursor: "pointer",
+                    }}
+                  >
+                    Trocar plano / forma
+                  </button>
+                </>
               )}
-              <button
-                type="button"
-                disabled={checkingPayment}
-                onClick={() => {
-                  setCheckingPayment(true);
-                  void loadCheckout(activeCheckout.paymentId);
-                }}
-                style={{
-                  padding: "9px 14px",
-                  borderRadius: "10px",
-                  border: "1px solid #cbd5e1",
-                  background: "#fff",
-                  color: "#0f172a",
-                  fontWeight: 700,
-                  fontSize: "13px",
-                  cursor: "pointer",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "6px",
-                }}
-              >
-                <RefreshCw size={14} /> {checkingPayment ? "Verificando..." : "Já paguei · Verificar agora"}
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveCheckout(null)}
-                style={{
-                  padding: "9px 12px",
-                  borderRadius: "10px",
-                  border: "none",
-                  background: "transparent",
-                  color: "#64748b",
-                  fontWeight: 600,
-                  fontSize: "12.5px",
-                  cursor: "pointer",
-                }}
-              >
-                Trocar plano / forma
-              </button>
             </div>
           </div>
 
-          {activeCheckout.pixEncodedImage && (
+          {activeCheckout.pixEncodedImage && pixSecondsLeft > 0 && (
             <div
               style={{
                 display: "flex",
@@ -953,25 +1042,90 @@ export function AsaasCheckoutPanel({
             </div>
           </div>
 
+          {/* Aviso de Privacidade, Proteção de Dados e Termos Obrigatórios */}
+          <div
+            style={{
+              background: "#f5f3ff",
+              border: "1px solid #ddd6fe",
+              borderRadius: "12px",
+              padding: "14px 16px",
+              display: "flex",
+              flexDirection: "column",
+              gap: "10px",
+            }}
+          >
+            <div style={{ display: "flex", alignItems: "flex-start", gap: "10px", fontSize: "12.5px", color: "#334155", lineHeight: 1.5 }}>
+              <LockKeyhole size={18} color="#6d28d9" style={{ flexShrink: 0, marginTop: "2px" }} />
+              <div>
+                <strong style={{ color: "#0f172a", display: "block", marginBottom: "2px" }}>
+                  Privacidade &amp; Segurança dos Seus Dados (LGPD / PCI-DSS)
+                </strong>
+                A <strong>NovaesWeb nunca salva e ninguém consegue ver</strong> número do seu cartão de crédito, CVV ou senhas bancárias. Os dados informados acima (CPF/CNPJ, Nome e E-mail) são utilizados <strong>exclusivamente para emissão da cobrança e recibo oficial</strong> junto à instituição de pagamento regulamentada (Asaas). O QR Code PIX possui validade de segurança de <strong>4 minutos</strong>.
+              </div>
+            </div>
+
+            <label
+              style={{
+                display: "flex",
+                alignItems: "flex-start",
+                gap: "10px",
+                fontSize: "12.5px",
+                color: "#0f172a",
+                fontWeight: 600,
+                cursor: "pointer",
+                paddingTop: "6px",
+                borderTop: "1px solid #e9d5ff",
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={termsAccepted}
+                onChange={(e) => setTermsAccepted(e.target.checked)}
+                required
+                style={{ width: "16px", height: "16px", marginTop: "2px", accentColor: "#7c3aed", flexShrink: 0 }}
+              />
+              <span>
+                Li e aceito os{" "}
+                <button
+                  type="button"
+                  onClick={() => setTermsModalOpen(true)}
+                  style={{
+                    background: "none",
+                    border: "none",
+                    padding: 0,
+                    color: "#6d28d9",
+                    fontWeight: 800,
+                    textDecoration: "underline",
+                    cursor: "pointer",
+                    fontSize: "12.5px",
+                  }}
+                >
+                  Termos de Uso, Política de Privacidade (LGPD) e Regras de Cobrança da NovaesWeb
+                </button>
+                , ciente de que meus dados financeiros/cartão não são salvos pela NovaesWeb e servem apenas para o pagamento.
+              </span>
+            </label>
+          </div>
+
           <button
             type="submit"
-            disabled={submitting || !payload.asaasConfigured}
+            disabled={submitting || !payload.asaasConfigured || !termsAccepted}
             style={{
               padding: "13px 20px",
               borderRadius: "12px",
               border: "none",
-              background: payload.asaasConfigured
+              background: payload.asaasConfigured && termsAccepted
                 ? "linear-gradient(135deg, #7c3aed, #ec4899)"
                 : "#94a3b8",
               color: "#ffffff",
               fontWeight: 800,
               fontSize: "14.5px",
-              cursor: submitting || !payload.asaasConfigured ? "not-allowed" : "pointer",
+              cursor: submitting || !payload.asaasConfigured || !termsAccepted ? "not-allowed" : "pointer",
               display: "inline-flex",
               alignItems: "center",
               justifyContent: "center",
               gap: "8px",
-              boxShadow: payload.asaasConfigured ? "0 6px 20px rgba(124, 58, 237, 0.28)" : "none",
+              boxShadow: payload.asaasConfigured && termsAccepted ? "0 6px 20px rgba(124, 58, 237, 0.28)" : "none",
             }}
           >
             <Sparkles size={17} />
@@ -1060,6 +1214,95 @@ export function AsaasCheckoutPanel({
                 </div>
               );
             })}
+          </div>
+        </div>
+      )}
+      {/* Modal de Termos de Uso, Privacidade (LGPD) e Segurança de Pagamento */}
+      {termsModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Termos de Uso e Política de Privacidade NovaesWeb"
+          onClick={() => setTermsModalOpen(false)}
+          style={{
+            position: "fixed",
+            inset: 0,
+            background: "rgba(15, 23, 42, 0.65)",
+            backdropFilter: "blur(4px)",
+            zIndex: 9999,
+            display: "grid",
+            placeItems: "center",
+            padding: "16px",
+          }}
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            style={{
+              background: "#ffffff",
+              color: "#0f172a",
+              borderRadius: "18px",
+              maxWidth: "680px",
+              width: "100%",
+              maxHeight: "86vh",
+              display: "flex",
+              flexDirection: "column",
+              boxShadow: "0 24px 60px rgba(15, 23, 42, 0.25)",
+              overflow: "hidden",
+            }}
+          >
+            <div style={{ padding: "18px 22px", borderBottom: "1px solid #e2e8f0", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+              <strong style={{ fontSize: "17px", color: "#0f172a" }}>
+                Termos de Uso, Privacidade (LGPD) &amp; Segurança de Pagamento
+              </strong>
+              <button
+                type="button"
+                onClick={() => setTermsModalOpen(false)}
+                style={{ background: "none", border: "none", cursor: "pointer", color: "#64748b" }}
+              >
+                <X size={20} />
+              </button>
+            </div>
+            <div style={{ padding: "20px 22px", overflowY: "auto", fontSize: "13.5px", color: "#334155", lineHeight: 1.65, display: "flex", flexDirection: "column", gap: "12px" }}>
+              <p style={{ margin: 0 }}>
+                <strong>1. Segurança Absoluta de Dados Financeiros e Cartão:</strong> A NovaesWeb <strong>não coleta, não armazena e não tem acesso</strong> aos dados do seu cartão de crédito (número, validade ou CVV) nem a senhas bancárias. Todo pagamento (PIX, Cartão de Crédito ou Boleto) é processado diretamente em ambiente criptografado da instituição de pagamento regulamentada <strong>Asaas</strong> (padrão internacional PCI-DSS). Nenhum administrador consegue visualizar dados do seu cartão.
+              </p>
+              <p style={{ margin: 0 }}>
+                <strong>2. Finalidade Exclusiva dos Dados (LGPD — Lei nº 13.709/2018):</strong> Os dados cadastrais solicitados no checkout (Nome/Razão Social, CPF/CNPJ e E-mail) são utilizados estritamente para identificação fiscal da cobrança, emissão de comprovante oficial e liberação automática do seu plano. Nunca vendemos, compartilhamos ou utilizamos seus dados para outros fins.
+              </p>
+              <p style={{ margin: 0 }}>
+                <strong>3. Teste Grátis de 7 Dias:</strong> A avaliação gratuita dura 7 dias corridos (sem exigir cartão de crédito). Ao término do prazo ou da cota de demonstração, os envios automáticos da IA são pausados sem cobrança surpresa, mantendo 100% do seu histórico e configurações salvos até a contratação de um plano.
+              </p>
+              <p style={{ margin: 0 }}>
+                <strong>4. Taxa de Implantação, Mensalidade e Recorrência:</strong> A Taxa de Implantação é cobrada <strong>uma única vez</strong> apenas na primeira contratação. A partir da confirmação do pagamento, a assinatura recorrente (Mensal ou Anual com 20% de desconto) renova somente o valor do plano escolhido, sem repetir a taxa de implantação.
+              </p>
+              <p style={{ margin: 0 }}>
+                <strong>5. Validade do QR Code PIX:</strong> Por segurança, cada QR Code PIX gerado tem tempo limite de <strong>4 minutos</strong>. Caso expire antes do pagamento, basta gerar um novo QR Code atualizado.
+              </p>
+              <p style={{ margin: 0 }}>
+                <strong>6. Isolamento Multi-Empresa e Cancelamento:</strong> Seus contatos, conversas e base de conhecimento ficam isolados exclusivamente na sua empresa. Você pode solicitar troca de plano, cancelamento sem fidelidade ou exercer o direito de arrependimento em até 7 dias (art. 49 do CDC) pelo suporte oficial da NovaesWeb.
+              </p>
+            </div>
+            <div style={{ padding: "14px 22px", borderTop: "1px solid #e2e8f0", display: "flex", justifyContent: "flex-end", gap: "10px" }}>
+              <button
+                type="button"
+                onClick={() => {
+                  setTermsAccepted(true);
+                  setTermsModalOpen(false);
+                }}
+                style={{
+                  padding: "10px 18px",
+                  borderRadius: "10px",
+                  border: "none",
+                  background: "linear-gradient(135deg, #7c3aed, #6d28d9)",
+                  color: "#fff",
+                  fontWeight: 800,
+                  fontSize: "13px",
+                  cursor: "pointer",
+                }}
+              >
+                Li e Aceito os Termos
+              </button>
+            </div>
           </div>
         </div>
       )}

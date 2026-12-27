@@ -193,12 +193,40 @@ type Client = {
   };
   paymentHistory?: Array<{
     id?: string;
+    asaasPaymentId?: string;
+    planName?: string;
+    billingCycle?: string;
     billingCycleKey?: string;
+    method?: string;
     amount?: string | number;
     dueDate?: string;
     paidAt?: string;
     status?: string;
+    receiptUrl?: string | null;
   }>;
+  signupSource?: string;
+  asaasBilling?: {
+    asaasCustomerId?: string;
+    asaasSubscriptionId?: string;
+    subscriptionStatus?: string;
+    setupFeePaid?: boolean;
+    invoices?: Array<{
+      paymentId: string;
+      planId: string;
+      planName: string;
+      billingCycle: string;
+      billingType: string;
+      value: number;
+      setupFeeIncluded?: boolean;
+      status: string;
+      dueDate: string;
+      paidAt?: string | null;
+      invoiceUrl?: string | null;
+      bankSlipUrl?: string | null;
+      transactionReceiptUrl?: string | null;
+      createdAt: string;
+    }>;
+  } | null;
 };
 
 type UpgradeRequestItem = {
@@ -750,7 +778,9 @@ export default function AdminCRM() {
   // Filters & Search
   const [searchTerm, setSearchTerm] = useState("");
   const deferredSearchTerm = useDeferredValue(searchTerm);
-  const [filterStatus, setFilterStatus] = useState<"all" | "active" | "overdue" | "suspended">("all");
+  const [filterStatus, setFilterStatus] = useState<
+    "all" | "site_signup" | "trial_active" | "trial_expired" | "paid_clients" | "active" | "overdue" | "suspended"
+  >("all");
   const [filterPlan, setFilterPlan] = useState<string>("all");
   const [currentNav, setCurrentNav] = useState<MasterSection>("clients");
   const [crmActiveTab, setCrmActiveTab] = useState<CrmTab>("atendimentos");
@@ -1416,6 +1446,20 @@ export default function AdminCRM() {
       if (filterPlan !== "all") {
         const planNorm = (c.plan?.name || "").toLowerCase();
         if (!planNorm.includes(filterPlan.toLowerCase())) return false;
+      }
+      if (filterStatus === "site_signup") {
+        return c.signupSource === "self_service_trial" || (c.businessDetails as Record<string, string> | undefined)?.signupSource === "self_service_trial";
+      }
+      if (filterStatus === "trial_active") {
+        return Boolean(c.plan.isTrial) && c.plan.trialStatus !== "expired" && c.plan.trialStatus !== "quota_exhausted";
+      }
+      if (filterStatus === "trial_expired") {
+        return Boolean(c.plan.isTrial) && (c.plan.trialStatus === "expired" || c.plan.trialStatus === "quota_exhausted");
+      }
+      if (filterStatus === "paid_clients") {
+        const hasAsaasPaid = (c.asaasBilling?.invoices || []).some(inv => inv.status === "RECEIVED" || inv.status === "CONFIRMED");
+        const hasManualPaid = (c.paymentHistory || []).length > 0;
+        return (!c.plan.isTrial && c.plan.status === "paid" && !c.isMasterOwnTenant) || hasAsaasPaid || hasManualPaid;
       }
       if (filterStatus === "active") return c.status === "active" && !c.plan.isOverdue;
       if (filterStatus === "overdue") return c.plan.isOverdue;
@@ -4314,6 +4358,38 @@ export default function AdminCRM() {
                 </button>
                 <button
                   type="button"
+                  className={`op-filter-chip ${filterStatus === "site_signup" ? "active" : ""}`}
+                  onClick={() => setFilterStatus("site_signup")}
+                  style={{borderColor: filterStatus === "site_signup" ? "#7c3aed" : undefined}}
+                >
+                  🌐 Cadastros do Site ({clients.filter(c => c.signupSource === "self_service_trial" || (c.businessDetails as Record<string, string> | undefined)?.signupSource === "self_service_trial").length})
+                </button>
+                <button
+                  type="button"
+                  className={`op-filter-chip ${filterStatus === "trial_active" ? "active" : ""}`}
+                  onClick={() => setFilterStatus("trial_active")}
+                  style={{borderColor: filterStatus === "trial_active" ? "#9333ea" : undefined}}
+                >
+                  Em Teste 7d ({clients.filter(c => Boolean(c.plan.isTrial) && c.plan.trialStatus !== "expired" && c.plan.trialStatus !== "quota_exhausted").length})
+                </button>
+                <button
+                  type="button"
+                  className={`op-filter-chip ${filterStatus === "trial_expired" ? "active" : ""}`}
+                  onClick={() => setFilterStatus("trial_expired")}
+                  style={{borderColor: filterStatus === "trial_expired" ? "#e11d48" : undefined}}
+                >
+                  Teste Expirado ({clients.filter(c => Boolean(c.plan.isTrial) && (c.plan.trialStatus === "expired" || c.plan.trialStatus === "quota_exhausted")).length})
+                </button>
+                <button
+                  type="button"
+                  className={`op-filter-chip ${filterStatus === "paid_clients" ? "active" : ""}`}
+                  onClick={() => setFilterStatus("paid_clients")}
+                  style={{borderColor: filterStatus === "paid_clients" ? "#059669" : undefined}}
+                >
+                  💳 Pagantes ({clients.filter(c => (!c.plan.isTrial && c.plan.status === "paid" && !c.isMasterOwnTenant) || (c.asaasBilling?.invoices || []).some(i => i.status === "RECEIVED" || i.status === "CONFIRMED") || (c.paymentHistory || []).length > 0).length})
+                </button>
+                <button
+                  type="button"
                   className={`op-filter-chip ${filterStatus === "active" ? "active" : ""}`}
                   onClick={() => setFilterStatus("active")}
                 >
@@ -4417,6 +4493,16 @@ export default function AdminCRM() {
                         <div>
                           <div style={{display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap"}}>
                             <strong style={{fontSize: "17px", color: "#0f172a"}}>{client.name}</strong>
+                            {(client.signupSource === "self_service_trial" || (client.businessDetails as Record<string, string> | undefined)?.signupSource === "self_service_trial") && (
+                              <span style={{
+                                background: "#f5f3ff",
+                                color: "#6d28d9",
+                                border: "1px solid #ddd6fe",
+                                padding: "2px 8px", borderRadius: "6px", fontSize: "11px", fontWeight: 800
+                              }}>
+                                🌐 CADASTRO NO SITE
+                              </span>
+                            )}
                             {client.isMasterOwnTenant && (
                               <span style={{
                                 background: "rgba(251, 191, 36, 0.2)",
@@ -4664,11 +4750,11 @@ export default function AdminCRM() {
                           <button
                             type="button"
                             className="op-refresh"
-                            title="Ficha Financeira e Cobrança"
-                            style={{padding: "8px 12px", color: "#7c3aed", borderColor: "rgba(124, 58, 237,0.3)"}}
+                            title="Ver Comprovantes, Faturas Asaas e Ficha Financeira"
+                            style={{padding: "8px 12px", color: "#7c3aed", borderColor: "rgba(124, 58, 237,0.3)", display: "inline-flex", alignItems: "center", gap: "5px", fontWeight: 700, fontSize: "12px"}}
                             onClick={() => setFinanceModalClient(client)}
                           >
-                            <DollarSign size={15}/>
+                            <DollarSign size={14}/> Comprovantes ({Math.max((client.asaasBilling?.invoices || []).length, (client.paymentHistory || []).length)})
                           </button>
 
                           <button
@@ -6994,29 +7080,114 @@ export default function AdminCRM() {
                   </div>
                 </div>
 
-                {/* Histórico de Pagamentos Confirmados */}
+                {/* Histórico Completo de Pagamentos & Comprovantes (Asaas + Manuais — sem dados de cartão) */}
                 <div>
-                  <h4 style={{fontSize: "14px", fontWeight: 700, margin: "0 0 10px", color: "#0f172a"}}>Histórico de Pagamentos</h4>
-                  {(financeModalClient.paymentHistory || []).length === 0 ? (
-                    <p style={{fontSize: "12px", color: "#71717a", margin: 0}}>Nenhum pagamento registrado no histórico desta loja.</p>
-                  ) : (
-                    <div style={{display: "flex", flexDirection: "column", gap: "6px"}}>
-                      {(financeModalClient.paymentHistory || []).map((p, idx) => (
-                        <div key={idx} style={{
-                          display: "flex", justifyContent: "space-between", alignItems: "center",
-                          padding: "10px 14px", borderRadius: "10px", background: "#f8fafc", border: "1px solid #e2e8f0", fontSize: "13px"
-                        }}>
-                          <div>
-                            <strong style={{color: "#059669"}}>R$ {String(p.amount || "0,00")}</strong>
-                            <span style={{color: "#64748b", marginLeft: "10px"}}>Vencimento: {String(p.dueDate || "—")}</span>
+                  <div style={{display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px", flexWrap: "wrap", gap: "6px"}}>
+                    <h4 style={{fontSize: "14px", fontWeight: 800, margin: 0, color: "#0f172a"}}>
+                      Comprovantes &amp; Histórico de Pagamentos
+                    </h4>
+                    <span style={{fontSize: "11px", color: "#64748b"}}>
+                      🔒 Dados de cartão nunca são armazenados nem exibidos (PCI-DSS / LGPD)
+                    </span>
+                  </div>
+                  {(() => {
+                    const asaasInvoices = financeModalClient.asaasBilling?.invoices || [];
+                    const seenIds = new Set(asaasInvoices.map(i => i.paymentId));
+                    const extraHistory = (financeModalClient.paymentHistory || []).filter(p => !p.asaasPaymentId || !seenIds.has(p.asaasPaymentId));
+                    const totalEntries = asaasInvoices.length + extraHistory.length;
+
+                    if (totalEntries === 0) {
+                      return (
+                        <p style={{fontSize: "12.5px", color: "#71717a", margin: 0, padding: "12px", background: "#f8fafc", borderRadius: "10px", border: "1px dashed #cbd5e1"}}>
+                          Nenhum pagamento registrado ainda para esta empresa.
+                        </p>
+                      );
+                    }
+
+                    return (
+                      <div style={{display: "flex", flexDirection: "column", gap: "8px"}}>
+                        {asaasInvoices.map((inv) => {
+                          const isPaid = inv.status === "RECEIVED" || inv.status === "CONFIRMED" || inv.status === "RECEIVED_IN_CASH";
+                          const isOverdue = inv.status === "OVERDUE";
+                          const receiptHref = inv.transactionReceiptUrl || inv.invoiceUrl || inv.bankSlipUrl || null;
+                          return (
+                            <div key={inv.paymentId} style={{
+                              display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px",
+                              padding: "12px 14px", borderRadius: "11px", background: "#f8fafc", border: "1px solid #e2e8f0", fontSize: "13px"
+                            }}>
+                              <div style={{display: "flex", flexDirection: "column", gap: "3px"}}>
+                                <div style={{display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap"}}>
+                                  <strong style={{color: isPaid ? "#059669" : isOverdue ? "#be123c" : "#0f172a", fontSize: "14px"}}>
+                                    R$ {Number(inv.value || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                                  </strong>
+                                  <span style={{fontSize: "12px", fontWeight: 700, color: "#334155"}}>
+                                    {inv.planName} ({inv.billingCycle === "annual" ? "Anual" : "Mensal"}) · {inv.billingType}
+                                  </span>
+                                  <span style={{
+                                    padding: "2px 8px", borderRadius: "999px", fontSize: "11px", fontWeight: 800,
+                                    background: isPaid ? "#d1fae5" : isOverdue ? "#ffe4e6" : "#fef3c7",
+                                    color: isPaid ? "#047857" : isOverdue ? "#be123c" : "#b45309"
+                                  }}>
+                                    {isPaid ? "✅ Pago" : isOverdue ? "⚠️ Vencido" : "⏳ Aguardando"}
+                                  </span>
+                                </div>
+                                <span style={{color: "#64748b", fontSize: "11.5px"}}>
+                                  ID Asaas: <code>{inv.paymentId}</code> · Venc.: {inv.dueDate}
+                                  {inv.paidAt ? ` · Pago em ${new Date(inv.paidAt).toLocaleString("pt-BR")}` : ""}
+                                  {inv.setupFeeIncluded ? " · Inclui taxa de implantação única" : ""}
+                                </span>
+                              </div>
+                              {receiptHref && (
+                                <a
+                                  href={receiptHref}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  style={{
+                                    padding: "7px 12px", borderRadius: "8px", background: "#6d28d9", color: "#fff",
+                                    fontSize: "12px", fontWeight: 700, textDecoration: "none", display: "inline-flex", alignItems: "center", gap: "5px"
+                                  }}
+                                >
+                                  🧾 Ver Comprovante
+                                </a>
+                              )}
+                            </div>
+                          );
+                        })}
+
+                        {extraHistory.map((p, idx) => (
+                          <div key={`hist_${idx}`} style={{
+                            display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px",
+                            padding: "12px 14px", borderRadius: "11px", background: "#f8fafc", border: "1px solid #e2e8f0", fontSize: "13px"
+                          }}>
+                            <div style={{display: "flex", flexDirection: "column", gap: "3px"}}>
+                              <div>
+                                <strong style={{color: "#059669"}}>R$ {String(p.amount || "0,00")}</strong>
+                                <span style={{color: "#334155", marginLeft: "8px", fontWeight: 600}}>
+                                  {p.planName || financeModalClient.plan.name} · {p.method || "Pagamento registrado"}
+                                </span>
+                              </div>
+                              <span style={{color: "#64748b", fontSize: "11.5px"}}>
+                                Vencimento: {String(p.dueDate || "—")} · Pago em: {p.paidAt ? new Date(String(p.paidAt)).toLocaleString("pt-BR") : "—"}
+                              </span>
+                            </div>
+                            {p.receiptUrl && (
+                              <a
+                                href={p.receiptUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                style={{
+                                  padding: "7px 12px", borderRadius: "8px", background: "#6d28d9", color: "#fff",
+                                  fontSize: "12px", fontWeight: 700, textDecoration: "none", display: "inline-flex", alignItems: "center", gap: "5px"
+                                }}
+                              >
+                                🧾 Ver Comprovante
+                              </a>
+                            )}
                           </div>
-                          <span style={{color: "#71717a", fontSize: "12px"}}>
-                            Pago em: {p.paidAt ? new Date(String(p.paidAt)).toLocaleDateString("pt-BR") : "—"}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                        ))}
+                      </div>
+                    );
+                  })()}
                 </div>
               </div>
 
