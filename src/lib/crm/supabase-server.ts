@@ -47,9 +47,20 @@ export function isAllowedOrigin(origin: string | null, requestUrl: string): bool
     const o = new URL(origin);
     const u = new URL(requestUrl);
     if (o.origin === u.origin) return true;
+    // Behind reverse proxies (Railway, Vercel, Nginx), TLS terminates at the edge
+    // so requestUrl can be http://<host> while Origin is https://<host>.
+    if (o.hostname === u.hostname && (o.protocol === "https:" || o.protocol === "http:")) return true;
+    const railwayDomain = (process.env.RAILWAY_PUBLIC_DOMAIN ?? "").trim().toLowerCase();
+    if (railwayDomain && o.protocol === "https:" && o.hostname.toLowerCase() === railwayDomain) return true;
+    const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "").trim();
+    if (siteUrl) {
+      try {
+        if (o.origin === new URL(siteUrl).origin) return true;
+      } catch {}
+    }
     const localHosts = ["localhost", "127.0.0.1", "host.docker.internal", "0.0.0.0"];
     if (localHosts.includes(o.hostname) && localHosts.includes(u.hostname)) return true;
-    return o.origin === u.origin;
+    return false;
   } catch {
     return false;
   }
