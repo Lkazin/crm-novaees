@@ -52,6 +52,8 @@ export function isAllowedOrigin(origin: string | null, requestUrl: string): bool
     if (o.hostname === u.hostname && (o.protocol === "https:" || o.protocol === "http:")) return true;
     const railwayDomain = (process.env.RAILWAY_PUBLIC_DOMAIN ?? "").trim().toLowerCase();
     if (railwayDomain && o.protocol === "https:" && o.hostname.toLowerCase() === railwayDomain) return true;
+    const customDomain = (process.env.CRM_CUSTOM_DOMAIN ?? "crm.novaesweb.site").trim().toLowerCase();
+    if (customDomain && o.protocol === "https:" && o.hostname.toLowerCase() === customDomain) return true;
     const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "").trim();
     if (siteUrl) {
       try {

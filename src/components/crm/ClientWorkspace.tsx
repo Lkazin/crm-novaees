@@ -3,6 +3,7 @@ import ContactsSection from "./ContactsSection";
 import { ClientWorkspaceSkeleton } from "@/components/crm/CrmSkeleton";
 import { CrmToastStack, useCrmToast, CrmEmptyState } from "@/components/crm/CrmUiKit";
 import { QuotaExplainer } from "@/components/crm/QuotaExplainer";
+import { AsaasCheckoutPanel } from "@/components/crm/AsaasCheckoutPanel";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import styles from "./ClientWorkspace.module.css";
@@ -3207,6 +3208,15 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
             )}
 
             {activeTab !== "plano" && activeFeatureBlocked && <FeatureUnavailable feature={isSuspended && activeFeatureState ? {...activeFeatureState,state:"suspended"} : activeFeatureState} onUpgrade={openUpgradeRequest}/>}
+            {!embedded && isSuspended && activeTab !== "plano" && (suspensionReason === "trial_expired" || suspensionReason === "trial_quota_exhausted" || suspensionReason === "payment_overdue") && tenant && (
+              <div style={{marginBottom: "24px"}}>
+                <AsaasCheckoutPanel
+                  tenantId={tenant}
+                  highlightTrialPaywall={true}
+                  onActivated={() => { void fetchData(tenant, false); }}
+                />
+              </div>
+            )}
             <fieldset disabled={activeFeatureBlocked} style={{border:0,padding:0,margin:0,minWidth:0}}>
 
             {(activeTab === "plano" || (activeTab === "atendimentos" && hasConnectedWhatsapp)) && (
@@ -3342,11 +3352,16 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                 </div>
                 <button
                   type="button"
-                  onClick={() => openUpgradeRequest("Profissional", "Reativar conta / Assinar Profissional (R$ 139,90)")}
+                  onClick={() => {
+                    setActiveTab("plano");
+                    setTimeout(() => {
+                      document.getElementById("asaas-checkout-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                    }, 120);
+                  }}
                   className="op-primary"
                   style={{padding: "12px 22px", borderRadius: "10px", fontWeight: 800, fontSize: "14px", background: "var(--grad-primary)", border: "none", boxShadow: "0 4px 15px rgba(236,72,153,0.4)"}}
                 >
-                  Fazer Upgrade para Profissional (R$ 139,90)
+                  Ativar Plano Online (PIX / Cartão)
                 </button>
               </section>
             )}
@@ -7579,12 +7594,14 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                     {data?.plan?.isTrial && (
                       <button
                         type="button"
-                        onClick={() => openUpgradeRequest("Profissional", "Solicitação de ativação do plano mensal escolhido")}
+                        onClick={() => {
+                          document.getElementById("asaas-checkout-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                        }}
                         style={{
                           padding: "10px 18px",
                           borderRadius: "10px",
                           background: "var(--crm-card-soft)",
-                          border: "1px solid rgba(255, 255, 255, 0.2)",
+                          border: "1px solid var(--crm-accent-border)",
                           color: "var(--crm-ink)",
                           fontWeight: 700,
                           fontSize: "14px",
@@ -7594,7 +7611,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                           cursor: "pointer"
                         }}
                       >
-                        <Crown size={16} color="var(--crm-accent)"/> Assinar Profissional (R$ 139,90)
+                        <Crown size={16} color="var(--crm-accent)"/> Assinar Plano Online (PIX / Cartão)
                       </button>
                     )}
                   </div>
@@ -7820,6 +7837,15 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                     </div>
                   </div>
                 </div>
+
+                {/* Pagamento Online Asaas (PIX QR Code / Cartão / Boleto + Recorrência) */}
+                {!embedded && tenant && (
+                  <AsaasCheckoutPanel
+                    tenantId={tenant}
+                    highlightTrialPaywall={Boolean(data?.plan?.isTrial || isSuspended)}
+                    onActivated={() => { void fetchData(tenant, false); }}
+                  />
+                )}
 
                 {/* Matriz Completa de Recursos do CRM (4 Estados) */}
                 <FeatureGovernanceMatrix
