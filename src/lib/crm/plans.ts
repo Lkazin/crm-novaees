@@ -55,7 +55,7 @@ export type TechnicalFeature = {
   isCore?: boolean;
 };
 
-export const CATALOG_SCHEMA_VERSION = 4;
+export const CATALOG_SCHEMA_VERSION = 5;
 
 export type CrmPlan = {
   id: string; // Stable ID: 'crm-essential', 'crm-professional', 'crm-enterprise'
@@ -346,32 +346,32 @@ export const TECHNICAL_FEATURES: TechnicalFeature[] = [
     name: "Relatórios Avançados",
     category: "gestao",
     description: "Relatórios gerenciais completos de volume, conversão, pico de demanda e eficiência operacional.",
-    minPlanId: "crm-professional",
-    minPlanName: "Profissional"
+    minPlanId: "crm-enterprise",
+    minPlanName: "Empresarial"
   },
   {
     id: "satisfaction_analytics",
     name: "Análise Avançada de Satisfação",
     category: "gestao",
     description: "Distribuição detalhada de notas 1 a 5, comparativo IA vs. humano e auditoria de avaliações críticas.",
-    minPlanId: "crm-professional",
-    minPlanName: "Profissional"
+    minPlanId: "crm-enterprise",
+    minPlanName: "Empresarial"
   },
   {
     id: "operator_indicators",
     name: "Indicadores por Atendente",
     category: "gestao",
     description: "Ranking e métricas individuais de produtividade, atendimentos assumidos e satisfação por operador.",
-    minPlanId: "crm-professional",
-    minPlanName: "Profissional"
+    minPlanId: "crm-enterprise",
+    minPlanName: "Empresarial"
   },
   {
     id: "advanced_commercial_filters",
     name: "Filtros e Análises Comerciais Avançadas",
     category: "gestao",
     description: "Filtros combinados por período, canal de WhatsApp, operador, prioridade e etiqueta comercial.",
-    minPlanId: "crm-professional",
-    minPlanName: "Profissional"
+    minPlanId: "crm-enterprise",
+    minPlanName: "Empresarial"
   }
 ];
 
@@ -511,8 +511,8 @@ export function normalizeCatalogPlan(raw: CrmPlan): CrmPlan {
   }
 
   if (ALL_DEFAULT_PLANS.some(p => p.id === defaultMatch.id)) {
-    const isPreV4 = !raw.catalogSchemaVersion || raw.catalogSchemaVersion < CATALOG_SCHEMA_VERSION;
-    if (isPreV4) {
+    const schemaVer = raw.catalogSchemaVersion || 0;
+    if (schemaVer < 4) {
       return {
         ...raw,
         ...defaultMatch,
@@ -520,8 +520,15 @@ export function normalizeCatalogPlan(raw: CrmPlan): CrmPlan {
         catalogSchemaVersion: CATALOG_SCHEMA_VERSION
       };
     }
+    // Migracao cirurgica v4 -> v5: preserva preco, setupFee e customizacoes do Master,
+    // aplicando apenas a escadinha real 6 -> 14 -> 18 quando o Profissional ainda tinha todos os 18 da v4.
+    const migratedFeatures =
+      schemaVer < 5 && defaultMatch.id === "crm-professional" && Array.isArray(raw.features) && raw.features.length >= 18
+        ? [...defaultMatch.features]
+        : raw.features;
     return {
       ...raw,
+      features: migratedFeatures,
       setupFee: resolvePlanSetupFee({ id: raw.id, name: raw.name, setupFee: raw.setupFee ?? defaultMatch.setupFee }),
       aiTier: resolvePlanAiTier({ id: raw.id, name: raw.name, aiTier: raw.aiTier ?? defaultMatch.aiTier }),
       fairUseUnlimited: typeof raw.fairUseUnlimited === "boolean" ? raw.fairUseUnlimited : isPlanFairUseUnlimited(defaultMatch),

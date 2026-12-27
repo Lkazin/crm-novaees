@@ -117,7 +117,7 @@ describe("Etapa 4 — Governança dos 4 Estados das Funcionalidades", () => {
     assert.equal(gov.commercial_tags.state, "locked_by_plan");
     assert.equal(gov.commercial_tags.minPlanName, "Profissional");
     assert.equal(gov.advanced_reports.state, "locked_by_plan");
-    assert.equal(gov.advanced_reports.minPlanName, "Profissional");
+    assert.equal(gov.advanced_reports.minPlanName, "Empresarial");
   });
 
   it("deve retornar suspended com motivo público quando a empresa estiver suspensa administrativamente", () => {
@@ -279,4 +279,17 @@ it("define níveis de inteligência de IA, taxa de implantação editável e mod
   const edited = normalizeCatalogPlan({ ...professional, setupFee: "350,00", aiTier: "completa" });
   assert.equal(edited.setupFee, "350,00");
   assert.equal(edited.aiTier, "completa");
+
+  // Escadinha real de recursos 6 -> 14 -> 18 entre Essencial, Profissional e Empresarial
+  assert.equal(essential.features.length, 6);
+  assert.equal(professional.features.length, 14);
+  assert.equal(enterprise.features.length, 18);
+  assert.ok(!professional.features.includes("advanced_reports"));
+  assert.ok(enterprise.features.includes("advanced_reports"));
+
+  // Governanca no plano Profissional libera etiquetas e bloqueia relatorios avancados (exclusivo Empresarial)
+  const profGov = buildFeatureGovernanceMap(professional.features, false);
+  assert.equal(profGov.commercial_tags.state, "allowed");
+  assert.equal(profGov.advanced_reports.state, "locked_by_plan");
+  assert.equal(profGov.advanced_reports.minPlanName, "Empresarial");
 });

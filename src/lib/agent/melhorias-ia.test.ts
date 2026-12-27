@@ -209,3 +209,14 @@ test("detectAssistantHandoffCommitment identifica promessa real de transferencia
   assert.equal(detectAssistantHandoffCommitment(offer), false);
   assert.equal(detectAssistantHandoffCommitment("Nosso CRM permite transferir para atendimento humano quando quiser."), false);
 });
+
+test("buildSystemPrompt aplica diretrizes reais conforme o nível de IA do plano (recepcionista, vendedora, completa)", () => {
+  const rec = buildSystemPrompt({ storeName: "Loja X", storeInfo: "Produto A R$ 50", aiTier: "recepcionista" });
+  const vend = buildSystemPrompt({ storeName: "Loja X", storeInfo: "Produto A R$ 50", aiTier: "vendedora" });
+  const comp = buildSystemPrompt({ storeName: "Loja X", storeInfo: "Produto A R$ 50", aiTier: "completa" });
+
+  assert.ok(rec.includes("IA RECEPCIONISTA"));
+  assert.ok(!rec.includes("IA VENDEDORA"));
+  assert.ok(vend.includes("IA VENDEDORA"));
+  assert.ok(comp.includes("IA COMPLETA + GESTÃO"));
+});

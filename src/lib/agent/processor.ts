@@ -333,6 +333,7 @@ async function getStoreAiContext(instanceName: string, query?: string): Promise<
         primaryModel,
         fallbackModel,
         allowFallback: effectivePlan.featureStates?.model_fallback?.state === "allowed",
+        aiTier: effectivePlan.aiTier,
         operatingHours,
         officialLinks
       }

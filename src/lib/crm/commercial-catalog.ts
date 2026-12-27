@@ -99,12 +99,15 @@ export const ESSENTIAL_FEATURES: FeatureId[] = [
 export const PROFESSIONAL_FEATURES: FeatureId[] = [
   ...ESSENTIAL_FEATURES, "business_hours", "commercial_tags", "handoff_summary",
   "sound_notifications", "model_fallback", "conversation_priority",
-  "satisfaction_survey", "commercial_indicators", "advanced_reports",
-  "satisfaction_analytics", "operator_indicators", "advanced_commercial_filters"
+  "satisfaction_survey", "commercial_indicators"
+];
+export const ENTERPRISE_FEATURES: FeatureId[] = [
+  ...PROFESSIONAL_FEATURES, "advanced_reports", "satisfaction_analytics",
+  "operator_indicators", "advanced_commercial_filters"
 ];
 
 const base = {
-  status: "active" as const, version: 1, catalogSchemaVersion: 4,
+  status: "active" as const, version: 1, catalogSchemaVersion: 5,
   updated_at: "2026-11-16T00:00:00.000Z"
 };
 
@@ -116,7 +119,7 @@ export const COMMERCIAL_PLANS: CrmPlan[] = [
     setupFee: "0,00", aiTier: "vendedora", fairUseUnlimited: false,
     quotaLimit: 50, maxOperators: 1, maxWhatsappConnections: 1,
     description: "Conheça na prática, sem cartão de crédito e sem taxa de implantação.",
-    features: [...PROFESSIONAL_FEATURES].filter(f => !["advanced_reports", "satisfaction_analytics", "operator_indicators", "advanced_commercial_filters"].includes(f)),
+    features: [...PROFESSIONAL_FEATURES],
     featureBullets: ["7 dias de acesso gratuito", "IA Vendedora em modo demonstração", "1 WhatsApp conectado", "1 operador", "Base de conhecimento e transferência para humano", "Etiquetas e funil de vendas", "Sem taxa de implantação", "Sem cartão de crédito"]
   },
   {
@@ -125,7 +128,7 @@ export const COMMERCIAL_PLANS: CrmPlan[] = [
     quotaLimit: 300, maxOperators: 2, maxWhatsappConnections: 1,
     description: "Estrutura ideal para automatizar o atendimento 24h com IA Recepcionista.",
     features: [...ESSENTIAL_FEATURES],
-    featureBullets: ["IA Recepcionista 24h (Uso Justo)", "1 WhatsApp conectado", "Até 2 operadores humanos", "Base de conhecimento e simulador", "Horário comercial e respostas rápidas", "Transferência para humano", "Indicadores básicos e suporte padrão"]
+    featureBullets: ["IA Recepcionista 24h (Uso Justo)", "1 WhatsApp conectado", "Até 2 operadores humanos", "6 recursos essenciais de atendimento", "Base de conhecimento e simulador", "Horário comercial e respostas rápidas", "Transferência para humano e suporte padrão"]
   },
   {
     ...base, id: "crm-professional", name: "Profissional", price: "139,90",
@@ -133,15 +136,15 @@ export const COMMERCIAL_PLANS: CrmPlan[] = [
     quotaLimit: 1000, maxOperators: 10, maxWhatsappConnections: 3,
     isPopular: true, description: "Para equipes que querem vender mais com IA Vendedora e funil completo.",
     features: [...PROFESSIONAL_FEATURES],
-    featureBullets: ["IA Vendedora 24h (Uso Justo)", "Até 3 WhatsApps conectados", "Até 10 operadores humanos", "Etiquetas, funil comercial e resumo para humano", "Pesquisa de satisfação e modelo reserva (fallback)", "Relatórios completos de atendimento", "Suporte prioritário"]
+    featureBullets: ["IA Vendedora 24h (Uso Justo)", "Até 3 WhatsApps conectados", "Até 10 operadores humanos", "14 recursos comerciais e de atendimento", "Etiquetas, funil comercial e resumo para humano", "Pesquisa de satisfação, prioridade e modelo reserva", "Suporte prioritário"]
   },
   {
     ...base, id: "crm-enterprise", name: "Empresarial", price: "298,00",
     setupFee: "497,00", aiTier: "completa", fairUseUnlimited: true,
     quotaLimit: 1400, maxOperators: 20, maxWhatsappConnections: 5,
     description: "Operação multi-equipe com IA Completa + Gestão e acompanhamento dedicado.",
-    features: [...PROFESSIONAL_FEATURES],
-    featureBullets: ["IA Completa + Gestão 24h (Uso Justo)", "Até 5 WhatsApps conectados", "Até 20 operadores humanos", "Todos os 18 recursos técnicos liberados", "Prioridade de fila e indicadores por operador", "Implantação assistida e suporte VIP"]
+    features: [...ENTERPRISE_FEATURES],
+    featureBullets: ["IA Completa + Gestão 24h (Uso Justo)", "Até 5 WhatsApps conectados", "Até 20 operadores humanos", "Todos os 18 recursos liberados", "Relatórios avançados, CSAT e indicadores por atendente", "Filtros comerciais avançados e suporte VIP"]
   }
 ];
 

@@ -1,4 +1,5 @@
 import type { AiConfig } from "./config";
+import type { AiIntelligenceTier } from "@/lib/crm/commercial-catalog";
 import { recordAiUsage } from "@/lib/crm/ai-usage";
 
 function approvedModels(primary: string, fallback?: string): string[] {
@@ -58,6 +59,8 @@ export type StoreAiContext = {
   isReturningAfterClosed?: boolean;
   tenantId?: string;
   conversationId?: string;
+  /** Nivel de inteligencia do plano contratado: recepcionista, vendedora ou completa. */
+  aiTier?: AiIntelligenceTier;
   /** Links oficiais autorizados. Vazio/ausente = a IA nao cita URL nenhuma. */
   officialLinks?: Record<string, string>;
   operatingHours?: {
@@ -215,6 +218,24 @@ export function formatOperatingHoursForPrompt(
   ].join("\n");
 }
 
+function buildAiTierDirective(aiTier?: AiIntelligenceTier): string {
+  if (aiTier === "recepcionista") {
+    return `# 1B. NÍVEL DE ATENDIMENTO DO PLANO (IA RECEPCIONISTA)
+- Seu papel principal é recepcionar com simpatia e agilidade: responder dúvidas frequentes da Base de Conhecimento, informar horários, serviços e endereços.
+- Não force vendas nem faça longas qualificações comerciais. Quando o cliente pedir orçamento sob medida, negociação especial ou quiser fechar um pedido complexo, informe o que estiver na base e ofereça transferir para um atendente humano da equipe.`;
+  }
+  if (aiTier === "completa") {
+    return `# 1B. NÍVEL DE ATENDIMENTO DO PLANO (IA COMPLETA + GESTÃO)
+- Seu papel é consultivo, comercial e organizado para operação multi-equipe: entenda a necessidade do cliente (perguntando nome, necessidade principal e urgência/prazo de forma natural, 1 pergunta por vez, sem parecer formulário), apresente as melhores opções cadastradas na Base de Conhecimento e conduza com clareza para o fechamento.
+- Quando transferir para a equipe humana, deixe claro que já registrou a necessidade para atendimento prioritário.`;
+  }
+  if (aiTier === "vendedora") {
+    return `# 1B. NÍVEL DE ATENDIMENTO DO PLANO (IA VENDEDORA)
+- Seu papel é consultivo e focado em conversão: além de tirar dúvidas, entenda o que o cliente procura com 1 pergunta direta por vez, destaque os benefícios reais cadastrados na Base de Conhecimento e conduza naturalmente para o fechamento (ou passe pronto para o vendedor humano finalizar).`;
+  }
+  return "";
+}
+
 export function buildSystemPrompt(storeContext?: StoreAiContext, fallbackPrompt?: string): string {
   const storeName = storeContext?.storeName || "Nossa Loja";
   const agentLabel = storeContext?.agentLabel?.trim() || "Assistente Virtual";
@@ -223,6 +244,7 @@ export function buildSystemPrompt(storeContext?: StoreAiContext, fallbackPrompt?
   const hasHistory = (storeContext?.history?.length ?? 0) > 0;
   const isReturning = Boolean(storeContext?.isReturningAfterClosed);
   const scheduleSection = formatOperatingHoursForPrompt(storeContext?.operatingHours);
+  const aiTierSection = buildAiTierDirective(storeContext?.aiTier);
   // So links cadastrados e validados entram no prompt. Sem cadastro, a IA e
   // instruida a nao citar endereco nenhum — antes ela inventava URL de
   // inscricao/contratacao porque nao tinha nenhuma para usar.
@@ -249,7 +271,7 @@ Converse como uma pessoa da equipe: português brasileiro natural, acolhedor, di
 - Adapte-se ao estilo do cliente: se ele for informal ("eae", "opa", "blz", "manda ai"), responda de forma leve e próxima; se for formal, mantenha o tom educado e prestativo.
 - PROIBIDO dar respostas falsas de espera como "Vou verificar as informações da loja para você", "Vou buscar no sistema" ou "Aguarde que vou checar". Você JÁ TEM as informações da loja e os horários neste prompt: responda a dúvida do cliente na mesma mensagem.
 - Se o cliente perguntar se você é um robô ou uma IA, responda a verdade em uma frase ("Sou o assistente virtual da ${storeName}, te ajudo por aqui") e ofereça falar com uma pessoa da equipe. Nunca negue que é um assistente virtual e nunca diga que "pausou a inteligência artificial".
-
+${aiTierSection ? `\n${aiTierSection}\n` : ""}
 # 2. PALAVRAS ERRADAS, ABREVIAÇÕES E ÁUDIOS TRANSCRITOS
 - Clientes no WhatsApp digitam rápido, com corretor errando, sem acento, com palavras grudadas ou erros fonéticos.
 - Compreenda qualquer abreviação de WhatsApp ("vc", "oq", "qto", "hj", "pfv", "blz", "vlw", "tbm", "cmg", "p/", "c/", "s/"), gíria e palavra escrita errada ou fonética ("piza"=pizza, "calabreza"=calabresa, "preso"=preço, "abeto"=aberto, "entega"=entrega, "orsamento"=orçamento, "siti"=site).

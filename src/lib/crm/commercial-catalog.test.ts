@@ -45,10 +45,11 @@ test("new contracts enforce the advertised access, channel and resource limits",
     assert.equal(buildTenantWhatsappSlots("Example",[],plan).filter(s=>s.unlocked).length,offer.maxWhatsappConnections);
     assert.equal(plan.allowedFeatures.includes("human_handoff"),true);
     assert.equal(plan.allowedFeatures.includes("commercial_tags"),offer.id!=="crm-essential");
-    assert.equal(plan.allowedFeatures.includes("advanced_reports"),offer.id!=="crm-essential");
+    assert.equal(plan.allowedFeatures.includes("advanced_reports"),offer.id==="crm-enterprise");
   }
   const states = buildFeatureGovernanceMap([],false);
   assert.equal(states.commercial_tags.minPlanName,"Profissional");
+  assert.equal(states.advanced_reports.minPlanName,"Empresarial");
 });
 
 test("free trial uses a single access, one WhatsApp and a total quota of 50", async () => {

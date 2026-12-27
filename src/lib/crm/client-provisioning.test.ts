@@ -51,7 +51,8 @@ test("Premium client receives exactly the selected published plan snapshot",asyn
  const f=fixture();const r=await f.post({planId:"crm-professional"});assert.equal(r.status,201);
  const result=await r.json();assert.equal(result.plan.name,"Profissional");assert.equal(result.plan.maxWhatsappConnections,3);
  assert.deepEqual(result.plan.contractedPlan.features,DEFAULT_PLANS.find(p=>p.id==="crm-professional")!.features);
- assert.equal(result.plan.contractedPlan.features.includes("advanced_reports"),true);
+ assert.equal(result.plan.contractedPlan.features.includes("commercial_tags"),true);
+ assert.equal(result.plan.contractedPlan.features.includes("advanced_reports"),false);
  const settings=f.calls.find(c=>c.path==="/rest/v1/crm_tenant_settings")!;assert.equal(settings.body.ai_sending_enabled,false);
 });
 test("free trial is created as a trial with a real expiry and zero price",async()=>{

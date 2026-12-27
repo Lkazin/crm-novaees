@@ -177,6 +177,7 @@ export async function POST(request: NextRequest) {
       storeInfo,
       history: safeHistory,
       primaryModel: preferredModel,
+      aiTier: featureGuard.effectivePlan?.aiTier,
       operatingHours,
       officialLinks,
       allowFallback: true
