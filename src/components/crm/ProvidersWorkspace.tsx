@@ -1,6 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
-import { CheckCircle2, Play, ShieldCheck, AlertCircle, Sparkles, Zap } from "lucide-react";
+import { CheckCircle2, Play, ShieldCheck, AlertCircle, Sparkles, Zap, ExternalLink } from "lucide-react";
 
 type ModelItem = {
   id: string;
@@ -20,13 +20,8 @@ type TestResult = {
   whatsappSent: boolean;
 };
 
-const PROVIDERS = [
-  { name: "OmniRoute Gateway", ability: "Roteador inteligente integrado com Groq, Gemini e OpenRouter", cost: "Ativo e Conectado", link: process.env.NEXT_PUBLIC_OMNIROUTE_URL || "", tag: "Conectado" },
-  { name: "Groq Cloud (LLaMA 3.3)", ability: "Texto ultra veloz com inferência de 300+ tokens/segundo", cost: "Plano gratuito / Baixa latência", link: "https://console.groq.com/docs/rate-limits", tag: "Primeira opção" },
-  { name: "Google Gemini 2.0 Flash", ability: "Texto, fotos, áudio e vídeo com janela de 1 milhão de tokens", cost: "Cota gratuita disponível", link: "https://ai.google.dev/gemini-api/docs/rate-limits", tag: "Multimodal" },
-  { name: "OpenRouter Free Pool", ability: "Mais de 25 modelos gratuitos disponíveis sem cobrança", cost: "50 chamadas/dia em variantes :free", link: "https://openrouter.ai/collections/free-models", tag: "Reserva" },
-  { name: "Mistral API", ability: "Modelos europeus de alta precisão linguística", cost: "Cota gratuita sujeita a limites", link: "https://docs.mistral.ai", tag: "Reserva" }
-];
+const OMNIROUTE_DASHBOARD_URL =
+  process.env.NEXT_PUBLIC_OMNIROUTE_URL?.trim() || "https://omniroute-production-89560b25.up.railway.app";
 
 export default function ProvidersWorkspace() {
   const [models, setModels] = useState<ModelItem[]>([]);
@@ -196,26 +191,50 @@ export default function ProvidersWorkspace() {
         marginBottom: "32px",
         boxShadow: "0 10px 40px rgba(0,0,0,0.4)"
       }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "12px", marginBottom: "14px" }}>
-          <div style={{
-            width: "44px",
-            height: "44px",
-            borderRadius: "12px",
-            background: "var(--grad-primary)",
-            display: "grid",
-            placeItems: "center",
-            boxShadow: "var(--glow-pink)"
-          }}>
-            <Sparkles size={22} color="white" />
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "14px", marginBottom: "14px" }}>
+          <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
+            <div style={{
+              width: "44px",
+              height: "44px",
+              borderRadius: "12px",
+              background: "var(--grad-primary)",
+              display: "grid",
+              placeItems: "center",
+              boxShadow: "var(--glow-pink)"
+            }}>
+              <Sparkles size={22} color="white" />
+            </div>
+            <div>
+              <h2 style={{ margin: 0, fontSize: "20px", fontWeight: 800, color: "#fff" }}>
+                Atribuição de IAs para os Clientes
+              </h2>
+              <p style={{ margin: "2px 0 0", color: "#c2bed4", fontSize: "13px" }}>
+                O cliente final no WhatsApp vê apenas a marca <strong>NovaesWeb IA</strong>. O Master decide quais motores processam as mensagens.
+              </p>
+            </div>
           </div>
-          <div>
-            <h2 style={{ margin: 0, fontSize: "20px", fontWeight: 800, color: "#fff" }}>
-              Atribuição de IAs para os Clientes
-            </h2>
-            <p style={{ margin: "2px 0 0", color: "#c2bed4", fontSize: "13px" }}>
-              O cliente final no WhatsApp vê apenas a marca <strong>NovaesWeb IA</strong>. O Master decide quais motores processam as mensagens.
-            </p>
-          </div>
+
+          <a
+            href={OMNIROUTE_DASHBOARD_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="op-refresh"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "8px",
+              padding: "10px 16px",
+              borderRadius: "10px",
+              textDecoration: "none",
+              fontWeight: 700,
+              fontSize: "13px",
+              color: "#f472b6",
+              border: "1px solid rgba(236, 72, 153, 0.4)"
+            }}
+          >
+            <ExternalLink size={15} />
+            <span>Gerenciar Chaves no OmniRoute</span>
+          </a>
         </div>
 
         <div style={{
@@ -438,50 +457,6 @@ export default function ProvidersWorkspace() {
           </div>
         )}
       </section>
-
-      {/* GRADE DE PROVEDORES PESQUISADOS */}
-      <h3 style={{ fontSize: "18px", fontWeight: 800, margin: "0 0 16px", color: "#fff" }}>
-        Provedores Disponíveis no Ecossistema
-      </h3>
-      <section className="lab-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "18px", marginBottom: "30px" }}>
-        {PROVIDERS.map(p => (
-          <article className="op-card lab-provider" key={p.name} style={{
-            background: "#161224",
-            border: "1px solid #2d2645",
-            borderRadius: "14px",
-            padding: "18px"
-          }}>
-            <span className="lab-provider-tag" style={{
-              display: "inline-block",
-              background: "rgba(236, 72, 153, 0.15)",
-              color: "#ec4899",
-              padding: "2px 8px",
-              borderRadius: "6px",
-              fontSize: "11px",
-              fontWeight: 800,
-              marginBottom: "8px"
-            }}>
-              {p.tag}
-            </span>
-            <h2 style={{ fontSize: "16px", fontWeight: 800, margin: "0 0 6px", color: "white" }}>{p.name}</h2>
-            <p style={{ fontSize: "12px", color: "#c2bed4", margin: "0 0 8px", lineHeight: "1.4" }}>{p.ability}</p>
-            <small style={{ display: "block", color: "#9ca3af", fontSize: "11px", marginBottom: "10px" }}>{p.cost}</small>
-            {p.link ? (
-              <a href={p.link} target="_blank" rel="noopener noreferrer" style={{ color: "#a78bfa", fontSize: "12px", textDecoration: "none", fontWeight: 600 }}>
-                Documentação Oficial →
-              </a>
-            ) : (
-              <span style={{ color: "#6b7280", fontSize: "12px", fontWeight: 600 }}>
-                Roteamento ativo no servidor
-              </span>
-            )}
-          </article>
-        ))}
-      </section>
-
-      <p className="adm-footer" style={{ textAlign: "center", color: "#6b7280", fontSize: "12px", marginTop: "30px" }}>
-        NovaesWeb CRM AI · Central Master restrita. Segredos e chaves de API nunca são expostos ao cliente final.
-      </p>
     </section>
   );
 }

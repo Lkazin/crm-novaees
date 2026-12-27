@@ -3,22 +3,18 @@ import { COMMERCIAL_PLANS } from "@/lib/crm/commercial-catalog";
 import { useEffect, useState, useCallback, useMemo, useDeferredValue, useRef } from "react";
 import dynamic from "next/dynamic";
 import { CrmToastStack, useCrmToast, CrmConfirmModal, type CrmConfirmState, CrmEmptyState, CrmSectionSkeleton } from "@/components/crm/CrmUiKit";
-import { SystemHealthBar } from "@/components/crm/admin/SystemHealthBar";
 import type { SystemHealthPayload } from "@/app/api/crm/admin/health/route";
 
 const ProvidersWorkspace = dynamic(() => import("@/components/crm/ProvidersWorkspace"), {
   loading: () => <CrmSectionSkeleton variant="cards" rows={3} />,
 });
 import { MasterAdminSkeleton, ClientWorkspaceSkeleton } from "@/components/crm/CrmSkeleton";
-import { WhatsAppRadarSection } from "@/components/crm/WhatsAppRadarSection";
 import {
   computeFinanceMetrics, resolvePeriod,
   type PeriodPreset, type FinanceSubscriptionStatus, type FinanceExpense
 } from "@/lib/crm/finance-metrics";
 import { type OperationalExpense } from "@/app/api/crm/admin/finance/route";
-import { BroadcastManagerSection } from "@/components/crm/BroadcastManagerSection";
 import { PlansSection } from "@/components/crm/admin/PlansSection";
-import { QualitySection, type QualitySummaryView } from "@/components/crm/admin/QualitySection";
 import { QuotaExplainer } from "@/components/crm/QuotaExplainer";
 
 const ClientWorkspace = dynamic(() => import("@/components/crm/ClientWorkspace"), {
@@ -26,19 +22,16 @@ const ClientWorkspace = dynamic(() => import("@/components/crm/ClientWorkspace")
 });
 
 type CrmTab = "whatsapp" | "conhecimento" | "artigos" | "simulador" | "horarios" | "atendimentos" | "equipe" | "relatorios" | "contatos" | "plano" | "seguranca";
-type MasterSection = "customers" | "clients" | "plans" | "kpis" | "providers" | "crm" | "recharges" | "radar" | "broadcast" | "quality" | "security" | "users";
+type MasterSection = "customers" | "clients" | "plans" | "kpis" | "providers" | "crm" | "recharges" | "security" | "users";
 const MASTER_SECTIONS: Record<MasterSection, { title: string; description: string }> = {
-  customers: { title: "1. Clientes Responsáveis", description: "Cadastre, edite e consulte os dados comerciais dos clientes responsáveis sem precisar criar login nem exigir empresa." },
-  clients: { title: "2. Empresas & Lojas", description: "Selecione o cliente cadastrado, crie a empresa e defina o plano comercial (um cliente pode ter múltiplas empresas)." },
-  users: { title: "3. Logins & Acessos", description: "Crie o login de acesso com senha e permissões vinculado às empresas cadastradas." },
-  radar: { title: "Radar de WhatsApp (Tempo Real)", description: "Monitore a integridade e o status de conexão de todas as instâncias de WhatsApp de todos os clientes." },
-  broadcast: { title: "Comunicados & Avisos Globais", description: "Transmita alertas e comunicados oficiais no topo do painel de todos os lojistas em tempo real." },
-  quality: { title: "Qualidade do Atendimento", description: "Indicadores reais de link inventado, preço fora da base, catálogo misturado, repetição, falha de envio e transferência para humano." },
-  plans: { title: "Planos Comerciais & Franquias de IA", description: "Gestão de planos, limites técnicos, sincronização e franquias de mensagens da IA." },
-  kpis: { title: "Faturamento & Métricas", description: "Acompanhe receitas, mensalidades e indicadores das empresas." },
-  providers: { title: "Provedores de IA", description: "Defina os modelos principal e reserva e teste o atendimento das lojas." },
+  clients: { title: "Empresas & Clientes", description: "Gerencie empresas/lojas, clientes responsáveis e logins de acesso em um só lugar." },
+  customers: { title: "Empresas & Clientes", description: "Cadastre, edite e consulte os dados comerciais dos clientes responsáveis." },
+  users: { title: "Empresas & Clientes", description: "Crie e gerencie logins de acesso, senhas e permissões vinculados às empresas." },
+  plans: { title: "Planos & Franquias", description: "Gestão de planos comerciais, limites técnicos, sincronização e franquias de mensagens da IA." },
+  kpis: { title: "Faturamento & Métricas", description: "Acompanhe receitas, mensalidades, despesas e indicadores das empresas." },
+  providers: { title: "Provedores de IA", description: "Defina os modelos principal e reserva das lojas e acesse o roteador OmniRoute." },
   recharges: { title: "Central de Recargas & Chave PIX", description: "Aprove manualmente as recargas de mensagens após conferir o comprovante PIX e configure a chave de pagamento." },
-  security: { title: "Segurança & Recuperação de Senha", description: "Cadastre e gerencie o número de WhatsApp verificado para recuperação de senha do administrador Master." },
+  security: { title: "Segurança & Recuperação de Senha", description: "Gerencie o WhatsApp de recuperação de senha do administrador Master e dos clientes." },
   crm: { title: "CRM NovaesWeb", description: "Atendimento, WhatsApp e inteligência artificial da própria NovaesWeb." },
 };
 import {
@@ -786,10 +779,6 @@ export default function AdminCRM() {
 
   function navigateSection(section: MasterSection) {
     setCurrentNav(section);
-    if (section === "quality" && Date.now() - lastQualityFetchRef.current > 15_000) {
-      lastQualityFetchRef.current = Date.now();
-      void fetchQuality(qualityPeriod);
-    }
     if (section === "security") {
       void fetchMasterRecoverySettings();
       void fetchClientRecoveryList();
@@ -1241,35 +1230,6 @@ export default function AdminCRM() {
       aiCosts
     });
   }, [clients, adminRecharges, operationalExpenses, plans, finPeriod, finFrom, finTo, finPlan, finStatus, finTenant, aiCosts]);
-
-  const [qualitySummary, setQualitySummary] = useState<QualitySummaryView | null>(null);
-  const [qualityLoading, setQualityLoading] = useState(false);
-  const [qualityError, setQualityError] = useState<string | null>(null);
-  const [qualityPeriod, setQualityPeriod] = useState(() => {
-    const d = new Date();
-    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-  });
-
-  const fetchQuality = useCallback(async (period: string) => {
-    setQualityLoading(true);
-    setQualityError(null);
-    try {
-      const res = await fetch(`/api/crm/admin/quality?period=${encodeURIComponent(period)}`, {
-        credentials: "same-origin",
-        cache: "no-store"
-      });
-      if (!res.ok) {
-        setQualityError("Não foi possível carregar os indicadores de qualidade.");
-        return;
-      }
-      const data = (await res.json()) as QualitySummaryView;
-      setQualitySummary(data);
-    } catch {
-      setQualityError("Falha de rede ao carregar os indicadores de qualidade.");
-    } finally {
-      setQualityLoading(false);
-    }
-  }, []);
 
   const fetchAiCosts = useCallback(async () => {
     try {
@@ -2524,7 +2484,7 @@ export default function AdminCRM() {
           </button>
         </div>
 
-        {/* Navegação Master Unificada em 3 Hubs Estratégicos */}
+        {/* Navegação Master Simplificada e Sem Duplicações */}
         <nav className="nw-sidebar-nav" aria-label="Menu do Master">
           {/* HUB 1: GESTÃO COMERCIAL */}
           <div className="nw-sidebar-group-header">
@@ -2534,54 +2494,18 @@ export default function AdminCRM() {
 
           <button
             type="button"
-            className={`nw-nav-button ${currentNav === "customers" ? "active" : ""}`}
-            aria-current={currentNav === "customers" ? "page" : undefined}
-            title="1. Clientes Responsáveis"
-            onClick={() => navigateSection("customers")}
-          >
-            <Users size={18}/>
-            <span>1. Clientes</span>
-            {sidebarCollapsed ? (
-              customers.length > 0 && <span className="nw-nav-badge-dot" title={`${customers.length} clientes`} />
-            ) : (
-              <span style={{marginLeft: "auto", background: "rgba(255,255,255,0.15)", padding: "2px 8px", borderRadius: "10px", fontSize: "11px", fontWeight: 700}}>
-                {customers.length}
-              </span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            className={`nw-nav-button ${currentNav === "clients" ? "active" : ""}`}
-            aria-current={currentNav === "clients" ? "page" : undefined}
-            title="2. Empresas & Lojas"
+            className={`nw-nav-button ${["clients", "customers", "users"].includes(currentNav) ? "active" : ""}`}
+            aria-current={["clients", "customers", "users"].includes(currentNav) ? "page" : undefined}
+            title="Empresas, Clientes & Logins"
             onClick={() => navigateSection("clients")}
           >
             <Building2 size={18}/>
-            <span>2. Empresas &amp; Lojas</span>
+            <span>Empresas &amp; Clientes</span>
             {sidebarCollapsed ? (
               clients.length > 0 && <span className="nw-nav-badge-dot" title={`${clients.length} lojas`} />
             ) : (
               <span style={{marginLeft: "auto", background: "rgba(255,255,255,0.15)", padding: "2px 8px", borderRadius: "10px", fontSize: "11px", fontWeight: 700}}>
                 {clients.length}
-              </span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            className={`nw-nav-button ${currentNav === "users" ? "active" : ""}`}
-            aria-current={currentNav === "users" ? "page" : undefined}
-            title="3. Logins & Acessos"
-            onClick={() => navigateSection("users")}
-          >
-            <UserCheck size={18}/>
-            <span>3. Logins &amp; Acessos</span>
-            {sidebarCollapsed ? (
-              users.length > 0 && <span className="nw-nav-badge-dot" title={`${users.length} logins`} />
-            ) : (
-              <span style={{marginLeft: "auto", background: "rgba(255,255,255,0.15)", padding: "2px 8px", borderRadius: "10px", fontSize: "11px", fontWeight: 700}}>
-                {users.length}
               </span>
             )}
           </button>
@@ -2604,50 +2528,6 @@ export default function AdminCRM() {
                 </span>
               )
             )}
-          </button>
-
-          {/* DIVISOR DE GRUPO */}
-          <div style={{height: "1px", background: "rgba(255,255,255,0.08)", margin: "10px 4px"}}/>
-
-          {/* HUB 2: INFRAESTRUTURA & IA */}
-          <div className="nw-sidebar-group-header">
-            <BrainCircuit size={13} style={{ color: "#a855f7" }}/>
-            <span>Infraestrutura &amp; IA</span>
-          </div>
-
-          <button
-            type="button"
-            className={`nw-nav-button ${currentNav === "radar" ? "active" : ""}`}
-            aria-current={currentNav === "radar" ? "page" : undefined}
-            title="Radar WhatsApp (Tempo Real)"
-            onClick={() => navigateSection("radar")}
-          >
-            <Radio size={18}/>
-            <span>Radar WhatsApp</span>
-            {!sidebarCollapsed && (
-              <span style={{
-                marginLeft: "auto",
-                background: "rgba(0, 219, 140, 0.15)",
-                color: "#00db8c",
-                padding: "2px 8px",
-                borderRadius: "10px",
-                fontSize: "11px",
-                fontWeight: 700
-              }}>
-                Ao Vivo
-              </span>
-            )}
-          </button>
-
-          <button
-            type="button"
-            className={`nw-nav-button ${currentNav === "providers" ? "active" : ""}`}
-            aria-current={currentNav === "providers" ? "page" : undefined}
-            title="Provedores de IA & OmniRoute"
-            onClick={() => navigateSection("providers")}
-          >
-            <BrainCircuit size={18}/>
-            <span>Provedores de IA</span>
           </button>
 
           <button
@@ -2702,37 +2582,21 @@ export default function AdminCRM() {
           {/* DIVISOR DE GRUPO */}
           <div style={{height: "1px", background: "rgba(255,255,255,0.08)", margin: "10px 4px"}}/>
 
-          {/* HUB 3: GOVERNANÇA & SEGURANÇA */}
+          {/* HUB 2: SISTEMA & IA */}
           <div className="nw-sidebar-group-header">
-            <ShieldCheck size={13} style={{ color: "#38bdf8" }}/>
-            <span>Governança &amp; Segurança</span>
+            <BrainCircuit size={13} style={{ color: "#a855f7" }}/>
+            <span>Sistema &amp; IA</span>
           </div>
 
           <button
             type="button"
-            className={`nw-nav-button ${currentNav === "broadcast" ? "active" : ""}`}
-            aria-current={currentNav === "broadcast" ? "page" : undefined}
-            title="Avisos & Transmissão Global"
-            onClick={() => navigateSection("broadcast")}
+            className={`nw-nav-button ${currentNav === "providers" ? "active" : ""}`}
+            aria-current={currentNav === "providers" ? "page" : undefined}
+            title="Provedores de IA & OmniRoute"
+            onClick={() => navigateSection("providers")}
           >
-            <Megaphone size={18}/>
-            <span>Avisos Globais</span>
-          </button>
-
-          <button
-            type="button"
-            className={`nw-nav-button ${currentNav === "quality" ? "active" : ""}`}
-            aria-current={currentNav === "quality" ? "page" : undefined}
-            title="Qualidade do Atendimento"
-            onClick={() => navigateSection("quality")}
-          >
-            <ShieldAlert size={18}/>
-            <span>Qualidade</span>
-            {!sidebarCollapsed && qualitySummary && qualitySummary.pendingReview > 0 && (
-              <span style={{marginLeft: "auto", background: "rgba(244, 63, 94, 0.22)", color: "#fb7185", padding: "2px 8px", borderRadius: "10px", fontSize: "11px", fontWeight: 700}}>
-                {qualitySummary.pendingReview}
-              </span>
-            )}
+            <BrainCircuit size={18}/>
+            <span>Provedores de IA</span>
           </button>
 
           <button
@@ -2740,7 +2604,7 @@ export default function AdminCRM() {
             className={`nw-nav-button ${currentNav === "security" ? "active" : ""}`}
             aria-current={currentNav === "security" ? "page" : undefined}
             title="Segurança & Recuperação de Senha"
-            onClick={() => { navigateSection("security"); void fetchMasterRecoverySettings(); }}
+            onClick={() => navigateSection("security")}
           >
             <KeyRound size={18}/>
             <span>Recuperação de Senha</span>
@@ -2754,115 +2618,26 @@ export default function AdminCRM() {
           {/* DIVISOR DE GRUPO */}
           <div style={{height: "1px", background: "rgba(255,255,255,0.08)", margin: "10px 4px"}}/>
 
-          {/* GRUPO 3: CRM PRÓPRIO — OPERAÇÃO NOVAESWEB */}
-          <div className="nw-sidebar-group-header" style={{ justifyContent: "space-between" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "6px" }}>
-              <Crown size={13} style={{ color: "#ec4899" }}/>
-              <span style={{ color: "#ec4899" }}>CRM NovaesWeb</span>
-            </div>
-            <span style={{ fontSize: "9px", color: "#34d399", background: "rgba(52,211,153,0.15)", border: "1px solid rgba(52,211,153,0.3)", padding: "1px 6px", borderRadius: "6px", fontWeight: 700 }}>
-              Ativo
-            </span>
+          {/* HUB 3: CRM PRÓPRIO — OPERAÇÃO NOVAESWEB */}
+          <div className="nw-sidebar-group-header">
+            <Crown size={13} style={{ color: "#ec4899" }}/>
+            <span style={{ color: "#ec4899" }}>Operação Própria</span>
           </div>
 
-          {/* Funções do CRM Próprio no menu lateral */}
           <button
             type="button"
-            className={`nw-nav-button nw-subnav-button ${currentNav === "crm" && (!crmActiveTab || crmActiveTab === "atendimentos") ? "active-sub" : ""}`}
-            aria-current={currentNav === "crm" && (!crmActiveTab || crmActiveTab === "atendimentos") ? "page" : undefined}
-            title="Atendimentos & Chat"
-            onClick={() => navigateCrm("atendimentos")}
+            className={`nw-nav-button ${currentNav === "crm" ? "active" : ""}`}
+            aria-current={currentNav === "crm" ? "page" : undefined}
+            title="CRM NovaesWeb (Atendimentos, WhatsApp e IA)"
+            onClick={() => navigateCrm(crmActiveTab || "atendimentos")}
           >
-            <MessageCircle size={17}/>
-            <span>Atendimentos &amp; Chat</span>
-          </button>
-
-          <button
-            type="button"
-            className={`nw-nav-button nw-subnav-button ${currentNav === "crm" && crmActiveTab === "whatsapp" ? "active-sub" : ""}`}
-            aria-current={currentNav === "crm" && crmActiveTab === "whatsapp" ? "page" : undefined}
-            title="WhatsApp (Conexões Comerciais)"
-            onClick={() => navigateCrm("whatsapp")}
-          >
-            <Smartphone size={17}/>
-            <span>WhatsApp (Conexões)</span>
-          </button>
-
-          <button
-            type="button"
-            className={`nw-nav-button nw-subnav-button ${currentNav === "crm" && crmActiveTab === "conhecimento" ? "active-sub" : ""}`}
-            aria-current={currentNav === "crm" && crmActiveTab === "conhecimento" ? "page" : undefined}
-            title="IA & Instruções"
-            onClick={() => navigateCrm("conhecimento")}
-          >
-            <Bot size={17}/>
-            <span>IA &amp; Instruções</span>
-          </button>
-
-          <button
-            type="button"
-            className={`nw-nav-button nw-subnav-button ${currentNav === "crm" && crmActiveTab === "artigos" ? "active-sub" : ""}`}
-            aria-current={currentNav === "crm" && crmActiveTab === "artigos" ? "page" : undefined}
-            title="Base de Conhecimento"
-            onClick={() => navigateCrm("artigos")}
-          >
-            <BookOpen size={17}/>
-            <span>Base de Conhecimento</span>
-          </button>
-
-          <button
-            type="button"
-            className={`nw-nav-button nw-subnav-button ${currentNav === "crm" && crmActiveTab === "contatos" ? "active-sub" : ""}`}
-            aria-current={currentNav === "crm" && crmActiveTab === "contatos" ? "page" : undefined}
-            title="Contatos & Clientes"
-            onClick={() => navigateCrm("contatos")}
-          >
-            <Users size={17}/>
-            <span>Contatos &amp; Clientes</span>
-          </button>
-
-          <button
-            type="button"
-            className={`nw-nav-button nw-subnav-button ${currentNav === "crm" && crmActiveTab === "horarios" ? "active-sub" : ""}`}
-            aria-current={currentNav === "crm" && crmActiveTab === "horarios" ? "page" : undefined}
-            title="Horários de Atendimento"
-            onClick={() => navigateCrm("horarios")}
-          >
-            <Calendar size={17}/>
-            <span>Horários de Atendimento</span>
-          </button>
-
-          <button
-            type="button"
-            className={`nw-nav-button nw-subnav-button ${currentNav === "crm" && crmActiveTab === "equipe" ? "active-sub" : ""}`}
-            aria-current={currentNav === "crm" && crmActiveTab === "equipe" ? "page" : undefined}
-            title="Equipe & Operadores"
-            onClick={() => navigateCrm("equipe")}
-          >
-            <UserCheck size={17}/>
-            <span>Equipe &amp; Operadores</span>
-          </button>
-
-          <button
-            type="button"
-            className={`nw-nav-button nw-subnav-button ${currentNav === "crm" && crmActiveTab === "relatorios" ? "active-sub" : ""}`}
-            aria-current={currentNav === "crm" && crmActiveTab === "relatorios" ? "page" : undefined}
-            title="Relatórios de Atendimento"
-            onClick={() => navigateCrm("relatorios")}
-          >
-            <BarChart3 size={17}/>
-            <span>Relatórios &amp; CSAT</span>
-          </button>
-
-          <button
-            type="button"
-            className={`nw-nav-button nw-subnav-button ${currentNav === "crm" && crmActiveTab === "simulador" ? "active-sub" : ""}`}
-            aria-current={currentNav === "crm" && crmActiveTab === "simulador" ? "page" : undefined}
-            title="Simulador de IA"
-            onClick={() => navigateCrm("simulador")}
-          >
-            <Sparkles size={17}/>
-            <span>Simulador de IA</span>
+            <MessageCircle size={18}/>
+            <span>CRM NovaesWeb</span>
+            {!sidebarCollapsed && (
+              <span style={{ marginLeft: "auto", fontSize: "10px", color: "#34d399", background: "rgba(52,211,153,0.15)", border: "1px solid rgba(52,211,153,0.3)", padding: "1px 7px", borderRadius: "8px", fontWeight: 700 }}>
+                Ativo
+              </span>
+            )}
           </button>
         </nav>
 
@@ -2998,39 +2773,20 @@ export default function AdminCRM() {
           </div>
         </header>
 
-        {/* INDICADORES REAIS DE FUNCIONAMENTO (INTEGRAÇÕES & IAs) */}
+        {/* Top Header (oculto no CRM embutido para evitar cabeçalho duplo) */}
         {currentNav !== "crm" && (
-          <SystemHealthBar
-            health={systemHealth}
-            loading={loadingHealth}
-            onRefresh={() => void fetchSystemHealth()}
-            onNavigateRadar={() => navigateSection("radar")}
-            onNavigateProviders={() => navigateSection("providers")}
-          />
-        )}
-
-        {/* Top Header */}
-        <div style={{display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px", flexWrap: "wrap", gap: "16px"}}>
-          <div>
-            <h1 style={{fontSize: "28px", fontWeight: 800, margin: "0 0 6px", letterSpacing: "-0.5px"}}>
-              {MASTER_SECTIONS[currentNav].title}
-            </h1>
-            <p style={{color: "#c2bed4", margin: 0, fontSize: "14px"}}>
-              {MASTER_SECTIONS[currentNav].description}
-            </p>
-          </div>
-          <div style={{display: "flex", gap: "10px"}}>
-            {currentNav === "recharges" && (
-              <div style={{display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "12px", width: "100%"}}>
-                <div>
-                  <h2 style={{margin: 0, fontSize: "22px", fontWeight: 900, display: "flex", alignItems: "center", gap: "10px"}}>
-                    <Coins size={24} color="#ec4899"/> Central de Recargas &amp; Chave PIX
-                  </h2>
-                  <p style={{margin: "4px 0 0", fontSize: "13px", color: "#aba8bf"}}>
-                    Aprove manualmente as recargas de mensagens após conferir o comprovante PIX e configure a chave de pagamento.
-                  </p>
-                </div>
-                <div style={{display: "flex", gap: "10px"}}>
+          <div style={{display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px", flexWrap: "wrap", gap: "16px"}}>
+            <div>
+              <h1 style={{fontSize: "28px", fontWeight: 800, margin: "0 0 6px", letterSpacing: "-0.5px"}}>
+                {MASTER_SECTIONS[currentNav].title}
+              </h1>
+              <p style={{color: "#c2bed4", margin: 0, fontSize: "14px"}}>
+                {MASTER_SECTIONS[currentNav].description}
+              </p>
+            </div>
+            <div style={{display: "flex", gap: "10px", flexWrap: "wrap"}}>
+              {currentNav === "recharges" && (
+                <>
                   <button
                     type="button"
                     onClick={() => setPixModalOpen(true)}
@@ -3057,30 +2813,28 @@ export default function AdminCRM() {
                   >
                     <RefreshCw size={16}/>
                   </button>
-                </div>
-              </div>
-            )}
+                </>
+              )}
 
-            {currentNav === "plans" && (
-              <>
-                <button
-                  className="op-primary"
-                  style={{display: "flex", alignItems: "center", gap: "8px", padding: "12px 18px", fontWeight: 700, borderRadius: "10px"}}
-                  onClick={handleOpenCreatePlan}
-                >
-                  <PlusCircle size={18}/> + Novo Plano
-                </button>
-                <button
-                  className="op-refresh"
-                  style={{display: "flex", alignItems: "center", gap: "8px", padding: "12px 16px"}}
-                  onClick={handleOpenAuditHistory}
-                >
-                  <History size={16}/> Histórico
-                </button>
-              </>
-            )}
-            {currentNav === "customers" && (
-              <>
+              {currentNav === "plans" && (
+                <>
+                  <button
+                    className="op-primary"
+                    style={{display: "flex", alignItems: "center", gap: "8px", padding: "12px 18px", fontWeight: 700, borderRadius: "10px"}}
+                    onClick={handleOpenCreatePlan}
+                  >
+                    <PlusCircle size={18}/> + Novo Plano
+                  </button>
+                  <button
+                    className="op-refresh"
+                    style={{display: "flex", alignItems: "center", gap: "8px", padding: "12px 16px"}}
+                    onClick={handleOpenAuditHistory}
+                  >
+                    <History size={16}/> Histórico
+                  </button>
+                </>
+              )}
+              {currentNav === "customers" && (
                 <button
                   className="op-primary"
                   style={{display: "flex", alignItems: "center", gap: "8px", padding: "12px 20px", fontWeight: 700, borderRadius: "10px"}}
@@ -3094,17 +2848,8 @@ export default function AdminCRM() {
                 >
                   <PlusCircle size={18}/> {customerFormOpen ? "Fechar Formulário" : "+ Cadastrar Cliente"}
                 </button>
-                <button
-                  className="op-refresh"
-                  onClick={() => { void fetchCustomers(); void fetchClients(); void fetchUsers(); }}
-                  disabled={loadingCustomers}
-                >
-                  <RefreshCw size={16}/> Atualizar
-                </button>
-              </>
-            )}
-            {currentNav === "users" && (
-              <>
+              )}
+              {currentNav === "users" && (
                 <button
                   className="op-primary"
                   style={{display: "flex", alignItems: "center", gap: "8px", padding: "12px 20px", fontWeight: 700, borderRadius: "10px", background: "linear-gradient(135deg, #a855f7, #7c3aed)"}}
@@ -3112,57 +2857,103 @@ export default function AdminCRM() {
                 >
                   <PlusCircle size={18}/> {userFormOpen ? "Fechar Formulário" : "+ Criar Login"}
                 </button>
-              </>
-            )}
-            {currentNav === "clients" && (
-              <>
-                <button
-                  className="op-primary"
-                  style={{display: "flex", alignItems: "center", gap: "8px", padding: "12px 20px", fontWeight: 700, borderRadius: "10px"}}
-                  onClick={() => setFormOpen(!formOpen)}
-                >
-                  <PlusCircle size={18}/> {formOpen ? "Fechar Formulário" : "+ Criar Loja"}
-                </button>
+              )}
+              {currentNav === "clients" && (
+                <>
+                  <button
+                    className="op-primary"
+                    style={{display: "flex", alignItems: "center", gap: "8px", padding: "12px 20px", fontWeight: 700, borderRadius: "10px"}}
+                    onClick={() => setFormOpen(!formOpen)}
+                  >
+                    <PlusCircle size={18}/> {formOpen ? "Fechar Formulário" : "+ Criar Loja"}
+                  </button>
+                  <button
+                    className="op-refresh"
+                    style={{display: "flex", alignItems: "center", gap: "8px", padding: "12px 16px"}}
+                    onClick={handleExportClientsCSV}
+                    title="Exportar base completa de empresas em formato CSV (Excel)"
+                  >
+                    <Download size={16}/> Exportar CSV
+                  </button>
+                </>
+              )}
+              {currentNav === "kpis" && (
                 <button
                   className="op-refresh"
                   style={{display: "flex", alignItems: "center", gap: "8px", padding: "12px 16px"}}
                   onClick={handleExportClientsCSV}
-                  title="Exportar base completa de empresas em formato CSV (Excel)"
+                  title="Exportar métricas de clientes em formato CSV (Excel)"
                 >
-                  <Download size={16}/> Exportar CSV
+                  <Download size={16}/> Exportar Métricas (CSV)
                 </button>
-              </>
-            )}
-            {currentNav === "kpis" && (
-              <button
-                className="op-refresh"
-                style={{display: "flex", alignItems: "center", gap: "8px", padding: "12px 16px"}}
-                onClick={handleExportClientsCSV}
-                title="Exportar métricas de clientes em formato CSV (Excel)"
-              >
-                <Download size={16}/> Exportar Métricas (CSV)
-              </button>
-            )}
-            {["clients", "plans", "kpis", "radar", "users"].includes(currentNav) && (
-              <button className="op-refresh" onClick={() => { void fetchCustomers(); void fetchClients(); void fetchPlans(); void fetchUsers(); }} disabled={loading || loadingUsers}>
-                <RefreshCw size={16}/> Atualizar
-              </button>
-            )}
-          </div>
-        </div>
-
-        {/* FEEDBACKS */}
-        {error && (
-          <div className="op-card" style={{border: "1px solid #f43f5e", background: "rgba(80, 16, 28, 0.8)", color: "#ffccd5", padding: "14px 18px", marginBottom: "18px", display: "flex", alignItems: "center", gap: "10px"}}>
-            <AlertCircle size={20} color="#f43f5e"/>
-            <span>{error}</span>
+              )}
+              {["clients", "customers", "users", "plans", "kpis"].includes(currentNav) && (
+                <button className="op-refresh" onClick={() => { void fetchCustomers(); void fetchClients(); void fetchPlans(); void fetchUsers(); }} disabled={loading || loadingUsers || loadingCustomers}>
+                  <RefreshCw size={16}/> Atualizar
+                </button>
+              )}
+            </div>
           </div>
         )}
 
-        {notice && (
-          <div className="op-card" style={{border: "1px solid #00db8c", background: "rgba(6, 43, 30, 0.8)", color: "#b9f5dc", padding: "14px 18px", marginBottom: "18px", display: "flex", alignItems: "center", gap: "10px"}}>
-            <CheckCircle2 size={20} color="#00db8c"/>
-            <span>{notice}</span>
+        {/* ABAS UNIFICADAS: EMPRESAS, CLIENTES RESPONSÁVEIS & LOGINS */}
+        {["clients", "customers", "users"].includes(currentNav) && (
+          <div
+            role="tablist"
+            aria-label="Gestão de Empresas e Clientes"
+            style={{
+              display: "inline-flex",
+              flexWrap: "wrap",
+              gap: "8px",
+              padding: "6px",
+              marginBottom: "20px",
+              borderRadius: "14px",
+              background: "rgba(255, 255, 255, 0.04)",
+              border: "1px solid rgba(255, 255, 255, 0.09)"
+            }}
+          >
+            {([
+              { id: "clients" as const, label: "Empresas & Lojas", count: clients.length, icon: <Building2 size={15} /> },
+              { id: "customers" as const, label: "Clientes Responsáveis", count: customers.length, icon: <Users size={15} /> },
+              { id: "users" as const, label: "Logins & Acessos", count: users.length, icon: <UserCheck size={15} /> }
+            ]).map(tab => {
+              const active = currentNav === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() => navigateSection(tab.id)}
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "8px",
+                    padding: "9px 16px",
+                    borderRadius: "10px",
+                    border: active ? "1px solid rgba(236, 72, 153, 0.5)" : "1px solid transparent",
+                    background: active ? "linear-gradient(135deg, rgba(236, 72, 153, 0.25), rgba(168, 85, 247, 0.25))" : "transparent",
+                    color: active ? "#fff" : "#cbd5e1",
+                    fontSize: "13px",
+                    fontWeight: active ? 800 : 600,
+                    cursor: "pointer"
+                  }}
+                >
+                  {tab.icon}
+                  <span>{tab.label}</span>
+                  <span style={{
+                    padding: "1px 7px",
+                    borderRadius: "999px",
+                    fontSize: "11px",
+                    fontWeight: 700,
+                    background: active ? "rgba(255,255,255,0.18)" : "rgba(255,255,255,0.08)",
+                    color: active ? "#fff" : "#94a3b8"
+                  }}>
+                    {tab.count}
+                  </span>
+                </button>
+              );
+            })}
           </div>
         )}
 
@@ -3172,42 +2963,7 @@ export default function AdminCRM() {
             embedded
             initialTenant="novaesweb"
             activeTabOverride={crmActiveTab}
-            onTabChange={setCrmActiveTab}
-          />
-        )}
-        {currentNav === "radar" && (
-          <WhatsAppRadarSection
-            clients={clients.map(c => ({
-              id: c.id,
-              name: c.name,
-              email: c.email,
-              planName: c.plan?.name,
-              isTrial: c.plan?.isTrial,
-              whatsappSlots: c.whatsappSlots,
-              instanceName: c.instanceName,
-              whatsappStatus: c.whatsappStatus
-            }))}
-            onRefresh={() => { void fetchClients(); }}
-          />
-        )}
-        {currentNav === "quality" && (
-          <QualitySection
-            summary={qualitySummary}
-            loading={qualityLoading}
-            error={qualityError}
-            period={qualityPeriod}
-            onPeriodChange={(p) => {
-              setQualityPeriod(p);
-              void fetchQuality(p);
-            }}
-            onRefresh={() => void fetchQuality(qualityPeriod)}
-            tenantNames={Object.fromEntries(clients.map((c) => [c.id, c.name]))}
-          />
-        )}
-        {currentNav === "broadcast" && (
-          <BroadcastManagerSection
-            onNotice={(msg) => setNotice(msg)}
-            onError={(err) => setError(err)}
+            onTabChange={(nextTab) => navigateCrm(nextTab)}
           />
         )}
 
