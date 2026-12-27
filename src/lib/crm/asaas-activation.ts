@@ -25,6 +25,7 @@ import {
   computeNextCycleDate,
   type CheckoutBillingCycle,
 } from "./checkout-provider";
+import { notifyAsaasPaymentConfirmed } from "./lifecycle-notifications";
 
 export type StoredAsaasInvoice = {
   paymentId: string;
@@ -379,6 +380,33 @@ export async function confirmAsaasPaymentAndActivateTenant(params: {
       affectedTenants: [tenantId],
       timestamp: nowIso,
     });
+
+    // Notify Master & paying client via official WhatsApp (non-blocking)
+    const biz = (dataObj.businessDetails && typeof dataObj.businessDetails === "object"
+      ? dataObj.businessDetails
+      : {}) as Record<string, string>;
+    let tenantDisplayName = biz.ownerName || tenantId;
+    try {
+      const rT = await fetch(`${url}/rest/v1/crm_tenants?id=eq.${encodeURIComponent(tenantId)}&select=name&limit=1`, {
+        headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` },
+        cache: "no-store",
+        signal: AbortSignal.timeout(4000),
+      });
+      if (rT.ok) {
+        const rows = (await rT.json()) as Array<{ name?: string }>;
+        if (rows[0]?.name) tenantDisplayName = rows[0].name;
+      }
+    } catch {}
+    void notifyAsaasPaymentConfirmed({
+      tenantName: tenantDisplayName,
+      ownerPhone: biz.businessWhatsapp,
+      planName: targetPlan.name,
+      billingCycle: cycle,
+      valueBrl: Number(payment.value || breakdown.recurringAmountBrl),
+      billingType: payment.billingType || "PIX",
+      paymentId: payment.id,
+      nextDueDate,
+    }).catch(() => {});
 
     return {
       activated: true,

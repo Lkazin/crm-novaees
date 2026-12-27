@@ -6,6 +6,7 @@
 // um numero inventado.
 
 import "server-only";
+import { estimateCostUsd } from "./ai-usage";
 
 export type AiCostRow = { tenantId: string; costBrl: number; responses: number };
 
@@ -24,7 +25,7 @@ export async function fetchAiCostsByTenant(fromIso: string, toIso: string): Prom
   if (!rate) return undefined;
 
   try {
-    const query = `/rest/v1/crm_ai_usage_events?select=tenant_id,estimated_cost_usd,status,occurred_at`
+    const query = `/rest/v1/crm_ai_usage_events?select=tenant_id,model,prompt_tokens,completion_tokens,estimated_cost_usd,status,occurred_at`
       + `&occurred_at=gte.${encodeURIComponent(fromIso)}&occurred_at=lte.${encodeURIComponent(toIso)}`;
     const res = await fetch(url + query, {
       headers: { apikey: key, Authorization: `Bearer ${key}` },
@@ -32,12 +33,22 @@ export async function fetchAiCostsByTenant(fromIso: string, toIso: string): Prom
       signal: AbortSignal.timeout(6000)
     });
     if (!res.ok) return undefined;
-    const rows = (await res.json()) as Array<{ tenant_id: string; estimated_cost_usd: string | number | null; status: string }>;
+    const rows = (await res.json()) as Array<{
+      tenant_id: string;
+      model?: string | null;
+      prompt_tokens?: number | null;
+      completion_tokens?: number | null;
+      estimated_cost_usd: string | number | null;
+      status: string;
+    }>;
 
     const acc = new Map<string, { usd: number; responses: number }>();
     for (const row of rows) {
       if (!row.tenant_id) continue;
-      const usd = Number(row.estimated_cost_usd) || 0;
+      let usd = Number(row.estimated_cost_usd) || 0;
+      if (usd <= 0 && row.model && (typeof row.prompt_tokens === "number" || typeof row.completion_tokens === "number")) {
+        usd = estimateCostUsd(row.model, row.prompt_tokens, row.completion_tokens) || 0;
+      }
       const current = acc.get(row.tenant_id) ?? { usd: 0, responses: 0 };
       current.usd += usd;
       if (row.status === "success") current.responses += 1;

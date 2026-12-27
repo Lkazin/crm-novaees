@@ -935,6 +935,21 @@ export default function ClientWorkspace({
     }
   }, [activeTabOverride, activeTab, tenant, fetchReports]);
 
+  // If user arrived from "Assinar direto agora" on the public site (?checkout=<planId>), jump straight to Meu Plano & Asaas Checkout
+  const directCheckoutHandledRef = useRef(false);
+  useEffect(() => {
+    if (embedded || directCheckoutHandledRef.current || !authenticated) return;
+    if (typeof window === "undefined") return;
+    const checkoutParam = new URLSearchParams(window.location.search).get("checkout");
+    if (checkoutParam) {
+      directCheckoutHandledRef.current = true;
+      setActiveTabState("plano");
+      setTimeout(() => {
+        document.getElementById("asaas-checkout-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 450);
+    }
+  }, [embedded, authenticated]);
+
   const fetchAiSettings = useCallback(async (tenantId: string, force = false) => {
     if (!tenantId) return;
     try {
@@ -7857,6 +7872,11 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                 {!embedded && tenant && (
                   <AsaasCheckoutPanel
                     tenantId={tenant}
+                    initialPlanId={
+                      typeof window !== "undefined"
+                        ? new URLSearchParams(window.location.search).get("checkout") || undefined
+                        : undefined
+                    }
                     highlightTrialPaywall={Boolean(data?.plan?.isTrial || isSuspended)}
                     onActivated={() => { void fetchData(tenant, false); }}
                   />
@@ -8004,7 +8024,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
             {activeTab === "seguranca" && (
               <section className="op-section animate-fade-in" style={{ display: "grid", gap: "24px" }}>
                 {/* LINKS & URLs DE ACESSO DA EMPRESA (TITULAR E OPERADORES — SEM ADMIN) */}
-                {!embedded && <ClientAccessUrlsCard />}
+                {!embedded && <ClientAccessUrlsCard tenantId={tenant} />}
 
                 {/* CARDS DE STATUS RÁPIDO */}
                 <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "16px" }}>

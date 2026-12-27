@@ -69,10 +69,13 @@ export function isGuessableClientPath(pathname: string): boolean {
   );
 }
 
+const OBFUSCATED_CLIENT_PREFIX_RE = /^\/acesso-[a-z0-9]{16,48}(\/.*)?$/i;
+
 export function isObfuscatedClientWorkspacePath(pathname: string): boolean {
   return (
     pathname === PUBLIC_CLIENT_WORKSPACE_PATH ||
-    pathname.startsWith(`${PUBLIC_CLIENT_WORKSPACE_PATH}/`)
+    pathname.startsWith(`${PUBLIC_CLIENT_WORKSPACE_PATH}/`) ||
+    OBFUSCATED_CLIENT_PREFIX_RE.test(pathname)
   );
 }
 
@@ -80,6 +83,10 @@ export function mapObfuscatedClientToInternalPath(pathname: string): string {
   if (pathname === PUBLIC_CLIENT_WORKSPACE_PATH) return "/cliente";
   if (pathname.startsWith(`${PUBLIC_CLIENT_WORKSPACE_PATH}/`)) {
     return `/cliente${pathname.slice(PUBLIC_CLIENT_WORKSPACE_PATH.length)}`;
+  }
+  const match = pathname.match(OBFUSCATED_CLIENT_PREFIX_RE);
+  if (match) {
+    return `/cliente${match[1] || ""}`;
   }
   return pathname;
 }

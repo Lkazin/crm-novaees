@@ -190,6 +190,95 @@
       .pass-match-hint.err {
         color: #fb7185;
       }
+      .niche-bar {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        flex-wrap: wrap;
+        margin-bottom: 10px;
+        position: relative;
+        z-index: 3;
+      }
+      .niche-bar-label {
+        font-size: 11.5px;
+        font-weight: 700;
+        color: var(--text-soft);
+        margin-right: 4px;
+      }
+      .niche-pill {
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(16, 7, 30, 0.72);
+        color: var(--text-soft);
+        border-radius: 999px;
+        padding: 5px 11px;
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+        transition: all 0.2s ease;
+      }
+      .niche-pill:hover {
+        border-color: rgba(236, 64, 132, 0.5);
+        color: #fcfaff;
+      }
+      .niche-pill.active {
+        background: linear-gradient(135deg, rgba(124, 58, 237, 0.9), rgba(236, 64, 132, 0.9));
+        border-color: transparent;
+        color: #fff;
+        box-shadow: 0 6px 18px rgba(236, 64, 132, 0.28);
+      }
+      .direct-buy-link {
+        display: block;
+        width: 100%;
+        margin-top: 9px;
+        background: none;
+        border: 0;
+        padding: 4px;
+        color: var(--text-soft);
+        font-size: 12px;
+        font-weight: 600;
+        text-align: center;
+        cursor: pointer;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+        transition: color 0.15s ease;
+      }
+      .direct-buy-link:hover {
+        color: #fcfaff;
+      }
+      .wa-floating-cta {
+        position: fixed;
+        right: 20px;
+        bottom: 20px;
+        z-index: 80;
+        display: inline-flex;
+        align-items: center;
+        gap: 9px;
+        padding: 11px 16px;
+        border-radius: 999px;
+        background: linear-gradient(135deg, #16a34a, #25d366);
+        color: #fff;
+        font-size: 13px;
+        font-weight: 800;
+        text-decoration: none;
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        box-shadow: 0 12px 30px rgba(22, 163, 74, 0.38);
+        cursor: pointer;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+      }
+      .wa-floating-cta:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 16px 36px rgba(22, 163, 74, 0.48);
+      }
+      @media (max-width: 640px) {
+        .wa-floating-cta span {
+          display: none;
+        }
+        .wa-floating-cta {
+          padding: 13px;
+          right: 14px;
+          bottom: 14px;
+        }
+      }
     </style>
   </head>
   <body>
@@ -287,6 +376,14 @@
               />
             </svg>
             <div class="status-pill"><span class="status-dot"></span> Atendimento 24h Ativo</div>
+
+            <div class="niche-bar" role="tablist" aria-label="Simular por segmento">
+              <span class="niche-bar-label">Simule seu segmento:</span>
+              <button class="niche-pill active" type="button" data-niche="pizzaria">🍕 Pizzaria</button>
+              <button class="niche-pill" type="button" data-niche="clinica">🩺 Clínica</button>
+              <button class="niche-pill" type="button" data-niche="loja">👗 Loja</button>
+              <button class="niche-pill" type="button" data-niche="servicos">💼 Serviços</button>
+            </div>
 
             <div class="app-shell">
               <div class="app-top">
@@ -602,6 +699,7 @@
                 <li><span class="check">✓</span> <span data-features="essencial">6 recursos incluídos</span></li>
               </ul>
               <button class="btn btn-primary btn-block" type="button" data-open="modal-signup" data-plan="crm-essential">Testar 7 Dias Grátis →</button>
+              <button class="direct-buy-link" type="button" data-open="modal-signup" data-plan="crm-essential" data-direct="1">Já conhece? Assinar direto agora →</button>
             </article>
 
             <article class="card price-card featured">
@@ -626,6 +724,7 @@
                 <li><span class="check">✓</span> <span data-features="profissional">14 recursos incluídos</span></li>
               </ul>
               <button class="btn btn-primary btn-block" type="button" data-open="modal-signup" data-plan="crm-professional">Testar 7 Dias Grátis →</button>
+              <button class="direct-buy-link" type="button" data-open="modal-signup" data-plan="crm-professional" data-direct="1">Já conhece? Assinar direto agora →</button>
             </article>
 
             <article class="card price-card">
@@ -653,6 +752,7 @@
                 <button class="btn btn-primary btn-block" type="button" data-open="modal-signup" data-plan="crm-enterprise">Testar 7 Dias Grátis →</button>
                 <button class="btn btn-specialist" type="button" data-open="modal-specialist">Falar com Especialista</button>
               </div>
+              <button class="direct-buy-link" type="button" data-open="modal-signup" data-plan="crm-enterprise" data-direct="1">Já conhece? Assinar direto agora →</button>
             </article>
           </div>
         </div>
@@ -892,6 +992,16 @@
         </div>
       </div>
     </div>
+
+    <button type="button" id="wa-floating-btn" class="wa-floating-cta" aria-label="Falar com a NovaesWeb no WhatsApp">
+      <svg width="20" height="20" viewBox="0 0 64 64" aria-hidden="true">
+        <path
+          fill="#fff"
+          d="M32.1 15.2c-8.9 0-16.1 7-16.1 15.6 0 2.8.8 5.4 2.1 7.6L16 48.8l10.8-2.8c2.1 1.1 4.5 1.8 7.1 1.8 8.9 0 16.1-7 16.1-15.6S41 15.2 32.1 15.2Zm9.3 22.2c-.4 1.1-2.2 2-3.1 2.1-.8.1-1.8.2-2.9-.2-1.7-.6-3.9-1.7-6.5-4.1-2.5-2.3-4.1-5.1-4.6-6-.5-.9-.1-1.4.4-1.8.3-.4.8-.9 1.1-1.3.4-.4.5-.7.7-1.2.3-.5.1-1-.1-1.4l-2.3-5.6c-.6-1.4-1.2-1.2-1.7-1.2h-1.5c-.5 0-1.3.2-2 1-.7.8-2.6 2.5-2.6 6.1s2.7 7.1 3 7.6c.4.5 5.2 8.2 12.7 11.2 1.8.7 3.2 1.2 4.3 1.5 1.8.6 3.4.5 4.7.3 1.4-.2 4.4-1.8 5-3.5.6-1.7.6-3.2.4-3.5-.2-.3-.7-.5-1.4-.8Z"
+        />
+      </svg>
+      <span>Falar no WhatsApp</span>
+    </button>
 
     <script src="/sitecrm/app.js"></script>
   </body>

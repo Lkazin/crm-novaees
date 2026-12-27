@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { isAllowedOrigin, privateJson, sessionCookieName, supabaseSettings } from "@/lib/crm/supabase-server";
 import {
@@ -10,7 +11,8 @@ import {
 } from "@/lib/crm/plans";
 import type { StoredTenantConfig } from "@/lib/crm/settings-types";
 import { TENANT_UUID } from "@/lib/crm/tenant-access";
-import { resolveAppSurface, resolveClientWorkspacePath } from "@/lib/crm/surface";
+import { resolveAppSurface } from "@/lib/crm/surface";
+import { notifyTrialSignupWhatsapp } from "@/lib/crm/lifecycle-notifications";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -74,6 +76,7 @@ export async function POST(request: NextRequest) {
     const password = typeof body.password === "string" ? body.password : "";
     const niche = typeof body.niche === "string" ? body.niche.trim().slice(0, 80) : "";
     const interestedPlan = typeof body.interestedPlan === "string" ? body.interestedPlan.trim().slice(0, 60) : "";
+    const directCheckout = body.directCheckout === true;
 
     if (storeName.length < 2 || storeName.length > 120) {
       return privateJson({ error: "invalid_store_name", message: "Informe o nome da sua empresa (mínimo 2 caracteres)." }, 400);
@@ -232,10 +235,12 @@ export async function POST(request: NextRequest) {
       throw new Error(`membership_create_failed:${rMemb.status}`);
     }
 
-    // 5. Create tenant settings with 7-day official Trial plan
+    // 5. Create tenant settings with 7-day official Trial plan & unique per-company private access link
     const trialStartedAt = new Date().toISOString();
     const trialExpiresAt = new Date(Date.now() + 7 * 86400000).toISOString();
+    const privateAccessSlug = randomBytes(12).toString("hex");
     const planMeta: StoredTenantConfig & Record<string, unknown> = {
+      privateAccessSlug,
       plan: {
         isTrial: true,
         planId: "crm-trial",
@@ -376,16 +381,34 @@ export async function POST(request: NextRequest) {
       await redis.set(`crm:trial:registered:phone:${whatsappDigits}`, tenantId, "EX", 365 * 86400).catch(() => {});
     }
 
-    // 10. Auto-login the new owner immediately so they land directly inside their workspace
-    const redirectTo = resolveClientWorkspacePath(
-      resolveAppSurface(request.headers.get("x-forwarded-host") || request.headers.get("host"))
-    );
+    // 10. Auto-login the new owner immediately so they land directly inside their unique private workspace
+    const surface = resolveAppSurface(request.headers.get("x-forwarded-host") || request.headers.get("host"));
+    const baseRedirectPath = surface === "public" ? `/acesso-${privateAccessSlug}` : "/cliente";
+    const redirectTo =
+      directCheckout && interestedPlan && interestedPlan !== "crm-trial"
+        ? `${baseRedirectPath}?checkout=${encodeURIComponent(interestedPlan)}`
+        : baseRedirectPath;
+
+    const customDomain = (process.env.CRM_CUSTOM_DOMAIN || "crm.novaesweb.site").trim();
+    const fullPanelUrl = `https://${customDomain}/acesso-${privateAccessSlug}`;
+
+    // Send automatic Welcome WhatsApp to client (with their unique link!) + Alert to Master (non-blocking)
+    void notifyTrialSignupWhatsapp({
+      storeName,
+      ownerName,
+      ownerPhone: whatsappDigits,
+      ownerEmail: email,
+      panelUrl: fullPanelUrl,
+      trialExpiresAt,
+    }).catch(() => {});
+
     const response = NextResponse.json(
       {
         created: true,
         tenantId,
         storeName,
         trialExpiresAt,
+        privatePanelUrl: fullPanelUrl,
         redirectTo,
       },
       {

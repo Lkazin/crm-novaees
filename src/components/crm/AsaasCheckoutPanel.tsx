@@ -190,6 +190,9 @@ export function AsaasCheckoutPanel({
   const [pixSecondsLeft, setPixSecondsLeft] = useState<number>(240);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [termsModalOpen, setTermsModalOpen] = useState(false);
+  const [cancelSubOpen, setCancelSubOpen] = useState(false);
+  const [cancelReason, setCancelReason] = useState("");
+  const [cancelingSub, setCancelingSub] = useState(false);
 
   const loadCheckout = useCallback(
     async (pollPaymentId?: string) => {
@@ -355,6 +358,34 @@ export function AsaasCheckoutPanel({
       setCopiedPix(true);
       setTimeout(() => setCopiedPix(false), 2500);
     } catch {}
+  }
+
+  async function handleCancelRecurring() {
+    if (cancelingSub || !tenantId) return;
+    setCancelingSub(true);
+    setError("");
+    setSuccessMsg("");
+    try {
+      const res = await fetch("/api/crm/operator/checkout", {
+        method: "DELETE",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tenantId, reason: cancelReason.trim() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.message || "Não foi possível cancelar a renovação automática agora.");
+        return;
+      }
+      setCancelSubOpen(false);
+      setCancelReason("");
+      setSuccessMsg(data.message || "Renovação automática cancelada. Seu acesso segue normal até o vencimento já pago.");
+      void loadCheckout();
+    } catch {
+      setError("Falha de conexão ao cancelar renovação.");
+    } finally {
+      setCancelingSub(false);
+    }
   }
 
   if (loading) {
@@ -1140,6 +1171,108 @@ export function AsaasCheckoutPanel({
                     : `Gerar Boleto no Asaas — R$ ${breakdown.totalDueTodayFormatted}`}
           </button>
         </form>
+      )}
+
+      {/* Status da Assinatura Recorrente Asaas + Cancelamento Self-Service */}
+      {payload.billing.asaasSubscriptionId && (
+        <div
+          style={{
+            padding: "14px 16px",
+            borderRadius: "12px",
+            background: payload.billing.subscriptionStatus === "CANCELED" ? "#f8fafc" : "#ecfdf5",
+            border: `1px solid ${payload.billing.subscriptionStatus === "CANCELED" ? "#cbd5e1" : "#a7f3d0"}`,
+            display: "flex",
+            flexDirection: "column",
+            gap: "10px",
+          }}
+        >
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px" }}>
+            <div style={{ fontSize: "13px", color: "#0f172a" }}>
+              <strong>
+                {payload.billing.subscriptionStatus === "CANCELED"
+                  ? "⏸️ Renovação Automática Cancelada"
+                  : "✅ Assinatura Recorrente Asaas Ativa"}
+              </strong>
+              <span style={{ display: "block", fontSize: "12px", color: "#475569", marginTop: "2px" }}>
+                {payload.billing.subscriptionStatus === "CANCELED"
+                  ? `Nenhuma nova cobrança automática será gerada. Acesso preservado até ${payload.currentPlan.dueDate || "o fim do ciclo"}.`
+                  : `Próxima renovação automática em ${payload.currentPlan.dueDate || "30 dias"} (somente mensalidade do plano, sem taxa de implantação).`}
+              </span>
+            </div>
+            {payload.billing.subscriptionStatus !== "CANCELED" && (
+              <button
+                type="button"
+                onClick={() => setCancelSubOpen((v) => !v)}
+                style={{
+                  padding: "7px 12px",
+                  borderRadius: "9px",
+                  border: "1px solid #fecdd3",
+                  background: "#fff1f2",
+                  color: "#be123c",
+                  fontWeight: 700,
+                  fontSize: "12px",
+                  cursor: "pointer",
+                }}
+              >
+                {cancelSubOpen ? "Fechar" : "Cancelar Renovação Automática"}
+              </button>
+            )}
+          </div>
+
+          {cancelSubOpen && (
+            <div style={{ display: "flex", flexDirection: "column", gap: "8px", paddingTop: "8px", borderTop: "1px solid #d1fae5" }}>
+              <input
+                type="text"
+                placeholder="Motivo opcional do cancelamento (ajuda a melhorarmos o CRM)"
+                value={cancelReason}
+                onChange={(e) => setCancelReason(e.target.value)}
+                style={{
+                  padding: "9px 12px",
+                  borderRadius: "9px",
+                  border: "1px solid #cbd5e1",
+                  background: "#fff",
+                  color: "#0f172a",
+                  fontSize: "13px",
+                }}
+              />
+              <div style={{ display: "flex", gap: "8px", justifyContent: "flex-end" }}>
+                <button
+                  type="button"
+                  onClick={() => setCancelSubOpen(false)}
+                  style={{
+                    padding: "8px 12px",
+                    borderRadius: "8px",
+                    border: "1px solid #cbd5e1",
+                    background: "#fff",
+                    color: "#334155",
+                    fontWeight: 600,
+                    fontSize: "12px",
+                    cursor: "pointer",
+                  }}
+                >
+                  Manter Assinatura
+                </button>
+                <button
+                  type="button"
+                  disabled={cancelingSub}
+                  onClick={() => void handleCancelRecurring()}
+                  style={{
+                    padding: "8px 14px",
+                    borderRadius: "8px",
+                    border: "none",
+                    background: "#be123c",
+                    color: "#fff",
+                    fontWeight: 700,
+                    fontSize: "12px",
+                    cursor: cancelingSub ? "not-allowed" : "pointer",
+                  }}
+                >
+                  {cancelingSub ? "Cancelando..." : "Confirmar Cancelamento"}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
       )}
 
       {/* Histórico de Faturas Asaas */}

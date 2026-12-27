@@ -5,10 +5,12 @@ import {
   evaluateSurfaceRoute,
   normalizeRequestHost,
   isAdminPath,
+  isObfuscatedClientWorkspacePath,
   PUBLIC_CLIENT_WORKSPACE_PATH,
   resolveClientWorkspacePath,
   mapObfuscatedClientToInternalPath,
 } from "./surface";
+import { estimateCostUsd } from "./ai-usage";
 
 test("normalizeRequestHost strips port, protocol and proxy chains", () => {
   assert.equal(normalizeRequestHost("CRM.NOVAESWEB.SITE:443"), "crm.novaesweb.site");
@@ -55,4 +57,20 @@ test("public surface rewrites root to /site and maps obfuscated client workspace
   assert.equal(evaluateSurfaceRoute("/api/evolution/webhook", "public").action, "allow");
   assert.equal(mapObfuscatedClientToInternalPath(PUBLIC_CLIENT_WORKSPACE_PATH), "/cliente");
   assert.equal(mapObfuscatedClientToInternalPath(`${PUBLIC_CLIENT_WORKSPACE_PATH}/knowledge`), "/cliente/knowledge");
+});
+
+test("individual per-company obfuscated URLs (/acesso-<24hex>) are recognized and mapped", () => {
+  const customPath = "/acesso-a1b2c3d4e5f60718293a4b5c";
+  assert.equal(isObfuscatedClientWorkspacePath(customPath), true);
+  assert.equal(isObfuscatedClientWorkspacePath("/acesso-short"), false);
+  assert.equal(evaluateSurfaceRoute(customPath, "public").action, "allow");
+  assert.equal(mapObfuscatedClientToInternalPath(customPath), "/cliente");
+  assert.equal(mapObfuscatedClientToInternalPath(`${customPath}/knowledge`), "/cliente/knowledge");
+});
+
+test("estimateCostUsd prices modern Gemini 3.1 Flash Lite and 2.5 Flash models accurately", () => {
+  const liteCost = estimateCostUsd("gemini-3.1-flash-lite", 1_000_000, 1_000_000);
+  assert.ok(liteCost !== null && liteCost > 0.3 && liteCost < 0.6, `Expected gemini-3.1-flash-lite cost ~0.40 USD, got ${liteCost}`);
+  const flashCost = estimateCostUsd("gemini-2.5-flash", 1_000_000, 1_000_000);
+  assert.ok(flashCost !== null && flashCost > 0.5, `Expected gemini-2.5-flash cost > 0.5 USD, got ${flashCost}`);
 });

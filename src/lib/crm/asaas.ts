@@ -181,6 +181,13 @@ export async function getAsaasPayment(paymentId: string): Promise<AsaasPayment> 
   return await asaasRequest<AsaasPayment>(`/payments/${encodeURIComponent(paymentId)}`);
 }
 
+export async function deleteAsaasPayment(paymentId: string): Promise<{ deleted?: boolean; id?: string }> {
+  return await asaasRequest<{ deleted?: boolean; id?: string }>(
+    `/payments/${encodeURIComponent(paymentId)}`,
+    { method: "DELETE" }
+  );
+}
+
 export async function getAsaasPixQrCode(paymentId: string): Promise<AsaasPixQrCode> {
   return await asaasRequest<AsaasPixQrCode>(`/payments/${encodeURIComponent(paymentId)}/pixQrCode`);
 }

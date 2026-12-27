@@ -11,6 +11,7 @@ import "server-only";
 //     alerta: e um canal ainda nao configurado, nao uma queda.
 
 import { sendText, type EvolutionSendConfig } from "@/lib/agent/evolution";
+import { dispatchRecoveryWhatsappMessage } from "@/lib/crm/recovery-store";
 
 const EVOLUTION_TIMEOUT_MS = 8000;
 const REMINDER_AFTER_MS = 6 * 60 * 60 * 1000;
@@ -193,6 +194,35 @@ export function buildAlertMessage(alert: ChannelAlert, tenantName: string): stri
   return `🟢 *Canal reconectado*\n\n${label}\n\nA conexão voltou e a IA já está atendendo normalmente.`;
 }
 
+export function buildCustomerDownAlertMessage(params: {
+  tenantName: string;
+  instanceName: string;
+  privateAccessSlug?: string;
+}): string {
+  const rawDomain = (process.env.CRM_CUSTOM_DOMAIN || "crm.novaesweb.site")
+    .split(/[\s,;]+/)[0]
+    ?.trim()
+    .replace(/^https?:\/\//i, "")
+    .replace(/\/+$/, "") || "crm.novaesweb.site";
+  const origin = `https://${rawDomain}`;
+  const panelUrl = params.privateAccessSlug
+    ? `${origin}/acesso-${params.privateAccessSlug}`
+    : `${origin}/entrar`;
+  return (
+    `⚠️ *Aviso do Novaes CRM IA — WhatsApp desconectado*\n\n` +
+    `Identificamos que o WhatsApp conectado da *${params.tenantName}* (${params.instanceName}) ficou desconectado.\n\n` +
+    `Enquanto estiver fora do ar, sua IA não consegue responder os clientes nesse número.\n\n` +
+    `📲 Para reconectar em 30 segundos (QR Code):\n${panelUrl}\n\n` +
+    `_Dica: mantenha o aparelho com internet ativa e não desconecte o dispositivo vinculado no WhatsApp._`
+  );
+}
+
+export type TenantAlertProfile = {
+  phone: string;
+  isPaidActive: boolean;
+  privateAccessSlug?: string;
+};
+
 export type MonitorDeps = {
   fetchChannels?: () => Promise<ChannelRow[]>;
   fetchStates?: (names: string[]) => Promise<Map<string, string>>;
@@ -207,6 +237,7 @@ export type MonitorDeps = {
   updateChannelStatus?: (channelId: string, status: string) => Promise<void>;
   recordAlert?: (alert: ChannelAlert, phone: string, delivered: boolean, error?: string) => Promise<void>;
   fetchTenantName?: (tenantId: string) => Promise<string>;
+  fetchTenantAlertProfile?: (tenantId: string) => Promise<TenantAlertProfile | null>;
   sendWhatsapp?: (phone: string, text: string) => Promise<boolean>;
   masterPhone?: () => string;
   now?: () => Date;
@@ -282,7 +313,55 @@ export async function runChannelMonitor(deps: MonitorDeps = {}): Promise<Monitor
     return name;
   });
 
+  const tenantProfiles = new Map<string, TenantAlertProfile | null>();
+  const fetchTenantAlertProfile = deps.fetchTenantAlertProfile ?? (async (tenantId: string): Promise<TenantAlertProfile | null> => {
+    if (tenantProfiles.has(tenantId)) return tenantProfiles.get(tenantId) ?? null;
+    try {
+      const rows = await db<Array<{ business_description?: string | null }>>(
+        `crm_tenant_settings?tenant_id=eq.${encodeURIComponent(tenantId)}&select=business_description&limit=1`
+      );
+      const raw = rows[0]?.business_description;
+      if (!raw || !raw.trim().startsWith("{")) {
+        tenantProfiles.set(tenantId, null);
+        return null;
+      }
+      const parsed = JSON.parse(raw) as {
+        businessDetails?: { businessWhatsapp?: string; privateAccessSlug?: string };
+        plan?: { isTrial?: boolean; status?: string };
+        isSuspended?: boolean;
+        isMasterOwnTenant?: boolean;
+      };
+      const waDigits = String(parsed?.businessDetails?.businessWhatsapp || "").replace(/\D/g, "");
+      const isPaidActive =
+        !parsed?.isMasterOwnTenant &&
+        !parsed?.isSuspended &&
+        !parsed?.plan?.isTrial &&
+        parsed?.plan?.status === "paid";
+      const profile: TenantAlertProfile | null = waDigits.length >= 10
+        ? {
+            phone: waDigits,
+            isPaidActive,
+            privateAccessSlug: typeof parsed?.businessDetails?.privateAccessSlug === "string"
+              ? parsed.businessDetails.privateAccessSlug
+              : undefined
+          }
+        : null;
+      tenantProfiles.set(tenantId, profile);
+      return profile;
+    } catch {
+      tenantProfiles.set(tenantId, null);
+      return null;
+    }
+  });
+
   const sendWhatsapp = deps.sendWhatsapp ?? (async (to: string, text: string) => {
+    // Prefer dynamic live connected Master Evolution instance (never hardcode stale instance)
+    try {
+      const dispatched = await dispatchRecoveryWhatsappMessage(to, "", "phone_verification", text);
+      if (dispatched.success) return true;
+    } catch {
+      // Fall back to direct Evolution send below
+    }
     const cfg = evolutionConfig();
     if (!cfg.url || !cfg.key) return false;
     const instance = (process.env.MASTER_NOTIFICATION_INSTANCE || "novaesweb-ia-teste").trim();
@@ -309,6 +388,24 @@ export async function runChannelMonitor(deps: MonitorDeps = {}): Promise<Monitor
         if (!delivered) error = "send_failed";
       } catch (err) {
         error = err instanceof Error ? err.message : "send_error";
+      }
+    }
+
+    // Proactive customer alert for paid active clients when their WhatsApp drops (avoiding self-duplicate if same phone as master)
+    if (alert.kind === "down" && !deps.fetchTenantName) {
+      try {
+        const profile = await fetchTenantAlertProfile(alert.tenantId);
+        const masterDigits = phone.replace(/\D/g, "");
+        if (profile && profile.isPaidActive && profile.phone && profile.phone !== masterDigits) {
+          const customerMsg = buildCustomerDownAlertMessage({
+            tenantName,
+            instanceName: alert.instanceName,
+            privateAccessSlug: profile.privateAccessSlug
+          });
+          await sendWhatsapp(profile.phone, customerMsg).catch(() => false);
+        }
+      } catch {
+        // Customer notification must never block master alert pipeline
       }
     }
     try {

@@ -27,12 +27,20 @@ export type AiUsageSample = {
 // estimar; o valor real depende do provedor configurado no OmniRoute.
 // Modelos desconhecidos ficam sem custo (null) em vez de um numero inventado.
 const PRICE_TABLE: Array<{ match: RegExp; input: number; output: number }> = [
+  { match: /gemini-3\.1-flash-lite|gemini-2\.5-flash-lite|gemini-2\.0-flash-lite/i, input: 0.075, output: 0.3 },
+  { match: /gemini-3(?:\.\d+)?-flash|gemini-2\.5-flash|gemini-2\.0-flash|gemini-1\.5-flash/i, input: 0.15, output: 0.6 },
+  { match: /gemini-3(?:\.\d+)?-pro|gemini-2\.5-pro|gemini-1\.5-pro/i, input: 1.25, output: 10.0 },
+  { match: /deepseek-chat|deepseek-v3/i, input: 0.27, output: 1.1 },
+  { match: /deepseek-reasoner|deepseek-r1/i, input: 0.55, output: 2.19 },
+  { match: /claude-3\.5-haiku|claude-haiku/i, input: 0.8, output: 4.0 },
+  { match: /claude-3\.5-sonnet|claude-3\.7-sonnet|claude-sonnet/i, input: 3.0, output: 15.0 },
   { match: /gpt-oss-120b/i, input: 0.15, output: 0.75 },
   { match: /gpt-oss-20b/i, input: 0.05, output: 0.25 },
-  { match: /gpt-4o-mini/i, input: 0.15, output: 0.6 },
-  { match: /gpt-4o/i, input: 2.5, output: 10 },
-  { match: /llama-3\.3-70b/i, input: 0.59, output: 0.79 },
-  { match: /llama-3\.1-8b/i, input: 0.05, output: 0.08 },
+  { match: /gpt-4\.1-mini|gpt-4o-mini/i, input: 0.15, output: 0.6 },
+  { match: /gpt-4\.1|gpt-4o/i, input: 2.5, output: 10 },
+  { match: /llama-3\.3-70b|llama-4-maverick/i, input: 0.59, output: 0.79 },
+  { match: /llama-3\.1-8b|llama-4-scout|gemma/i, input: 0.05, output: 0.08 },
+  { match: /qwen/i, input: 0.12, output: 0.35 },
   { match: /prompt-guard/i, input: 0, output: 0 },
 ];
 

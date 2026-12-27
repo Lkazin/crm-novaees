@@ -31,6 +31,37 @@ type Membership = { tenant_id: string; role: string };
 type Tenant = { id: string; name: string; status: string };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const PRIVATE_SLUG_RE = /^[a-z0-9]{16,48}$/;
+
+async function resolveTenantWorkspaceRedirect(
+  surface: ReturnType<typeof resolveAppSurface>,
+  tenantId: string | undefined,
+  token: string
+): Promise<string> {
+  const fallback = resolveClientWorkspacePath(surface);
+  if (surface !== "public" || !tenantId || !UUID.test(tenantId)) {
+    return fallback;
+  }
+  try {
+    const rows = await supabaseRows<Array<{ business_description?: string | null }>>(
+      `crm_tenant_settings?select=business_description&tenant_id=eq.${encodeURIComponent(tenantId)}&limit=1`,
+      token
+    );
+    const raw = rows[0]?.business_description;
+    if (raw && raw.trim().startsWith("{")) {
+      const parsed = JSON.parse(raw) as { businessDetails?: { privateAccessSlug?: unknown } };
+      const slug = typeof parsed?.businessDetails?.privateAccessSlug === "string"
+        ? parsed.businessDetails.privateAccessSlug.trim().toLowerCase()
+        : "";
+      if (PRIVATE_SLUG_RE.test(slug)) {
+        return `/acesso-${slug}`;
+      }
+    }
+  } catch {
+    // Fallback safely to default public client workspace path
+  }
+  return fallback;
+}
 
 /**
  * GET /api/crm/auth/session
@@ -39,9 +70,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export async function GET(request: NextRequest) {
   try {
     const scope = request.nextUrl.searchParams.get("scope") || "";
-    const clientWorkspacePath = resolveClientWorkspacePath(
-      resolveAppSurface(request.headers.get("x-forwarded-host") || request.headers.get("host"))
-    );
+    const surface = resolveAppSurface(request.headers.get("x-forwarded-host") || request.headers.get("host"));
 
     // If caller explicitly asked for client verification only:
     if (scope === "client") {
@@ -59,12 +88,13 @@ export async function GET(request: NextRequest) {
               operator.token
             );
             if (tenants.length > 0) {
+              const redirectTo = await resolveTenantWorkspaceRedirect(surface, tenants[0]?.id, operator.token);
               return privateJson({
                 authenticated: true,
                 role: "client",
                 actor: operator.email || operator.id,
                 tenants,
-                redirectTo: clientWorkspacePath
+                redirectTo
               });
             }
           }
@@ -102,12 +132,13 @@ export async function GET(request: NextRequest) {
             operator.token
           );
           if (tenants.length > 0) {
+            const redirectTo = await resolveTenantWorkspaceRedirect(surface, tenants[0]?.id, operator.token);
             return privateJson({
               authenticated: true,
               role: "client",
               actor: operator.email || operator.id,
               tenants,
-              redirectTo: clientWorkspacePath
+              redirectTo
             });
           }
         }
@@ -334,9 +365,8 @@ export async function POST(request: NextRequest) {
           }, 403);
         }
 
-        const clientWorkspacePath = resolveClientWorkspacePath(
-          resolveAppSurface(request.headers.get("x-forwarded-host") || request.headers.get("host"))
-        );
+        const surface = resolveAppSurface(request.headers.get("x-forwarded-host") || request.headers.get("host"));
+        const clientWorkspacePath = await resolveTenantWorkspaceRedirect(surface, activeTenants[0]?.id, supaAccessToken);
         const maxAge = Math.max(60, Math.min(supaMaxAge - 30, 3600));
         const response = NextResponse.json({
           success: true,

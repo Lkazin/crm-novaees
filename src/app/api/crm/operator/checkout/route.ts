@@ -9,13 +9,16 @@ import {
   resolvePlanSetupFee,
 } from "@/lib/crm/commercial-catalog";
 import {
+  cancelAsaasSubscription,
   createAsaasPayment,
+  deleteAsaasPayment,
   findOrCreateAsaasCustomer,
   getAsaasConfig,
   getAsaasPayment,
   getAsaasPixQrCode,
   type AsaasBillingType,
 } from "@/lib/crm/asaas";
+import { recordPlanAudit } from "@/lib/crm/plans";
 import {
   buildCrmExternalReference,
   calculateCheckoutBreakdown,
@@ -306,6 +309,21 @@ export async function POST(request: NextRequest) {
     const billing = getStoredAsaasBilling(dataObj);
     const includeSetupFee = !billing.setupFeePaid && (Boolean(effectivePlan.isTrial) || !billing.asaasSubscriptionId);
 
+    // Auto-cancel previous unpaid PENDING Asaas payment (e.g. expired 4-min PIX QR)
+    // so Asaas never accumulates duplicate invoices or sends stale overdue reminders.
+    let canceledPrevPaymentId: string | null = null;
+    if (
+      billing.latestCheckout?.paymentId &&
+      (billing.latestCheckout.status || "").toUpperCase() === "PENDING"
+    ) {
+      try {
+        await deleteAsaasPayment(billing.latestCheckout.paymentId);
+        canceledPrevPaymentId = billing.latestCheckout.paymentId;
+      } catch (cancelErr) {
+        console.warn("[operator-checkout] Previous pending payment cleanup warning:", cancelErr);
+      }
+    }
+
     const breakdown = calculateCheckoutBreakdown({
       planId: targetPlan.id,
       planName: targetPlan.name,
@@ -375,7 +393,11 @@ export async function POST(request: NextRequest) {
       createdAt: nowIso,
     };
 
-    const existingInvoices = Array.isArray(billing.invoices) ? billing.invoices : [];
+    const existingInvoices = (Array.isArray(billing.invoices) ? billing.invoices : []).map((inv) =>
+      canceledPrevPaymentId && inv.paymentId === canceledPrevPaymentId
+        ? { ...inv, status: "DELETED" }
+        : inv
+    );
     const updatedBilling: StoredAsaasBilling = {
       ...billing,
       asaasCustomerId: customer.id,
@@ -443,5 +465,84 @@ export async function POST(request: NextRequest) {
       ? rawMsg.slice("asaas_error:".length)
       : "Não foi possível gerar o pagamento agora. Verifique os dados informados e tente novamente.";
     return privateJson({ error: "checkout_create_failed", message: friendly }, 502);
+  }
+}
+
+/**
+ * DELETE /api/crm/operator/checkout
+ * Cancels the tenant's recurring Asaas auto-renewal while preserving access until paidThrough/dueDate.
+ */
+export async function DELETE(request: NextRequest) {
+  if (!isAllowedOrigin(request.headers.get("origin"), request.url)) {
+    return privateJson({ error: "origin_forbidden" }, 403);
+  }
+
+  try {
+    const body = (await request.json().catch(() => ({}))) as Record<string, unknown>;
+    const tenantId = typeof body.tenantId === "string" ? body.tenantId.trim() : "";
+    const cancelReason = typeof body.reason === "string" ? body.reason.trim().slice(0, 300) : "";
+
+    if (!TENANT_UUID.test(tenantId)) {
+      return privateJson({ error: "invalid_tenant", message: "Empresa inválida." }, 400);
+    }
+
+    const auth = await authorizeCrmTenant(request, tenantId, ["owner", "admin"]);
+    if (!auth) {
+      return privateJson({ error: "unauthorized", message: "Acesso não autorizado." }, 401);
+    }
+
+    const dataObj = await loadTenantConfigByService(tenantId);
+    const billing = getStoredAsaasBilling(dataObj);
+    const subId = billing.asaasSubscriptionId;
+
+    if (!subId) {
+      return privateJson(
+        { error: "no_active_subscription", message: "Não há assinatura recorrente automática ativa no Asaas." },
+        404
+      );
+    }
+
+    const asaasCfg = getAsaasConfig();
+    if (asaasCfg.configured) {
+      await cancelAsaasSubscription(subId);
+    }
+
+    const nowIso = new Date().toISOString();
+    const updatedBilling: StoredAsaasBilling & { subscriptionCanceledAt?: string; cancelReason?: string } = {
+      ...billing,
+      subscriptionStatus: "CANCELED",
+      subscriptionCanceledAt: nowIso,
+      cancelReason,
+      updatedAt: nowIso,
+    };
+
+    await patchCrmConfig(tenantId, { asaasBilling: updatedBilling });
+    await recordPlanAudit({
+      id: `audit-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+      actor: auth.operatorEmail || "client_owner",
+      planId: dataObj.plan?.planId || "unknown",
+      planName: dataObj.plan?.name || "Plano",
+      action: "update",
+      vigencia: "next_cycle",
+      newValues: { asaasSubscriptionId: subId, subscriptionStatus: "CANCELED", cancelReason },
+      affectedTenantsCount: 1,
+      affectedTenants: [tenantId],
+      timestamp: nowIso,
+    });
+
+    return privateJson({
+      canceled: true,
+      subscriptionStatus: "CANCELED",
+      paidThrough: dataObj.plan?.paidThrough || dataObj.plan?.dueDate || null,
+      message: "Renovação automática cancelada com sucesso. Seu acesso continua ativo até o fim do período já pago.",
+    });
+  } catch (err) {
+    return privateJson(
+      {
+        error: "subscription_cancel_failed",
+        message: err instanceof Error ? err.message : "Não foi possível cancelar a renovação agora.",
+      },
+      502
+    );
   }
 }

@@ -749,7 +749,30 @@ export default function AdminCRM() {
   const [confirmModal, setConfirmModal] = useState<CrmConfirmState | null>(null);
   const [systemHealth, setSystemHealth] = useState<SystemHealthPayload | null>(null);
   const [loadingHealth, setLoadingHealth] = useState(false);
+  const [runningTrialReminders, setRunningTrialReminders] = useState(false);
   const lastQualityFetchRef = useRef<number>(0);
+
+  const handleRunTrialReminders = async () => {
+    setRunningTrialReminders(true);
+    setError("");
+    setNotice("");
+    try {
+      const res = await fetch("/api/crm/admin/trial-reminders", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" }
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.message || data.error || "Falha ao executar lembretes de teste.");
+      setNotice(
+        `Lembretes verificados (${data.checked ?? 0} empresas em teste): ${data.day5Sent ?? 0} aviso(s) de Dia 5 e ${data.expiredSent ?? 0} aviso(s) de Teste Encerrado enviados.`
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Erro ao disparar lembretes de teste.");
+    } finally {
+      setRunningTrialReminders(false);
+    }
+  };
 
   // Sync notice & error changes to floating Toast feedback
   useEffect(() => {
@@ -4431,6 +4454,26 @@ export default function AdminCRM() {
                     <option key={pName} value={pName}>{pName}</option>
                   ))}
                 </select>
+                <button
+                  type="button"
+                  onClick={handleRunTrialReminders}
+                  disabled={runningTrialReminders}
+                  title="Verifica todas as empresas em Teste Grátis 7d e envia avisos de Dia 5 e Teste Encerrado no WhatsApp"
+                  style={{
+                    padding: "7px 13px",
+                    borderRadius: "10px",
+                    background: "linear-gradient(135deg, rgba(124, 58, 237, 0.12), rgba(236, 64, 132, 0.12))",
+                    border: "1px solid rgba(124, 58, 237, 0.35)",
+                    color: "#6d28d9",
+                    fontSize: "12.5px",
+                    fontWeight: 700,
+                    minHeight: "36px",
+                    cursor: runningTrialReminders ? "wait" : "pointer",
+                    opacity: runningTrialReminders ? 0.65 : 1
+                  }}
+                >
+                  {runningTrialReminders ? "Verificando testes..." : "🔔 Disparar Lembretes Teste 7d"}
+                </button>
               </div>
             </div>
 

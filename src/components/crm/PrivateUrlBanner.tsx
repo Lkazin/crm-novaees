@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Check, Copy, Globe, Link2, LockKeyhole, Users, X } from "lucide-react";
+import { Check, Copy, Globe, Link2, LockKeyhole, RefreshCw, Users, X } from "lucide-react";
 
 const DISMISS_KEY = "nw_private_panel_url_saved_v1";
 const PUBLIC_CLIENT_BASE = "/acesso-9f4k2m8x7q3p6v1z5n0w4r2b9d6c";
@@ -157,30 +157,79 @@ export function PrivateUrlBanner() {
  * Customer-facing URLs card inside Account & Security tab.
  * Shows ONLY client/operator URLs — NEVER exposes Master/Admin URLs.
  */
-export function ClientAccessUrlsCard() {
+export function ClientAccessUrlsCard({ tenantId }: { tenantId?: string }) {
   const [origin, setOrigin] = useState("https://crm.novaesweb.site");
+  const [clientPanelUrl, setClientPanelUrl] = useState(`https://crm.novaesweb.site${PUBLIC_CLIENT_BASE}`);
+  const [operatorLoginUrl, setOperatorLoginUrl] = useState("https://crm.novaesweb.site/entrar");
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [rotating, setRotating] = useState(false);
+  const [rotateNotice, setRotateNotice] = useState("");
 
   useEffect(() => {
-    setOrigin(resolvePublicOrigin());
-  }, []);
+    const resolvedOrigin = resolvePublicOrigin();
+    setOrigin(resolvedOrigin);
+    setClientPanelUrl(`${resolvedOrigin}${PUBLIC_CLIENT_BASE}`);
+    setOperatorLoginUrl(`${resolvedOrigin}/entrar`);
+    if (!tenantId) return;
+
+    void fetch(`/api/crm/operator/access-link?tenant=${encodeURIComponent(tenantId)}`, {
+      credentials: "same-origin",
+      cache: "no-store",
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data?.clientPanelUrl) setClientPanelUrl(data.clientPanelUrl);
+        if (data?.operatorLoginUrl) setOperatorLoginUrl(data.operatorLoginUrl);
+        if (data?.publicSiteUrl) setOrigin(data.publicSiteUrl);
+      })
+      .catch(() => {});
+  }, [tenantId]);
+
+  async function handleRotateLink() {
+    if (!tenantId || rotating) return;
+    if (!window.confirm("Deseja gerar um novo link exclusivo para sua empresa? Lembre-se de copiar e guardar o novo link após gerar.")) {
+      return;
+    }
+    setRotating(true);
+    setRotateNotice("");
+    try {
+      const res = await fetch("/api/crm/operator/access-link", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tenantId }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.clientPanelUrl) {
+        setClientPanelUrl(data.clientPanelUrl);
+        setRotateNotice("Novo link exclusivo gerado! Copie e salve nos seus favoritos.");
+        if (typeof window !== "undefined" && window.location.pathname.startsWith("/acesso-") && data.clientPanelPath) {
+          window.history.replaceState({}, "", data.clientPanelPath);
+        }
+      }
+    } finally {
+      setRotating(false);
+    }
+  }
 
   const links = [
     {
       id: "client_panel",
-      title: "URL Exclusiva do Painel do Cliente",
-      description: "Endereço privado e aleatório para você acessar diretamente o painel da sua empresa. Guarde nos favoritos!",
-      url: `${origin}${PUBLIC_CLIENT_BASE}`,
+      title: "URL Exclusiva Individual da Sua Empresa",
+      description: "Endereço privado e único gerado exclusivamente para a sua empresa. Guarde nos favoritos!",
+      url: clientPanelUrl,
       icon: <LockKeyhole size={18} color="#6d28d9" />,
-      badge: "Privado",
+      badge: "Exclusivo",
+      rotatable: true,
     },
     {
       id: "operator_login",
       title: "URL de Acesso para Operadores (Equipe)",
       description: "Envie este link aos atendentes cadastrados na aba Equipe para eles fazerem login com e-mail e senha.",
-      url: `${origin}/entrar`,
+      url: operatorLoginUrl,
       icon: <Users size={18} color="#2563eb" />,
       badge: "Equipe",
+      rotatable: false,
     },
     {
       id: "public_site",
@@ -189,6 +238,7 @@ export function ClientAccessUrlsCard() {
       url: origin,
       icon: <Globe size={18} color="#059669" />,
       badge: "Site",
+      rotatable: false,
     },
   ];
 
@@ -226,6 +276,12 @@ export function ClientAccessUrlsCard() {
           </p>
         </div>
       </div>
+
+      {rotateNotice && (
+        <div style={{ padding: "10px 14px", borderRadius: "10px", background: "#ecfdf5", border: "1px solid #6ee7b7", color: "#065f46", fontSize: "12.5px", fontWeight: 700 }}>
+          {rotateNotice}
+        </div>
+      )}
 
       <div style={{ display: "grid", gap: "12px" }}>
         {links.map((item) => {
@@ -283,27 +339,50 @@ export function ClientAccessUrlsCard() {
                 </div>
               </div>
 
-              <button
-                type="button"
-                onClick={() => void copyLink(item.id, item.url)}
-                style={{
-                  padding: "9px 14px",
-                  borderRadius: "10px",
-                  border: "none",
-                  background: isCopied ? "#059669" : "linear-gradient(135deg, #7c3aed, #6d28d9)",
-                  color: "#ffffff",
-                  fontWeight: 700,
-                  fontSize: "12.5px",
-                  cursor: "pointer",
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "6px",
-                  flexShrink: 0,
-                }}
-              >
-                {isCopied ? <Check size={14} /> : <Copy size={14} />}
-                {isCopied ? "Copiado!" : "Copiar URL"}
-              </button>
+              <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", flexShrink: 0 }}>
+                {item.rotatable && tenantId && (
+                  <button
+                    type="button"
+                    disabled={rotating}
+                    onClick={() => void handleRotateLink()}
+                    style={{
+                      padding: "9px 12px",
+                      borderRadius: "10px",
+                      border: "1px solid #cbd5e1",
+                      background: "#ffffff",
+                      color: "#334155",
+                      fontWeight: 700,
+                      fontSize: "12px",
+                      cursor: rotating ? "not-allowed" : "pointer",
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "5px",
+                    }}
+                  >
+                    <RefreshCw size={13} /> {rotating ? "Gerando..." : "Gerar novo link"}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void copyLink(item.id, item.url)}
+                  style={{
+                    padding: "9px 14px",
+                    borderRadius: "10px",
+                    border: "none",
+                    background: isCopied ? "#059669" : "linear-gradient(135deg, #7c3aed, #6d28d9)",
+                    color: "#ffffff",
+                    fontWeight: 700,
+                    fontSize: "12.5px",
+                    cursor: "pointer",
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "6px",
+                  }}
+                >
+                  {isCopied ? <Check size={14} /> : <Copy size={14} />}
+                  {isCopied ? "Copiado!" : "Copiar URL"}
+                </button>
+              </div>
             </div>
           );
         })}

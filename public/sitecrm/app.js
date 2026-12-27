@@ -1,33 +1,144 @@
-const conversations = {
-  ana: {
-    name: "Ana Silva",
-    avatar: "/sitecrm/assets/avatar-ana.jpg",
-    preview: "Vocês fazem entregas?",
-    incoming: "Olá! Vocês fazem entregas?",
-    outgoing: "Olá! Sim, entregamos no seu bairro. 🚚",
+const nichePresets = {
+  pizzaria: {
+    chip: "✓ Pedido Qualificado · IA Vendedora",
+    aiFallback: "Perfeito! Já anotei aqui 🍕 Posso confirmar o sabor, tamanho e endereço de entrega para fechar seu pedido?",
+    conversations: {
+      ana: {
+        name: "Ana Silva",
+        avatar: "/sitecrm/assets/avatar-ana.jpg",
+        preview: "Vocês fazem entregas hoje?",
+        incoming: "Olá! Vocês fazem entrega no Centro? Qual o valor da pizza Calabresa Grande?",
+        outgoing: "Olá, Ana! 🍕 Entregamos sim! Calabresa Grande (8 fatias) sai R$ 49,90 + entrega R$ 5,00 (40 min). Quer borda recheada ou bebida?",
+      },
+      carlos: {
+        name: "Carlos Mendes",
+        avatar: "/sitecrm/assets/avatar-carlos.jpg",
+        preview: "Tem combo com refrigerante?",
+        incoming: "Boa noite! Vocês têm combo de 2 pizzas + Coca 2L?",
+        outgoing: "Boa noite, Carlos! Temos sim: 2 Pizzas Grandes + Coca-Cola 2L por R$ 99,90. Quais sabores você prefere?",
+      },
+      mariana: {
+        name: "Mariana Costa",
+        avatar: "/sitecrm/assets/avatar-mariana.jpg",
+        preview: "Aceitam PIX na entrega?",
+        incoming: "Vocês aceitam PIX ou cartão na entrega?",
+        outgoing: "Aceitamos PIX, cartão de crédito/débito na maquininha e dinheiro com troco! Qual seu endereço?",
+      },
+      rafael: {
+        name: "Rafael Lima",
+        avatar: "/sitecrm/assets/avatar-rafael.jpg",
+        preview: "Qual o horário de funcionamento?",
+        incoming: "Até que horas vocês ficam abertos hoje?",
+        outgoing: "Hoje atendemos até às 23h30! Pode fazer seu pedido agora que já colocamos no forno 🔥",
+      },
+    },
   },
-  carlos: {
-    name: "Carlos Mendes",
-    avatar: "/sitecrm/assets/avatar-carlos.jpg",
-    preview: "Gostaria de um orçamento.",
-    incoming: "Gostaria de um orçamento.",
-    outgoing: "Claro! Posso te enviar as opções e valores agora.",
+  clinica: {
+    chip: "✓ Paciente Qualificado · Agenda",
+    aiFallback: "Claro! 🩺 Me informe seu nome e se prefere consulta particular ou convênio para eu verificar o melhor horário.",
+    conversations: {
+      ana: {
+        name: "Ana Silva",
+        avatar: "/sitecrm/assets/avatar-ana.jpg",
+        preview: "Tem horário com dermatologista?",
+        incoming: "Olá! Vocês têm horário disponível com dermatologista essa semana?",
+        outgoing: "Olá, Ana! 🩺 Temos vagas na quinta às 14h30 e sexta às 10h00. Você prefere particular (R$ 250) ou convênio?",
+      },
+      carlos: {
+        name: "Carlos Mendes",
+        avatar: "/sitecrm/assets/avatar-carlos.jpg",
+        preview: "Aceitam Unimed?",
+        incoming: "Vocês atendem pelo plano Unimed para clínica geral?",
+        outgoing: "Sim, Carlos! Atendemos Unimed, Bradesco Saúde e SulAmérica. Quer que eu reserve um horário para você?",
+      },
+      mariana: {
+        name: "Mariana Costa",
+        avatar: "/sitecrm/assets/avatar-mariana.jpg",
+        preview: "Qual o endereço da clínica?",
+        incoming: "Onde fica o consultório e tem estacionamento?",
+        outgoing: "Ficamos na Av. Central, 1000 — Centro Empresarial, com estacionamento conveniado no local!",
+      },
+      rafael: {
+        name: "Rafael Lima",
+        avatar: "/sitecrm/assets/avatar-rafael.jpg",
+        preview: "Preciso remarcar minha consulta",
+        incoming: "Oi, preciso remarcar minha consulta de amanhã para a semana que vem.",
+        outgoing: "Sem problema, Rafael! Já deixei sua solicitação priorizada e transferi para nossa recepção confirmar a nova data.",
+      },
+    },
   },
-  mariana: {
-    name: "Mariana Costa",
-    avatar: "/sitecrm/assets/avatar-mariana.jpg",
-    preview: "Qual o prazo de entrega?",
-    incoming: "Qual o prazo de entrega?",
-    outgoing: "O prazo médio é de 2 a 4 dias úteis, conforme a região.",
+  loja: {
+    chip: "✓ Lead Quente · Catálogo",
+    aiFallback: "Temos opções lindas disponíveis! 👗 Me diga seu tamanho e cor favorita que já separo para você.",
+    conversations: {
+      ana: {
+        name: "Ana Silva",
+        avatar: "/sitecrm/assets/avatar-ana.jpg",
+        preview: "Tem o vestido midi no tamanho M?",
+        incoming: "Oi! O Vestido Midi Floral ainda tem disponível no tamanho M?",
+        outgoing: "Oi, Ana! ✨ Temos 2 unidades no M disponíveis agora (R$ 149,90). No PIX tem 5% OFF! Quer que eu reserve?",
+      },
+      carlos: {
+        name: "Carlos Mendes",
+        avatar: "/sitecrm/assets/avatar-carlos.jpg",
+        preview: "Qual o prazo de entrega?",
+        incoming: "Vocês enviam para outro estado? Qual o prazo?",
+        outgoing: "Enviamos para todo o Brasil via Sedex e PAC! Acima de R$ 250 o frete é grátis. Qual seu CEP?",
+      },
+      mariana: {
+        name: "Mariana Costa",
+        avatar: "/sitecrm/assets/avatar-mariana.jpg",
+        preview: "Parcelam no cartão sem juros?",
+        incoming: "Em quantas vezes vocês parcelam no cartão?",
+        outgoing: "Parcelamos em até 6x sem juros no cartão de crédito, ou 5% de desconto no PIX!",
+      },
+      rafael: {
+        name: "Rafael Lima",
+        avatar: "/sitecrm/assets/avatar-rafael.jpg",
+        preview: "Posso retirar na loja física?",
+        incoming: "Se eu comprar hoje consigo retirar na loja ainda hoje?",
+        outgoing: "Consegue sim, Rafael! Assim que confirmar o pedido, deixamos separado para retirada em até 2 horas.",
+      },
+    },
   },
-  rafael: {
-    name: "Rafael Lima",
-    avatar: "/sitecrm/assets/avatar-rafael.jpg",
-    preview: "Vocês têm em estoque?",
-    incoming: "Vocês têm em estoque?",
-    outgoing: "Sim, temos unidades disponíveis. Quer que eu reserve uma?",
+  servicos: {
+    chip: "✓ Oportunidade B2B Qualificada",
+    aiFallback: "Excelente! 💼 Me conte brevemente o objetivo da sua empresa que já preparo uma proposta sob medida.",
+    conversations: {
+      ana: {
+        name: "Ana Silva",
+        avatar: "/sitecrm/assets/avatar-ana.jpg",
+        preview: "Quero um orçamento para minha empresa",
+        incoming: "Olá! Preciso automatizar o atendimento da minha equipe no WhatsApp. Como funciona?",
+        outgoing: "Olá, Ana! 💼 Conectamos seus números no CRM em 2 minutos e configuramos a IA 24h com distribuição para sua equipe. Quantos atendentes vocês têm?",
+      },
+      carlos: {
+        name: "Carlos Mendes",
+        avatar: "/sitecrm/assets/avatar-carlos.jpg",
+        preview: "Vocês fazem implantação completa?",
+        incoming: "Vocês ajudam a configurar tudo no início?",
+        outgoing: "Sim, Carlos! Fazemos a implantação guiada, treinamos a IA com os dados da sua empresa e acompanhamos sua equipe.",
+      },
+      mariana: {
+        name: "Mariana Costa",
+        avatar: "/sitecrm/assets/avatar-mariana.jpg",
+        preview: "Qual o prazo de entrega?",
+        incoming: "Em quanto tempo conseguimos colocar para rodar?",
+        outgoing: "Hoje mesmo! Em menos de 10 minutos você já conecta o WhatsApp e testa a IA ao vivo.",
+      },
+      rafael: {
+        name: "Rafael Lima",
+        avatar: "/sitecrm/assets/avatar-rafael.jpg",
+        preview: "Quero agendar uma demonstração",
+        incoming: "Posso agendar uma conversa rápida com um consultor?",
+        outgoing: "Com certeza, Rafael! Prefere hoje à tarde ou amanhã de manhã? Já estou reservando na agenda.",
+      },
+    },
   },
 };
+
+let currentNiche = "pizzaria";
+let currentChatId = "ana";
 
 const prices = {
   monthly: { essencial: "79,80", profissional: "139,90", empresarial: "298,00" },
@@ -36,6 +147,7 @@ const prices = {
 
 let currentPeriod = "monthly";
 let selectedInterestPlan = "";
+let directCheckoutMode = false;
 let commercialWhatsappDigits = "";
 
 const $ = (sel, root = document) => root.querySelector(sel);
@@ -103,14 +215,33 @@ function setMensagemAberta(aberta) {
 }
 
 function setConversation(id) {
-  const data = conversations[id];
+  const preset = nichePresets[currentNiche] || nichePresets.pizzaria;
+  const data = preset.conversations[id];
   if (!data) return;
+  currentChatId = id;
   $$(".thread").forEach((btn) => btn.classList.toggle("active", btn.dataset.chat === id));
   $("#chat-name").textContent = data.name;
   const avatar = $("#chat-avatar");
   if (avatar) avatar.src = data.avatar;
   $("#msg-in").textContent = data.incoming;
   $("#msg-out").textContent = data.outgoing;
+  const chip = $(".lead-chip");
+  if (chip) chip.textContent = preset.chip;
+}
+
+function setNiche(nicheKey) {
+  const preset = nichePresets[nicheKey];
+  if (!preset) return;
+  currentNiche = nicheKey;
+  $$(".niche-pill").forEach((btn) => btn.classList.toggle("active", btn.dataset.niche === nicheKey));
+  $$(".thread").forEach((btn) => {
+    const id = btn.dataset.chat;
+    const item = preset.conversations[id];
+    if (!item) return;
+    const previewSpan = btn.querySelector("span:nth-child(2) > span");
+    if (previewSpan) previewSpan.textContent = item.preview;
+  });
+  setConversation("ana");
 }
 
 function setBilling(period) {
@@ -369,6 +500,7 @@ function bindLiveForms() {
           email: emailVal,
           password: passVal,
           interestedPlan: selectedInterestPlan || "",
+          directCheckout: directCheckoutMode,
           termsAccepted: true,
         };
 
@@ -386,7 +518,7 @@ function bindLiveForms() {
         }
 
         const targetPath = data.redirectTo || "/acesso-9f4k2m8x7q3p6v1z5n0w4r2b9d6c";
-        const fullPanelUrl = `${window.location.origin}${targetPath}`;
+        const fullPanelUrl = data.privatePanelUrl || `${window.location.origin}${targetPath.split("?")[0]}`;
         const success = signupForm.parentElement?.querySelector(".success");
         signupForm.hidden = true;
         const stepsBar = $("#modal-signup .signup-steps-bar");
@@ -396,13 +528,15 @@ function bindLiveForms() {
           const title = document.createElement("strong");
           title.style.display = "block";
           title.style.marginBottom = "8px";
-          title.textContent = "Conta criada! Seu teste grátis de 7 dias já está ativo.";
+          title.textContent = directCheckoutMode
+            ? "Conta criada! Clique abaixo para ir direto à ativação do seu plano."
+            : "Conta criada! Seu teste grátis de 7 dias já está ativo.";
 
           const warn = document.createElement("p");
           warn.style.margin = "0 0 10px";
           warn.style.fontSize = "13px";
           warn.style.lineHeight = "1.5";
-          warn.textContent = "IMPORTANTE: Copie e guarde o link exclusivo do seu painel abaixo. Por segurança, o endereço é aleatório — se perder, será preciso chamar o suporte da NovaesWeb para receber novamente:";
+          warn.textContent = "IMPORTANTE: Copie e guarde o link exclusivo da sua empresa abaixo (também enviamos no seu WhatsApp). Por segurança, o endereço é único e aleatório:";
 
           const urlBox = document.createElement("div");
           urlBox.style.padding = "10px 12px";
@@ -434,7 +568,7 @@ function bindLiveForms() {
           const enterBtn = document.createElement("button");
           enterBtn.type = "button";
           enterBtn.className = "btn btn-primary";
-          enterBtn.textContent = "Acessar meu painel agora →";
+          enterBtn.textContent = directCheckoutMode ? "Ir direto para pagamento →" : "Acessar meu painel agora →";
           enterBtn.addEventListener("click", () => {
             window.location.assign(targetPath);
           });
@@ -695,12 +829,44 @@ document.addEventListener("DOMContentLoaded", () => {
     el.addEventListener("click", (event) => {
       event.preventDefault();
       if ($("#modal-entrada")?.classList.contains("open")) marcarEntradaVista();
-      if (el.dataset.plan) {
+      if (el.dataset.open === "modal-signup") {
+        selectedInterestPlan = el.dataset.plan || "";
+        directCheckoutMode = el.dataset.direct === "1";
+        const titleEl = $("#signup-title");
+        const submitEl = $("#form-trial-signup button[type='submit']");
+        if (titleEl) {
+          titleEl.textContent = directCheckoutMode
+            ? "Criar conta e assinar agora"
+            : "Criar conta grátis (7 dias)";
+        }
+        if (submitEl) {
+          submitEl.textContent = directCheckoutMode
+            ? "Criar conta e pagar →"
+            : "Ativar 7 Dias Grátis →";
+        }
+      } else if (el.dataset.plan) {
         selectedInterestPlan = el.dataset.plan;
       }
       openModal(el.dataset.open);
       $(".nav")?.classList.remove("open");
     });
+  });
+
+  $$(".niche-pill").forEach((btn) => {
+    btn.addEventListener("click", () => setNiche(btn.dataset.niche));
+  });
+  setNiche("pizzaria");
+
+  $("#wa-floating-btn")?.addEventListener("click", () => {
+    if (commercialWhatsappDigits) {
+      const normalized = commercialWhatsappDigits.startsWith("55")
+        ? commercialWhatsappDigits
+        : `55${commercialWhatsappDigits}`;
+      const text = "Olá! Vim pelo site do Novaes CRM IA e gostaria de tirar uma dúvida sobre os planos.";
+      window.open(`https://wa.me/${normalized}?text=${encodeURIComponent(text)}`, "_blank", "noopener,noreferrer");
+    } else {
+      openModal("modal-specialist");
+    }
   });
 
   $$("[data-close]").forEach((el) => {
@@ -739,8 +905,9 @@ document.addEventListener("DOMContentLoaded", () => {
     const input = $("#composer-input");
     const text = input.value.trim();
     if (!text) return;
+    const preset = nichePresets[currentNiche] || nichePresets.pizzaria;
     $("#msg-in").textContent = text;
-    $("#msg-out").textContent = "Recebi sua mensagem. Já estou verificando isso para você.";
+    $("#msg-out").textContent = preset.aiFallback;
     input.value = "";
   });
 
