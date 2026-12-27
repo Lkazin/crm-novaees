@@ -1,5 +1,34 @@
 import "server-only";
 import type { Incoming } from "@/lib/agent/parse";
+import { ensureRedisReady } from "./plans";
+import { buildBrPhoneVariants } from "./chat-sync";
+
+function buildPhoneFilter(phone: string): string {
+  const variants = buildBrPhoneVariants(phone);
+  return variants.length > 1
+    ? `phone=in.(${variants.map(v => encodeURIComponent(v)).join(",")})`
+    : `phone=eq.${encodeURIComponent(phone)}`;
+}
+
+async function getChannelResetIso(tenantId: string, instanceName: string): Promise<string | null> {
+  try {
+    const rows = await db<Array<{ business_description?: unknown }>>(
+      "crm_tenant_settings",
+      `?tenant_id=eq.${encodeURIComponent(tenantId)}&select=business_description&limit=1`,
+      "GET"
+    );
+    const raw = rows?.[0]?.business_description;
+    const parsed = typeof raw === "string" && raw.trim().startsWith("{")
+      ? JSON.parse(raw)
+      : (raw && typeof raw === "object" ? raw : null);
+    const map = parsed?.channelResetAt;
+    if (map && typeof map === "object") {
+      const val = (map as Record<string, unknown>)[instanceName];
+      if (typeof val === "string" && !Number.isNaN(Date.parse(val))) return val;
+    }
+  } catch {}
+  return null;
+}
 
 export type Channel = { id: string; tenant_id: string; status: string; instance_name?: string };
 type TenantRow = { id: string; name: string; status: string };
@@ -117,8 +146,8 @@ export async function persistIncomingInSupabase(incoming: Incoming): Promise<"of
       await db("crm_channels", "?id=eq." + channel.id, "PATCH", { status: "connected" }).catch(() => {});
     }
 
-    // 2. Find or create contact
-    const contactQuery = "?select=id,display_name&tenant_id=eq." + t + "&phone=eq." + incoming.number + "&limit=1";
+    // 2. Find or create contact (supporting BR 9th-digit variants so contacts never duplicate)
+    const contactQuery = "?select=id,display_name&tenant_id=eq." + t + "&" + buildPhoneFilter(incoming.number) + "&limit=1";
     let contacts = await db<Array<{ id: string; display_name: string | null }>>("crm_contacts", contactQuery, "GET");
     if (!contacts.length) {
       await db<RecordId[]>("crm_contacts", "?on_conflict=tenant_id,phone", "POST", {
@@ -137,16 +166,9 @@ export async function persistIncomingInSupabase(incoming: Incoming): Promise<"of
     // Check if this contact's WhatsApp number is explicitly locked in human-only mode
     let isContactHumanLocked = false;
     try {
-      const redisUrl = process.env.CRM_REDIS_URL;
-      if (redisUrl) {
-        const { default: Redis } = await import("ioredis");
-        const r = new Redis(redisUrl, { lazyConnect: true, maxRetriesPerRequest: 1, connectTimeout: 800 });
-        try {
-          await r.connect();
-          isContactHumanLocked = (await r.exists(`crm:human_lock:${t}:${contact.id}`)) === 1;
-        } finally {
-          r.disconnect();
-        }
+      const r = await ensureRedisReady();
+      if (r) {
+        isContactHumanLocked = (await r.exists(`crm:human_lock:${t}:${contact.id}`)) === 1;
       }
     } catch {}
 
@@ -235,7 +257,7 @@ export async function persistOutboundInSupabase(instance: string, phone: string,
     const t = channel.tenant_id;
 
     const contacts = await db<RecordId[]>("crm_contacts",
-      "?select=id&tenant_id=eq." + t + "&phone=eq." + phone + "&limit=1", "GET");
+      "?select=id&tenant_id=eq." + t + "&" + buildPhoneFilter(phone) + "&limit=1", "GET");
     if (!contacts.length) return;
     const contact = contacts[0];
 
@@ -287,7 +309,7 @@ export async function fetchConversationContext(instance: string, phone: string, 
     const t = channel.tenant_id;
 
     const contacts = await db<RecordId[]>("crm_contacts",
-      "?select=id&tenant_id=eq." + t + "&phone=eq." + phone + "&limit=1", "GET");
+      "?select=id&tenant_id=eq." + t + "&" + buildPhoneFilter(phone) + "&limit=1", "GET");
     if (!contacts.length) return { ...fallback, channelStatus: channel.status };
     const contact = contacts[0];
 
@@ -304,9 +326,11 @@ export async function fetchConversationContext(instance: string, phone: string, 
     const isAiPaused = conversation.mode !== "ai" || status === "pending";
     const mode: "ai" | "human" = isClosed ? "ai" : (isAiPaused ? "human" : "ai");
 
+    const resetIso = await getChannelResetIso(t, channel.instance_name || instance);
+    const resetFilter = resetIso ? `&created_at=gt.${encodeURIComponent(resetIso)}` : "";
     type DbMsg = { direction: string; sender_type: string; body: string; created_at: string };
     const rawMsgs = await db<DbMsg[]>("crm_messages",
-      "?conversation_id=eq." + conversation.id + "&select=direction,sender_type,body,created_at&order=created_at.desc&limit=" + limit, "GET");
+      "?conversation_id=eq." + conversation.id + resetFilter + "&select=direction,sender_type,body,created_at&order=created_at.desc&limit=" + limit, "GET");
 
     let isReturningAfterClosed = false;
 
@@ -384,7 +408,7 @@ export async function handoffToHuman(instance: string, phone: string, _isUrgent 
     const t = channel.tenant_id;
 
     const contacts = await db<RecordId[]>("crm_contacts",
-      "?select=id&tenant_id=eq." + t + "&phone=eq." + phone + "&limit=1", "GET");
+      "?select=id&tenant_id=eq." + t + "&" + buildPhoneFilter(phone) + "&limit=1", "GET");
     if (!contacts.length) return null;
     const contact = contacts[0];
 

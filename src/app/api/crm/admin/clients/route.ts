@@ -50,14 +50,19 @@ export async function GET(request: NextRequest) {
       headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey },
       cache: "no-store"
     });
-    const tenants = (await rTenants.json()) as Array<{ id: string; name: string; status: string; created_at: string }>;
+    if (!rTenants.ok) {
+      return privateJson({ error: "tenants_lookup_failed", status: rTenants.status }, 502);
+    }
+    const tenantsRaw = await rTenants.json();
+    const tenants = (Array.isArray(tenantsRaw) ? tenantsRaw : []) as Array<{ id: string; name: string; status: string; created_at: string }>;
 
     // 2. Fetch memberships
     const rMemb = await fetch(url + "/rest/v1/crm_tenant_memberships?is_active=eq.true&select=tenant_id,user_id,role,created_at", {
       headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey },
       cache: "no-store"
     });
-    const memberships = (await rMemb.json()) as Array<{ tenant_id: string; user_id: string; role: string; created_at?: string }>;
+    const membRaw = rMemb.ok ? await rMemb.json() : [];
+    const memberships = (Array.isArray(membRaw) ? membRaw : []) as Array<{ tenant_id: string; user_id: string; role: string; created_at?: string }>;
 
     // 3. Fetch all auth users (paginated across all pages)
     const users: Array<{ id: string; email: string; user_metadata?: Record<string, unknown> }> = [];
@@ -79,7 +84,8 @@ export async function GET(request: NextRequest) {
       headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey },
       cache: "no-store"
     });
-    const settings = (await rSettings.json()) as Array<{ tenant_id: string; business_description: string }>;
+    const settingsRaw = rSettings.ok ? await rSettings.json() : [];
+    const settings = (Array.isArray(settingsRaw) ? settingsRaw : []) as Array<{ tenant_id: string; business_description: string }>;
     const settingsMap = new Map(settings.map(s => [s.tenant_id, s.business_description]));
 
     // 5. Fetch ALL channels grouped by tenant_id (supporting up to 5 slots per company)
@@ -87,7 +93,8 @@ export async function GET(request: NextRequest) {
       headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey },
       cache: "no-store"
     });
-    const channels = (await rChannels.json()) as Array<{ id: string; tenant_id: string; instance_name: string; status: string }>;
+    const channelsRaw = rChannels.ok ? await rChannels.json() : [];
+    const channels = (Array.isArray(channelsRaw) ? channelsRaw : []) as Array<{ id: string; tenant_id: string; instance_name: string; status: string }>;
     const channelsByTenant = new Map<string, Array<{ id: string; instance_name: string; status: string }>>();
     for (const ch of channels) {
       const list = channelsByTenant.get(ch.tenant_id) || [];
@@ -585,7 +592,11 @@ export async function PATCH(request: NextRequest) {
         dataObj.plan.internalSuspensionNote = internalNote;
       }
 
-      await saveSettingsObj(dataObj, { ai_sending_enabled: false }, ["suspension"]);
+      await saveSettingsObj(
+        dataObj,
+        suspend ? { ai_sending_enabled: false } : {},
+        dataObj.plan && typeof dataObj.plan === "object" ? ["suspension", "plan"] : ["suspension"]
+      );
 
       const newStatus = suspend ? "suspended" : "active";
       await fetch(url + `/rest/v1/crm_tenants?id=eq.${tenantId}`, {

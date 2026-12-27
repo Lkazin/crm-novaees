@@ -47,14 +47,19 @@ export async function GET(request: NextRequest) {
       headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey },
       cache: "no-store"
     });
-    const tenants = (await rTenants.json()) as Array<{ id: string; name: string; status: string; created_at: string }>;
+    if (!rTenants.ok) {
+      return privateJson({ error: "tenants_lookup_failed", status: rTenants.status }, 502);
+    }
+    const tenantsRaw = await rTenants.json();
+    const tenants = (Array.isArray(tenantsRaw) ? tenantsRaw : []) as Array<{ id: string; name: string; status: string; created_at: string }>;
 
     // 2. Fetch primary member emails
     const rMemb = await fetch(url + "/rest/v1/crm_tenant_memberships?is_active=eq.true&select=tenant_id,user_id,role", {
       headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey },
       cache: "no-store"
     });
-    const memberships = (await rMemb.json()) as Array<{ tenant_id: string; user_id: string; role: string }>;
+    const membRaw = rMemb.ok ? await rMemb.json() : [];
+    const memberships = (Array.isArray(membRaw) ? membRaw : []) as Array<{ tenant_id: string; user_id: string; role: string }>;
 
     const users = await listAllSupabaseAuthUsers(url, serviceKey);
     const userMap = new Map(users.map(u => [u.id, u]));
@@ -64,7 +69,8 @@ export async function GET(request: NextRequest) {
       headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey },
       cache: "no-store"
     });
-    const settingsList = (await rSettings.json()) as Array<{ tenant_id: string; business_description: string }>;
+    const settingsRaw = rSettings.ok ? await rSettings.json() : [];
+    const settingsList = (Array.isArray(settingsRaw) ? settingsRaw : []) as Array<{ tenant_id: string; business_description: string }>;
     const settingsMap = new Map(settingsList.map(s => [s.tenant_id, s.business_description]));
 
     // 4. Aggregate all recharges

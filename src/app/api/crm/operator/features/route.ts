@@ -3,7 +3,7 @@ import { NextRequest } from "next/server";
 import { authorizeCrmTenant, ownsCrmResource, crmFeatureAllowed, patchCrmConfig } from "@/lib/crm/tenant-access";
 import Redis from "ioredis";
 import { isAllowedOrigin, privateJson } from "@/lib/crm/supabase-server";
-import { getEffectiveTenantPlan, requireTenantFeature, getMasterPlans, getMasterPixConfig, getRedis, RECHARGE_PACKAGES, DEFAULT_QUICK_REPLIES, type MessageRechargeItem } from "@/lib/crm/plans";
+import { ensureRedisReady, getEffectiveTenantPlan, requireTenantFeature, getMasterPlans, getMasterPixConfig, getRedis, RECHARGE_PACKAGES, DEFAULT_QUICK_REPLIES, type MessageRechargeItem } from "@/lib/crm/plans";
 import { getBrazilMonthKey } from "@/lib/agent/processor";
 
 export const runtime = "nodejs";
@@ -441,49 +441,67 @@ export async function POST(request: NextRequest) {
 
     // 0. ACTION: Request Recharge Credits (Creates pending request for Master manual approval)
     if (action === "buy_recharge" || action === "request_recharge") {
-      const packagesCount = Number(body.packagesCount) || 1;
-      const matchedPkg = RECHARGE_PACKAGES.find(p => p.packagesCount === packagesCount) || RECHARGE_PACKAGES[0];
-
-      const txId = typeof body.txId === "string" && body.txId.trim() ? body.txId.trim() : `tx_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
-      const existingRecharges: MessageRechargeItem[] = Array.isArray(dataObj.recharges) ? (dataObj.recharges as unknown as MessageRechargeItem[]) : [];
-
-      // Idempotency: prevent double registration if txId already processed
-      if (existingRecharges.some(r => r.txId === txId || r.id === txId)) {
-        return privateJson({
-          alreadyProcessed: true,
-          recharges: existingRecharges,
-          message: "Esta solicitação de recarga já foi registrada anteriormente."
-        });
+      const lockKey = `crm:lock:recharge_mutation:${tenantId}`;
+      const redis = await ensureRedisReady();
+      let lockAcquired = false;
+      if (redis) {
+        const acquired = await redis.set(lockKey, "1", "EX", 15, "NX").catch(() => null);
+        if (acquired !== "OK") {
+          return privateJson({ error: "recharge_in_progress", message: "Aguarde a conclusão da operação de recarga em andamento." }, 409);
+        }
+        lockAcquired = true;
       }
 
-      const clientNotes = typeof body.clientNotes === "string" ? body.clientNotes.trim().slice(0, 300) : "";
+      try {
+        const freshDataObj = await loadTenantSettingsJson(url, serviceKey, tenantId);
+        const packagesCount = Number(body.packagesCount) || 1;
+        const matchedPkg = RECHARGE_PACKAGES.find(p => p.packagesCount === packagesCount) || RECHARGE_PACKAGES[0];
 
-      const newRecharge: MessageRechargeItem = {
-        id: `rec_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
-        packagesCount: matchedPkg.packagesCount,
-        messagesAdded: matchedPkg.messages,
-        pricePaid: matchedPkg.priceValue,
-        purchasedAt: new Date().toISOString(),
-        status: "pending", // <--- PENDING MANUAL APPROVAL BY MASTER
-        paymentMethod: typeof body.paymentMethod === "string" ? body.paymentMethod : "pix",
-        txId,
-        clientNotes
-      };
+        const txId = typeof body.txId === "string" && body.txId.trim() ? body.txId.trim() : `tx_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+        const existingRecharges: MessageRechargeItem[] = Array.isArray(freshDataObj.recharges) ? (freshDataObj.recharges as unknown as MessageRechargeItem[]) : [];
 
-      existingRecharges.unshift(newRecharge);
-      dataObj.recharges = existingRecharges.slice(0, 100);
-      await saveTenantSettingsJson(url, serviceKey, tenantId, dataObj, "recharges");
+        // Idempotency: prevent double registration if txId already processed
+        if (existingRecharges.some(r => r.txId === txId || r.id === txId)) {
+          return privateJson({
+            alreadyProcessed: true,
+            recharges: existingRecharges,
+            message: "Esta solicitação de recarga já foi registrada anteriormente."
+          });
+        }
 
-      const effectivePlanUpdated = await getEffectiveTenantPlan(tenantId);
+        const clientNotes = typeof body.clientNotes === "string" ? body.clientNotes.trim().slice(0, 300) : "";
 
-      return privateJson({
-        success: true,
-        pending: true,
-        recharge: newRecharge,
-        recharges: existingRecharges,
-        rechargeCreditsBalance: effectivePlanUpdated.rechargeCreditsBalance,
-        message: `Solicitação de recarga de ${matchedPkg.messages} mensagens registrada com sucesso! Assim que seu PIX for confirmado no Painel Master, os créditos serão liberados imediatamente.`
-      });
+        const newRecharge: MessageRechargeItem = {
+          id: `rec_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          packagesCount: matchedPkg.packagesCount,
+          messagesAdded: matchedPkg.messages,
+          pricePaid: matchedPkg.priceValue,
+          purchasedAt: new Date().toISOString(),
+          status: "pending", // <--- PENDING MANUAL APPROVAL BY MASTER
+          paymentMethod: typeof body.paymentMethod === "string" ? body.paymentMethod : "pix",
+          txId,
+          clientNotes
+        };
+
+        existingRecharges.unshift(newRecharge);
+        freshDataObj.recharges = existingRecharges.slice(0, 100);
+        await saveTenantSettingsJson(url, serviceKey, tenantId, freshDataObj, "recharges");
+
+        const effectivePlanUpdated = await getEffectiveTenantPlan(tenantId);
+
+        return privateJson({
+          success: true,
+          pending: true,
+          recharge: newRecharge,
+          recharges: existingRecharges,
+          rechargeCreditsBalance: effectivePlanUpdated.rechargeCreditsBalance,
+          message: `Solicitação de recarga de ${matchedPkg.messages} mensagens registrada com sucesso! Assim que seu PIX for confirmado no Painel Master, os créditos serão liberados imediatamente.`
+        });
+      } finally {
+        if (lockAcquired && redis) {
+          await redis.del(lockKey).catch(() => {});
+        }
+      }
     }
 
     // 1. ACTION: Request Plan Upgrade (Always allowed, even when account is suspended or locked!)
@@ -588,11 +606,8 @@ export async function POST(request: NextRequest) {
       // Sync to Redis for real-time queue sorting (shared singleton & canonical key)
       try {
         if (redisUrl) {
-          const redis = getRedis();
-          if (process.env.CRM_REDIS_URL && redis.status !== "ready" && redis.status !== "connecting" && redis.status !== "end") {
-            await redis.connect().catch(() => {});
-          }
-          if (redis.status === "ready") {
+          const redis = await ensureRedisReady();
+          if (redis) {
             await redis.set(`crm:conv_priority:${conversationId}`, priority, "EX", 86400 * 30);
           }
         }
@@ -704,17 +719,19 @@ export async function POST(request: NextRequest) {
           userId = typeof uData.id === "string" ? uData.id : "";
         } else if (rUser.status === 422) {
           let matchedUserId = "";
+          let matchedUserMeta: Record<string, unknown> = {};
           for (let page = 1; page <= 10; page += 1) {
             const rList = await fetch(`${url}/auth/v1/admin/users?page=${page}&per_page=200`, {
               headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey },
               cache: "no-store",
             });
             if (!rList.ok) break;
-            const listJson = (await rList.json()) as { users?: Array<{ id?: string; email?: string }> };
+            const listJson = (await rList.json()) as { users?: Array<{ id?: string; email?: string; user_metadata?: Record<string, unknown> }> };
             const users = Array.isArray(listJson?.users) ? listJson.users : [];
             const found = users.find((u) => String(u.email || "").trim().toLowerCase() === email);
             if (found?.id) {
               matchedUserId = found.id;
+              matchedUserMeta = found.user_metadata && typeof found.user_metadata === "object" ? found.user_metadata : {};
               break;
             }
             if (users.length < 200) break;
@@ -735,7 +752,7 @@ export async function POST(request: NextRequest) {
           const rUpdateAuth = await fetch(`${url}/auth/v1/admin/users/${matchedUserId}`, {
             method: "PUT",
             headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey, "Content-Type": "application/json" },
-            body: JSON.stringify({ password, email_confirm: true, user_metadata: { name } }),
+            body: JSON.stringify({ password, email_confirm: true, user_metadata: { ...matchedUserMeta, name } }),
           });
           if (!rUpdateAuth.ok) {
             return privateJson({ error: "operator_account_creation_failed", message: "Não foi possível reativar a conta do operador." }, 503);

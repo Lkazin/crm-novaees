@@ -172,34 +172,6 @@ export async function POST(request: NextRequest) {
       }, 429);
     }
 
-    const dynamicMasterPassword = await getDynamicMasterPassword();
-    const masterPassword = dynamicMasterPassword || getMasterPassword();
-    const adminToken = getLegacyAdminToken();
-
-    const cleanPassword = password.trim();
-    // A senha master no Redis agora e hash: verifica sem nunca ler o texto puro.
-    const storedSecret = await getStoredMasterSecret();
-    const isMasterPasswordMatchByHash = Boolean(
-      storedSecret && verifyMasterPasswordCandidate(cleanPassword, storedSecret)
-    );
-    // Robust timing-safe matching for Master secret: handles exact, trailing dot, and case-insensitivity
-    const isMasterPasswordMatch = isMasterPasswordMatchByHash || Boolean(
-      masterPassword && (
-        timingSafeMatch(cleanPassword, masterPassword) ||
-        (masterPassword.endsWith(".") && timingSafeMatch(cleanPassword, masterPassword.slice(0, -1))) ||
-        (!masterPassword.endsWith(".") && timingSafeMatch(cleanPassword, masterPassword + ".")) ||
-        timingSafeMatch(cleanPassword.toLowerCase(), masterPassword.toLowerCase()) ||
-        (masterPassword.endsWith(".") && timingSafeMatch(cleanPassword.toLowerCase(), masterPassword.slice(0, -1).toLowerCase())) ||
-        (!masterPassword.endsWith(".") && timingSafeMatch(cleanPassword.toLowerCase(), (masterPassword + ".").toLowerCase()))
-      )
-    );
-    const isAdminTokenMatch = Boolean(adminToken && timingSafeMatch(cleanPassword, adminToken));
-
-    // Migracao transparente: texto puro no Redis vira hash no primeiro login valido.
-    if (isMasterPasswordMatch && storedSecret && !storedSecret.startsWith("scrypt:")) {
-      await migrateMasterPasswordToHash();
-    }
-
     // 1. Attempt Supabase Auth if email is provided
     let supaAccessToken: string | null = null;
     let supaUserId: string | null = null;
@@ -239,6 +211,32 @@ export async function POST(request: NextRequest) {
     // FLOW 1: EXCLUSIVE MASTER LOGIN (Strictly via /novaescrmadm with scope="master")
     // =========================================================================
     if (scope === "master") {
+      const cleanPassword = password.trim();
+      const storedSecret = await getStoredMasterSecret();
+      const adminToken = getLegacyAdminToken();
+      let isMasterPasswordMatch = false;
+
+      if (storedSecret) {
+        // When a definitive custom password hash exists in Redis, NEVER fall back to old CRM_MASTER_PASSWORD env var
+        isMasterPasswordMatch = verifyMasterPasswordCandidate(cleanPassword, storedSecret);
+        if (isMasterPasswordMatch && !storedSecret.startsWith("scrypt:")) {
+          await migrateMasterPasswordToHash();
+        }
+      } else {
+        const dynamicMasterPassword = await getDynamicMasterPassword();
+        const masterPassword = dynamicMasterPassword || getMasterPassword();
+        isMasterPasswordMatch = Boolean(
+          masterPassword && (
+            timingSafeMatch(cleanPassword, masterPassword) ||
+            (masterPassword.endsWith(".") && timingSafeMatch(cleanPassword, masterPassword.slice(0, -1))) ||
+            (!masterPassword.endsWith(".") && timingSafeMatch(cleanPassword, masterPassword + ".")) ||
+            timingSafeMatch(cleanPassword.toLowerCase(), masterPassword.toLowerCase()) ||
+            (masterPassword.endsWith(".") && timingSafeMatch(cleanPassword.toLowerCase(), masterPassword.slice(0, -1).toLowerCase())) ||
+            (!masterPassword.endsWith(".") && timingSafeMatch(cleanPassword.toLowerCase(), (masterPassword + ".").toLowerCase()))
+          )
+        );
+      }
+      const isAdminTokenMatch = Boolean(adminToken && timingSafeMatch(cleanPassword, adminToken));
       let isStaffMaster = false;
       if (supaAccessToken && supaUserId) {
         try {
@@ -282,22 +280,6 @@ export async function POST(request: NextRequest) {
         return response;
       }
 
-      // If credentials do NOT match, check if IP is already blocked
-      const blockCheck = await isLoginBlocked(ip, true);
-      if (blockCheck.blocked) {
-        const activeOtp = await getActiveMasterOtpForIp(ip);
-        if (!activeOtp) {
-          await dispatchMasterRecoveryOtp(ip);
-        }
-
-        return privateJson({
-          error: "too_many_attempts",
-          blocked: true,
-          canRecoverViaWhatsapp: true,
-          message: "Acesso Master bloqueado temporariamente por 15 minutos após 5 tentativas incorretas. Enviamos um código de segurança de 6 dígitos para seu WhatsApp oficial."
-        }, 429);
-      }
-
       // Record failed attempt for Master
       const failResult = await recordFailedLoginAttempt(ip, true);
       if (failResult.blocked) {
@@ -314,19 +296,6 @@ export async function POST(request: NextRequest) {
         error: "invalid_master_credentials",
         message: `Credenciais de administrador inválidas. Acesso restrito ao Painel Master da NovaesWeb.${remaining > 0 ? ` (${remaining} tentativa${remaining === 1 ? "" : "s"} restante${remaining === 1 ? "" : "s"} antes do bloqueio)` : ""}`
       }, 401);
-    }
-
-    // =========================================================================
-    // FLOW 2: CLIENT SCOPE RATE LIMITING & AUTH
-    // =========================================================================
-    const clientBlockCheck = await isLoginBlocked(ip, false);
-    if (clientBlockCheck.blocked) {
-      return privateJson({
-        error: "too_many_attempts",
-        blocked: true,
-        canRecoverViaWhatsapp: false,
-        message: "Muitas tentativas incorretas. Acesso bloqueado temporariamente por 15 minutos para proteção."
-      }, 429);
     }
 
     // =========================================================================
@@ -361,7 +330,7 @@ export async function POST(request: NextRequest) {
           }, 403);
         }
 
-        const maxAge = rememberMe ? MASTER_REMEMBER_TTL_SEC : supaMaxAge;
+        const maxAge = Math.max(60, Math.min(supaMaxAge - 30, 3600));
         const response = NextResponse.json({
           success: true,
           role: "client",
@@ -404,22 +373,11 @@ export async function POST(request: NextRequest) {
     // Credential check failed
     const clientFailResult = await recordFailedLoginAttempt(ip, isMasterScope);
     if (clientFailResult.blocked) {
-      if (email && email.includes("@")) {
-        try {
-          const userInfo = await findUserRecoveryPhoneByEmail(email);
-          if (userInfo && userInfo.phone && userInfo.verified) {
-            await createRecoveryChallenge("client", email, userInfo.phone, userInfo.userId);
-          }
-        } catch {}
-      }
-
       return privateJson({
         error: "too_many_attempts",
         blocked: true,
         canRecoverViaWhatsapp: true,
-        message: isMasterScope
-          ? "Acesso Master bloqueado temporariamente por 15 minutos após 5 tentativas incorretas. Enviamos um código de segurança de 6 dígitos para seu WhatsApp oficial."
-          : "Acesso bloqueado temporariamente por 15 minutos após 5 tentativas incorretas. Enviamos um código de segurança para seu WhatsApp oficial cadastrado."
+        message: "Muitas tentativas incorretas. Acesso bloqueado temporariamente por 15 minutos. Você pode redefinir sua senha via WhatsApp abaixo."
       }, 429);
     }
 

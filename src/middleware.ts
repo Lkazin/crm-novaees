@@ -86,7 +86,8 @@ async function verifyMasterCookieInEdge(rawCookie: string | undefined): Promise<
     }
   }
 
-  return true;
+  // Fail closed when CRM_MASTER_SESSION_SECRET is missing or too short
+  return false;
 }
 
 function isValidOperatorJwtFormat(rawCookie: string | undefined): boolean {

@@ -118,6 +118,8 @@ export function decideAlerts(input: {
   const updates: Array<{ channelId: string; tenantId: string; status: string }> = [];
 
   for (const channel of input.channels) {
+    // Nunca sobrescrever canal pausado por downgrade de plano.
+    if (channel.status === "paused") continue;
     const current = input.states.get(channel.instance_name);
     // Estado desconhecido: nao mexe em nada, espera o proximo ciclo.
     if (!current || current === "unknown") continue;

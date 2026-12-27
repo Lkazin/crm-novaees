@@ -201,6 +201,8 @@ export async function POST(request: NextRequest) {
           setContactHumanLock(false),
           syncAllContactConversationsToAi()
         ]);
+      } else if (newStatus === "closed") {
+        await setContactHumanLock(false);
       }
 
       // Synchronize crm_handoffs table

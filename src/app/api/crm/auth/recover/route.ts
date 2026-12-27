@@ -1,12 +1,22 @@
 import { NextRequest } from "next/server";
-import { privateJson, supabaseSettings } from "@/lib/crm/supabase-server";
+import { isAllowedOrigin, privateJson, supabaseSettings } from "@/lib/crm/supabase-server";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
+
+function resolvePublicBaseUrl(request: NextRequest): string {
+  const configured = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (configured && /^https?:\/\//i.test(configured)) return configured.replace(/\/$/, "");
+  const railwayDomain = process.env.RAILWAY_PUBLIC_DOMAIN?.trim();
+  if (railwayDomain) return `https://${railwayDomain.replace(/^https?:\/\//i, "").replace(/\/$/, "")}`;
+  const fwdProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim() || request.nextUrl.protocol.replace(":", "");
+  const fwdHost = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim() || request.headers.get("host")?.trim() || request.nextUrl.host;
+  return `${fwdProto}://${fwdHost}`;
+}
 
 // The response does not disclose whether a user exists. Supabase handles its own email rate limits.
 export async function POST(request: NextRequest) {
   const origin = request.headers.get("origin");
-  if (origin && origin !== request.nextUrl.origin) return privateJson({error:"forbidden"},403);
+  if (!isAllowedOrigin(origin, request.url)) return privateJson({error:"forbidden"},403);
   if (!request.headers.get("content-type")?.includes("application/json")) return privateJson({error:"json_required"},415);
   const length=Number(request.headers.get("content-length")??"0");
   if (length>4096) return privateJson({error:"request_too_large"},413);
@@ -18,7 +28,7 @@ export async function POST(request: NextRequest) {
     return privateJson({error:"invalid_email"},400);
   try {
     const {url,key}=supabaseSettings();
-    const redirectTo=new URL("/reset-password",request.nextUrl.origin).toString();
+    const redirectTo=new URL("/reset-password",resolvePublicBaseUrl(request)).toString();
     const response=await fetch(url+"/auth/v1/recover?redirect_to="+encodeURIComponent(redirectTo),{
       method:"POST",headers:{apikey:key,"Content-Type":"application/json"},
       body:JSON.stringify({email}),cache:"no-store",signal:AbortSignal.timeout(9000)

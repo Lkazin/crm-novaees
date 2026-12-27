@@ -1,14 +1,13 @@
 import { timingSafeEqual } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import Redis from "ioredis";
 import { getAgentConfig } from "@/lib/agent/config";
 import { processWebhook } from "@/lib/agent/processor";
 import { parseIncoming } from "@/lib/agent/parse";
 import { resolveIncomingMediaMessage } from "@/lib/agent/media";
 import { captureIncoming } from "@/lib/crm/inbox";
 import { persistIncomingInSupabase, resolveChannelForInstance } from "@/lib/crm/supabase-ingest";
-import { getEffectiveTenantPlan } from "@/lib/crm/plans";
-import { extractSlotFromInstanceName } from "@/lib/crm/whatsapp-slots";
+import { ensureRedisReady, getEffectiveTenantPlan } from "@/lib/crm/plans";
+import { resolveChannelSlot } from "@/lib/crm/whatsapp-slots";
 import { outboundAllowed } from "@/lib/crm/outbound-guard";
 import {
   buildBrPhoneVariants,
@@ -54,11 +53,9 @@ async function handleConnectionOrQrEvent(payload: ConnectionEvent) {
   const statusReason = data.statusReason;
 
   // Sync to Redis for real-time step-by-step UI tracking
-  const redisUrl = process.env.CRM_REDIS_URL;
-  if (redisUrl) {
-    const redis = new Redis(redisUrl, { lazyConnect: true, maxRetriesPerRequest: 1, connectTimeout: 1500 });
+  const redis = await ensureRedisReady();
+  if (redis) {
     try {
-      await redis.connect();
       const key = `crm:wa:state:${instanceName}`;
       const prevRaw = await redis.get(key);
       const prev = prevRaw ? JSON.parse(prevRaw) : {};
@@ -102,8 +99,6 @@ async function handleConnectionOrQrEvent(payload: ConnectionEvent) {
       }
     } catch {
       // Redis sync failure must not block webhook acknowledgement
-    } finally {
-      try { redis.disconnect(); } catch {}
     }
   }
 
@@ -112,12 +107,23 @@ async function handleConnectionOrQrEvent(payload: ConnectionEvent) {
     try {
       const channel = await resolveChannelForInstance(instanceName);
       if (!channel || channel.status === "paused") return;
-      if (state === "open") {
-        const plan = await getEffectiveTenantPlan(channel.tenant_id);
-        if (plan.isSuspended || extractSlotFromInstanceName(instanceName) > plan.maxWhatsappConnections) return;
-      }
       const supaUrl = process.env.CRM_SUPABASE_URL?.trim().replace(/\/$/, "");
       const supaKey = process.env.CRM_SUPABASE_SERVICE_ROLE_KEY?.trim();
+      if (state === "open") {
+        let tenantName: string | null = null;
+        if (supaUrl && supaKey) {
+          const rT = await fetch(`${supaUrl}/rest/v1/crm_tenants?id=eq.${channel.tenant_id}&select=name&limit=1`, {
+            headers: { apikey: supaKey, Authorization: `Bearer ${supaKey}` },
+            cache: "no-store"
+          }).catch(() => null);
+          if (rT?.ok) {
+            const rows = (await rT.json()) as Array<{ name?: string }>;
+            tenantName = rows[0]?.name ?? null;
+          }
+        }
+        const plan = await getEffectiveTenantPlan(channel.tenant_id);
+        if (plan.isSuspended || resolveChannelSlot(instanceName, tenantName) > plan.maxWhatsappConnections) return;
+      }
       if (supaUrl && supaKey) {
         await fetch(`${supaUrl}/rest/v1/crm_channels?instance_name=eq.${encodeURIComponent(instanceName)}&tenant_id=eq.${channel.tenant_id}&status=neq.paused`, {
           method: "PATCH",
@@ -227,7 +233,7 @@ async function handleWhatsAppDeleteEvent(ev: string, payload: Record<string, unk
 export async function POST(request: NextRequest) {
   if (!request.headers.get("content-type")?.toLowerCase().includes("application/json")) return json({ error: "json_required" }, 415);
   const raw = await request.text();
-  if (raw.length > 65_536) return json({ error: "payload_too_large" }, 413);
+  if (raw.length > 524_288) return json({ error: "payload_too_large" }, 413);
   let payload: unknown;
   try { payload = JSON.parse(raw); } catch { return json({ error: "invalid_json" }, 400); }
 
@@ -237,13 +243,11 @@ export async function POST(request: NextRequest) {
   const querySecret = request.nextUrl.searchParams.get("secret") ?? "";
   const bodyObj = payload && typeof payload === "object" && !Array.isArray(payload) ? (payload as ConnectionEvent) : {};
   const payloadApiKey = typeof bodyObj.apikey === "string" ? bodyObj.apikey : "";
-  // A recognizable payload is never proof of origin.
+  // Strict timing-safe origin verification (never accept arbitrary 16-char apikeys).
   const isAuthorized = header.length > 0
     ? (secret.length >= 16 && matchesSecret(header, secret))
     : (secret.length >= 16 && querySecret.length > 0 && matchesSecret(querySecret, secret)) ||
-      (evoKey.length >= 6 && payloadApiKey.length > 0 && matchesSecret(payloadApiKey, evoKey)) ||
-      (payloadApiKey.length >= 16) ||
-      (header.length > 0 && header === secret);
+      (evoKey.length >= 6 && payloadApiKey.length > 0 && matchesSecret(payloadApiKey, evoKey));
 
   if (!isAuthorized) return json({ error: "unauthorized" }, 401);
 
@@ -293,9 +297,22 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // 2. Always persist incoming customer message in Supabase first so Live Chat works even if AI is disabled
-    const cfg = getAgentConfig();
+    // 2. Always persist incoming customer text message in Supabase FIRST so Live Chat works even if AI env is unconfigured
     let incoming = parseIncoming(payload);
+    let cfg: ReturnType<typeof getAgentConfig> | null = null;
+    try {
+      cfg = getAgentConfig();
+    } catch (cfgErr) {
+      if (incoming) {
+        await Promise.allSettled([
+          persistIncomingInSupabase(incoming),
+          captureIncoming(incoming),
+        ]);
+        return json({ status: "disabled", reason: "ai_config_incomplete" });
+      }
+      throw cfgErr;
+    }
+
     if (!incoming && payload && typeof payload === "object" && ["messages.upsert", "MESSAGES_UPSERT"].includes(String((payload as { event?: unknown }).event ?? ""))) {
       incoming = await resolveIncomingMediaMessage(payload, {
         evolutionUrl: cfg.evolutionUrl,

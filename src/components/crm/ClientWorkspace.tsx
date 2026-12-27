@@ -1055,6 +1055,7 @@ export default function ClientWorkspace({
 
   const [urgentHandoffAlert, setUrgentHandoffAlert] = useState<{ id: string; conversationId: string; reason?: string } | null>(null);
   const prevHandoffCountRef = useRef(0);
+  const fetchDataRef = useRef<(tenantId: string, silent?: boolean) => Promise<void>>(async () => {});
 
   const fetchData = useCallback(async (tenantId: string, silent = false) => {
     if (!silent) setLoading(true);
@@ -1134,9 +1135,13 @@ export default function ClientWorkspace({
     }
   }, [fetchAiSettings, soundEnabled, playNotificationSound, isSuspended, activeTab, hasConnectedWhatsapp, setActiveTab]);
 
-  // Pulse polling every 1.5s when tab is visible, with AbortController cleanup
   useEffect(() => {
-    if (!authenticated || !tenant) return;
+    fetchDataRef.current = fetchData;
+  }, [fetchData]);
+
+  // Pulse polling every 12s when tab is visible (skipped on "atendimentos" where pollChat already refreshes every 3.5s)
+  useEffect(() => {
+    if (!authenticated || !tenant || activeTab === "atendimentos") return;
     let controller: AbortController | null = null;
     const pollPulse = async () => {
       if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
@@ -1156,7 +1161,10 @@ export default function ClientWorkspace({
               playNotificationSound();
             }
             if (pulse.latestHandoff) {
-              setUrgentHandoffAlert(pulse.latestHandoff);
+              setUrgentHandoffAlert({
+                ...pulse.latestHandoff,
+                conversationId: pulse.latestHandoff.conversationId ?? pulse.latestHandoff.conversation_id ?? "",
+              });
             }
             if (typeof window !== "undefined" && "Notification" in window && Notification.permission === "granted") {
               try {
@@ -1166,13 +1174,13 @@ export default function ClientWorkspace({
                 });
               } catch {}
             }
-            void fetchData(tenant, true);
+            void fetchDataRef.current(tenant, true);
           }
           prevHandoffCountRef.current = count;
         }
       } catch {}
     };
-    const pulseInterval = setInterval(() => void pollPulse(), 1500);
+    const pulseInterval = setInterval(() => void pollPulse(), 12000);
     const onVisChange = () => {
       if (document.visibilityState === "visible") void pollPulse();
     };
@@ -1182,7 +1190,7 @@ export default function ClientWorkspace({
       document.removeEventListener("visibilitychange", onVisChange);
       if (controller) controller.abort();
     };
-  }, [authenticated, tenant, playNotificationSound, fetchData, soundEnabled]);
+  }, [authenticated, tenant, activeTab, playNotificationSound, soundEnabled]);
 
   // Polling automático e suave da aba de Atendimentos ao Vivo (a cada 3.5s) para conversa fluir em tempo real sem F5
   useEffect(() => {
@@ -1193,7 +1201,7 @@ export default function ClientWorkspace({
     const pollChat = async () => {
       if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
       if (isCancelled) return;
-      await fetchData(tenant, true);
+      await fetchDataRef.current(tenant, true);
     };
 
     timer = setInterval(() => void pollChat(), 3500);
@@ -1202,7 +1210,7 @@ export default function ClientWorkspace({
       isCancelled = true;
       if (timer) clearInterval(timer);
     };
-  }, [authenticated, tenant, activeTab, fetchData]);
+  }, [authenticated, tenant, activeTab]);
 
   // Request browser desktop notification permission on user interaction
   useEffect(() => {
@@ -1274,7 +1282,7 @@ export default function ClientWorkspace({
         setAuthenticated(true);
         const requestedTenant = initialTenant || new URLSearchParams(window.location.search).get("tenant") || "";
         void fetchData(requestedTenant);
-        void fetchClientRecoverySettings();
+        if (!embedded) void fetchClientRecoverySettings();
       } catch {
         if (active) setError("Não foi possível verificar a sessão.");
       } finally {
@@ -2043,30 +2051,40 @@ export default function ClientWorkspace({
   }
 
   async function handleSaveQuickReply(shortcut: string, title: string, body: string) {
-    const res = await fetch("/api/crm/operator/features", {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ tenantId: tenant, action: "save_quick_reply", shortcut, title, body })
-    });
-    const json = await res.json().catch(() => ({}));
-    if (res.ok && Array.isArray(json.quickReplies)) {
-      setQuickReplies(json.quickReplies);
-    } else if (!res.ok) {
-      alert(json.message || "Não foi possível salvar a resposta rápida.");
+    try {
+      const res = await fetch("/api/crm/operator/features", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tenantId: tenant, action: "save_quick_reply", shortcut, title, body })
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && Array.isArray(json.quickReplies)) {
+        setQuickReplies(json.quickReplies);
+      } else {
+        pushClientToast("error", "Erro ao salvar", json.message || "Não foi possível salvar a resposta rápida.");
+      }
+    } catch {
+      pushClientToast("error", "Falha de conexão", "Não foi possível salvar a resposta rápida.");
     }
   }
 
   async function handleDeleteQuickReply(id: string) {
-    const res = await fetch("/api/crm/operator/features", {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ tenantId: tenant, action: "delete_quick_reply", replyId: id })
-    });
-    const json = await res.json().catch(() => ({}));
-    if (res.ok && Array.isArray(json.quickReplies)) {
-      setQuickReplies(json.quickReplies);
+    try {
+      const res = await fetch("/api/crm/operator/features", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tenantId: tenant, action: "delete_quick_reply", replyId: id })
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && Array.isArray(json.quickReplies)) {
+        setQuickReplies(json.quickReplies);
+      } else {
+        pushClientToast("error", "Erro ao remover", json.message || "Não foi possível remover a resposta rápida.");
+      }
+    } catch {
+      pushClientToast("error", "Falha de conexão", "Não foi possível remover a resposta rápida.");
     }
   }
 
@@ -2196,6 +2214,8 @@ export default function ClientWorkspace({
       setSurveyComment("");
       await fetchData(tenant, true);
       void fetchReports(tenant);
+    } catch {
+      pushClientToast("error", "Falha de conexão", "Não foi possível registrar a avaliação.");
     } finally {
       setSavingSurvey(false);
     }
@@ -2265,16 +2285,22 @@ export default function ClientWorkspace({
 
   async function handleRevokeOperator(operatorId: string) {
     if (!window.confirm("Deseja realmente revogar o acesso deste operador ao CRM da loja?")) return;
-    const res = await fetch("/api/crm/operator/features", {
-      method: "POST",
-      credentials: "same-origin",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ tenantId: tenant, action: "revoke_operator", operatorId })
-    });
-    const json = await res.json().catch(() => ({}));
-    if (res.ok && Array.isArray(json.teamOperators)) {
-      setTeamOperators(json.teamOperators);
-      void fetchReports(tenant);
+    try {
+      const res = await fetch("/api/crm/operator/features", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tenantId: tenant, action: "revoke_operator", operatorId })
+      });
+      const json = await res.json().catch(() => ({}));
+      if (res.ok && Array.isArray(json.teamOperators)) {
+        setTeamOperators(json.teamOperators);
+        void fetchReports(tenant);
+      } else {
+        pushClientToast("error", "Erro ao revogar acesso", json.message || "Não foi possível revogar o operador.");
+      }
+    } catch {
+      pushClientToast("error", "Falha de conexão", "Erro de rede ao revogar acesso do operador.");
     }
   }
 
@@ -3254,13 +3280,14 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                   <button
                     type="button"
                     style={{
-                      background: "transparent",
-                      color: "var(--crm-ink)",
-                      border: "1px solid rgba(255,255,255,0.4)",
+                      background: "rgba(255,255,255,0.12)",
+                      color: "#ffffff",
+                      border: "1px solid rgba(255,255,255,0.45)",
                       padding: "8px 14px",
                       borderRadius: "8px",
                       cursor: "pointer",
-                      fontSize: "13px"
+                      fontSize: "13px",
+                      fontWeight: 700
                     }}
                     onClick={() => setUrgentHandoffAlert(null)}
                   >
@@ -3462,7 +3489,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                     width: "40px",
                     height: "40px",
                     borderRadius: "10px",
-                    background: "var(--crm-border)",
+                    background: "rgba(255, 255, 255, 0.2)",
                     display: "grid",
                     placeItems: "center",
                     flexShrink: 0
@@ -3470,10 +3497,10 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                     <Bell size={20} color="#fff" />
                   </div>
                   <div>
-                    <strong style={{color: "var(--crm-ink)", fontSize: "15px", display: "block"}}>
+                    <strong style={{color: "#ffffff", fontSize: "15px", display: "block"}}>
                       🚨 Nova solicitação de atendimento humano ({pendingHumanList.length})
                     </strong>
-                    <span style={{color: "#fecaca", fontSize: "13px"}}>
+                    <span style={{color: "rgba(255, 255, 255, 0.92)", fontSize: "13px"}}>
                       Um cliente solicitou atendimento. Clique para abrir a conversa.
                     </span>
                   </div>
@@ -3609,17 +3636,17 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                         <Users size={16} color="var(--crm-accent)" />
                       </div>
                       <div style={{fontSize: "22px", fontWeight: 800, color: "var(--crm-ink)"}}>
-                        {Math.min(data?.plan?.maxOperators ?? 1, teamOperators.filter(o => o.status === "active").length + 1)} de {data?.plan?.maxOperators ?? 1}
+                        {Math.max(1, teamOperators.filter(o => o.status === "active").length)} de {data?.plan?.maxOperators ?? 1}
                       </div>
                       <span style={{
                         fontSize: "11px",
                         fontWeight: 700,
-                        color: (teamOperators.filter(o => o.status === "active").length + 1) >= (data?.plan?.maxOperators ?? 1) ? "var(--crm-warn)" : "var(--crm-accent)",
+                        color: Math.max(1, teamOperators.filter(o => o.status === "active").length) >= (data?.plan?.maxOperators ?? 1) ? "var(--crm-warn)" : "var(--crm-accent)",
                         display: "flex",
                         alignItems: "center",
                         gap: "4px"
                       }}>
-                        ● {teamOperators.filter(o => o.status === "active").length} atendente(s) + 1 admin
+                        ● {Math.max(1, teamOperators.filter(o => o.status === "active").length)} operador(es) ativo(s)
                       </span>
                     </div>
 
@@ -4027,10 +4054,10 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                     ];
 
                     const getColors = (st: StepStatus) => {
-                      if (st === "done") return { bg: "rgba(0, 219, 140, 0.14)", border: "#00db8c", badgeBg: "#00db8c", badgeColor: "#002b1b", text: "#d1fae5", label: "Concluída" };
-                      if (st === "active") return { bg: "rgba(139, 92, 246, 0.18)", border: "#8b5cf6", badgeBg: "#8b5cf6", badgeColor: "#ffffff", text: "#ddd6fe", label: "Em andamento" };
-                      if (st === "error") return { bg: "rgba(239, 68, 68, 0.16)", border: "#ef4444", badgeBg: "#ef4444", badgeColor: "#ffffff", text: "#fecaca", label: qrExpiresIn === 0 ? "Código Expirado" : "Erro / Tentar Novamente" };
-                      return { bg: "rgba(107, 114, 128, 0.1)", border: "#374151", badgeBg: "#374151", badgeColor: "#9ca3af", text: "#9ca3af", label: "Não iniciada" };
+                      if (st === "done") return { bg: "rgba(16, 185, 129, 0.12)", border: "var(--crm-success)", badgeBg: "#10b981", badgeColor: "#ffffff", text: "var(--crm-success)", label: "Concluída" };
+                      if (st === "active") return { bg: "rgba(139, 92, 246, 0.12)", border: "var(--crm-accent)", badgeBg: "#7c3aed", badgeColor: "#ffffff", text: "var(--crm-accent)", label: "Em andamento" };
+                      if (st === "error") return { bg: "rgba(239, 68, 68, 0.12)", border: "var(--crm-danger)", badgeBg: "#ef4444", badgeColor: "#ffffff", text: "var(--crm-danger)", label: qrExpiresIn === 0 ? "Código Expirado" : "Erro / Tentar Novamente" };
+                      return { bg: "var(--crm-card-soft)", border: "var(--crm-border)", badgeBg: "var(--crm-border)", badgeColor: "var(--crm-muted)", text: "var(--crm-muted)", label: "Não iniciada" };
                     };
 
                     return (
@@ -4165,7 +4192,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
 
                       if (autoSave && tenant) {
                         try {
-                          await fetch("/api/crm/operator/ai-settings", {
+                          const saveRes = await fetch("/api/crm/operator/ai-settings", {
                             method: "POST",
                             credentials: "same-origin",
                             headers: { "Content-Type": "application/json" },
@@ -4178,12 +4205,15 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                               operatingHours: profile.operatingHours,
                             }),
                           });
+                          if (!saveRes.ok) {
+                            throw new Error(`HTTP ${saveRes.status}`);
+                          }
                           await fetchAiSettings(tenant, true);
                           setAiNotice("Configurações geradas pela entrevista (Base, Comportamento e Horários) e gravadas! Teste as respostas no simulador.");
                         } catch {
                           isAiDirtyRef.current = true;
                           isHoursDirtyRef.current = true;
-                          setAiNotice("Configurações preenchidas pela entrevista! Revise abaixo e clique em 'Salvar Configurações da Minha IA'.");
+                          setAiNotice("Configurações preenchidas pela entrevista, mas não foi possível salvar automaticamente. Revise abaixo e clique em 'Salvar Configurações da Minha IA'.");
                         }
                       } else {
                         setAiNotice("Rascunho completo preenchido pela entrevista (Base, Comportamento e Horários)! Revise abaixo e clique em 'Salvar Configurações da Minha IA'.");
@@ -6770,7 +6800,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                             <div style={{color: "#f59e0b", fontSize: "12px", fontWeight: 800, textTransform: "uppercase", display: "flex", alignItems: "center", gap: "6px", marginBottom: "4px"}}>
                               <Users size={15}/> Status do Atendimento
                             </div>
-                            <p style={{margin: 0, color: "#fef3c7", fontSize: "13px", lineHeight: "1.5", whiteSpace: "pre-wrap"}}>
+                            <p style={{margin: 0, color: "var(--crm-ink)", fontSize: "13px", lineHeight: "1.5", whiteSpace: "pre-wrap"}}>
                               {handoffNotice}
                             </p>
                           </div>
@@ -6886,10 +6916,10 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                       width: "min(92%, 520px)",
                                       padding: "10px 14px",
                                       borderRadius: "12px",
-                                      background: "linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(180, 83, 9, 0.14))",
-                                      border: isActiveSearchMatch ? "2px solid #fde047" : "1px solid rgba(251, 191, 36, 0.45)",
-                                      color: "#fef3c7",
-                                      boxShadow: "0 4px 14px rgba(0, 0, 0, 0.2)"
+                                      background: "linear-gradient(135deg, rgba(245, 158, 11, 0.16), rgba(217, 119, 6, 0.10))",
+                                      border: isActiveSearchMatch ? "2px solid #eab308" : "1px solid rgba(217, 119, 6, 0.45)",
+                                      color: "var(--crm-ink)",
+                                      boxShadow: "0 2px 10px rgba(15, 23, 42, 0.08)"
                                     }}
                                   >
                                     <div style={{display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", marginBottom: "5px"}}>
@@ -6901,15 +6931,15 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                         aria-label="Apagar nota interna"
                                         title="Apagar nota interna"
                                         onClick={() => void handleDeleteInternalNote(n.id)}
-                                        style={{background: "transparent", border: "none", color: "rgba(254, 243, 199, 0.6)", cursor: "pointer", padding: "2px 4px", display: "inline-flex", alignItems: "center"}}
+                                        style={{background: "transparent", border: "none", color: "var(--crm-muted)", cursor: "pointer", padding: "2px 4px", display: "inline-flex", alignItems: "center"}}
                                       >
                                         <Trash2 size={12} />
                                       </button>
                                     </div>
-                                    <p style={{margin: 0, fontSize: "13.5px", lineHeight: "1.5", whiteSpace: "pre-wrap", color: "#fffbeb"}}>
+                                    <p style={{margin: 0, fontSize: "13.5px", lineHeight: "1.5", whiteSpace: "pre-wrap", color: "var(--crm-ink)"}}>
                                       {renderHighlightedText(n.body, chatSearchOpen ? chatSearchQuery : "")}
                                     </p>
-                                    <small style={{display: "block", fontSize: "10px", color: "rgba(254, 243, 199, 0.72)", textAlign: "right", marginTop: "5px", fontVariantNumeric: "tabular-nums"}}>
+                                    <small style={{display: "block", fontSize: "10px", color: "var(--crm-muted)", textAlign: "right", marginTop: "5px", fontVariantNumeric: "tabular-nums"}}>
                                       {dateTime(n.created_at)}
                                     </small>
                                   </div>
@@ -6978,14 +7008,14 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                         style={{
                                           background: "transparent",
                                           border: "none",
-                                          color: "rgba(255, 255, 255, 0.45)",
+                                          color: m.direction === "outbound" ? "rgba(255, 255, 255, 0.65)" : "var(--crm-muted)",
                                           cursor: "pointer",
                                           padding: "2px 4px",
                                           display: "inline-flex",
                                           alignItems: "center"
                                         }}
                                         onMouseEnter={(e) => (e.currentTarget.style.color = "#f472b6")}
-                                        onMouseLeave={(e) => (e.currentTarget.style.color = "rgba(255, 255, 255, 0.45)")}
+                                        onMouseLeave={(e) => (e.currentTarget.style.color = m.direction === "outbound" ? "rgba(255, 255, 255, 0.65)" : "var(--crm-muted)")}
                                       >
                                         <Reply size={12} />
                                       </button>
@@ -6999,14 +7029,14 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                         style={{
                                           background: "transparent",
                                           border: "none",
-                                          color: "rgba(255, 255, 255, 0.35)",
+                                          color: m.direction === "outbound" ? "rgba(255, 255, 255, 0.55)" : "var(--crm-muted)",
                                           cursor: "pointer",
                                           padding: "2px 4px",
                                           display: "inline-flex",
                                           alignItems: "center"
                                         }}
                                         onMouseEnter={(e) => (e.currentTarget.style.color = "#f87171")}
-                                        onMouseLeave={(e) => (e.currentTarget.style.color = "rgba(255, 255, 255, 0.35)")}
+                                        onMouseLeave={(e) => (e.currentTarget.style.color = m.direction === "outbound" ? "rgba(255, 255, 255, 0.55)" : "var(--crm-muted)")}
                                         title="Apagar esta mensagem"
                                       >
                                         <Trash2 size={11} />
@@ -7086,7 +7116,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                       </>
                                     );
                                   })()}
-                                  <small style={{display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "4px", fontSize: "10px", color: "rgba(255,255,255,0.68)", marginTop: "6px", fontVariantNumeric: "tabular-nums"}}>
+                                  <small style={{display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "4px", fontSize: "10px", color: m.direction === "outbound" ? "rgba(255,255,255,0.78)" : "var(--crm-muted)", marginTop: "6px", fontVariantNumeric: "tabular-nums"}}>
                                     <span>{dateTime(m.created_at)}</span>
                                     {m.direction === "outbound" && (
                                       <span

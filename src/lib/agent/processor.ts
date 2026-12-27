@@ -135,14 +135,17 @@ export function isWithinOperatingHours(
           }
         }
         if (Array.isArray(dayConfig.intervals) && dayConfig.intervals.length > 0) {
-          for (const iv of dayConfig.intervals) {
-            const ivStart = parseMinutes(iv.start, -1);
-            const ivEnd = parseMinutes(iv.end, -1);
-            if (ivStart >= 0 && ivEnd >= 0 && ivEnd > ivStart) {
-              if (currentMinutes >= ivStart && currentMinutes < ivEnd) {
-                return false;
-              }
-            }
+          // Multi-shift open intervals (aligned with ai.ts): open only if within at least one valid shift
+          const validShifts = dayConfig.intervals.filter(iv => {
+            const s = parseMinutes(iv.start, -1);
+            const e = parseMinutes(iv.end, -1);
+            return s >= 0 && e >= 0 && e !== s;
+          });
+          if (validShifts.length > 0) {
+            const insideShift = validShifts.some(iv =>
+              isMinuteInWindow(currentMinutes, parseMinutes(iv.start, 0), parseMinutes(iv.end, 23 * 60 + 59))
+            );
+            if (!insideShift) return false;
           }
         }
       }
@@ -334,7 +337,8 @@ async function getStoreAiContext(instanceName: string, query?: string): Promise<
         officialLinks
       }
     };
-  } catch {
+  } catch (err) {
+    console.warn(`[crm-ai] getStoreAiContext failed for ${instanceName}:`, err instanceof Error ? err.message : String(err));
     return { isBlocked: true, blockedReason: "store_context_unavailable" };
   }
 }
@@ -410,9 +414,9 @@ export async function processWebhook(
       if (isNew !== "OK") return { status: "duplicate" };
     }
 
-    // 2. Add message to buffer for this contact
+    // 2. Add message to buffer for this contact (180s TTL exceeds 45s AI deadline so follow-ups never expire mid-turn)
     await redis.rpush(bufferKey, JSON.stringify({ id: incoming.id, text: incoming.text }));
-    await redis.expire(bufferKey, 30);
+    await redis.expire(bufferKey, 180);
 
     // 3. Try to acquire debounce leader lock (waits to group consecutive messages)
     const isLeader = await redis.set(debounceKey, "1", "EX", 10, "NX");
@@ -541,6 +545,7 @@ export async function processWebhook(
       // 7. Check if conversation is already in human mode or channel paused
       const convContext = await (deps.fetchConvContext ?? fetchConversationContext)(incoming.instance, incoming.number, 10);
       if (convContext.channelStatus === "paused") {
+        await clearInflightItems();
         return { status: "disabled", reason: "channel_paused_by_plan" };
       }
 
@@ -563,6 +568,7 @@ export async function processWebhook(
             );
           } catch {}
         }
+        await clearInflightItems();
         return { status: "disabled", reason: "conversation_in_human_mode" };
       }
 
@@ -580,18 +586,20 @@ export async function processWebhook(
       if (context.operatingHours && !isWithinOperatingHours(context.operatingHours, now, allowAdvancedHours)) {
         const sendAbsence = context.operatingHours.sendClosedMessage !== false;
         const closedMsg = (context.operatingHours.closedMessage ?? "").trim();
-        if (sendAbsence && closedMsg) {
+        if (sendAbsence && closedMsg && (!deps.maySend || (await deps.maySend(incoming)))) {
           const closedNoticeKey = `crm:closed_notice:${incoming.instance}:${incoming.number}`;
           const shouldSendNotice = await redis.set(closedNoticeKey, "1", "EX", 21600, "NX"); // 6h cooldown
           if (shouldSendNotice === "OK") {
-            await (deps.send ?? sendText)(incoming.number, closedMsg, cfg, incoming.instance);
+            const noticeOut = await (deps.send ?? sendText)(incoming.number, closedMsg, cfg, incoming.instance);
             try {
-              await persistOutboundInSupabase(incoming.instance, incoming.number, closedMsg);
+              const extId = noticeOut && typeof noticeOut === "object" && "messageId" in noticeOut ? noticeOut.messageId : undefined;
+              await persistOutboundInSupabase(incoming.instance, incoming.number, closedMsg, extId);
             } catch (err) {
               console.error("[crm-ai] aviso de encerramento enviado mas nao persistido:", err instanceof Error ? err.message : String(err));
             }
           }
         }
+        await clearInflightItems();
         return { status: "disabled", reason: "outside_operating_hours" };
       }
 
@@ -600,6 +608,7 @@ export async function processWebhook(
       const sessionMsgsKey = `crm:session_msgs:${tenantId}:${incoming.number}`;
       if (await redis.exists(sessionKey) && Number(await redis.get(sessionMsgsKey) || 0) >= MAX_AI_REPLIES_PER_24H_WINDOW) {
         await (deps.handoff ?? handoffToHuman)(incoming.instance, incoming.number, false, "Limite de segurança de respostas automáticas na janela de 24h atingido");
+        await clearInflightItems();
         return { status: "disabled", reason: "session_message_cap_handoff" };
       }
 
@@ -799,7 +808,8 @@ export async function processWebhook(
           const externalId = (sendOutcome && typeof sendOutcome === "object" && "messageId" in sendOutcome)
             ? sendOutcome.messageId
             : undefined;
-          await persistOutboundInSupabase(incoming.instance, incoming.number, bubbles.join("\n\n"), externalId);
+          const deliveredText = sentBubbles.length > 0 ? sentBubbles.join("\n\n") : bubbles.join("\n\n");
+          await persistOutboundInSupabase(incoming.instance, incoming.number, deliveredText, externalId);
         } catch {}
 
         // 12. Queue drain: check if consecutive messages arrived while AI was generating/sending
@@ -911,7 +921,8 @@ export async function processWebhook(
               } catch {}
               await markItemsDone(extraItems);
               const extId = firstOutcome && typeof firstOutcome === "object" && "messageId" in firstOutcome ? firstOutcome.messageId : undefined;
-              await persistOutboundInSupabase(incoming.instance, incoming.number, followUpBubbles.join("\n\n"), extId);
+              const deliveredFollowUp = followUpBubbles.slice(0, Math.max(1, followBubblesSent)).join("\n\n");
+              await persistOutboundInSupabase(incoming.instance, incoming.number, deliveredFollowUp, extId);
               followUpContextHistory = [...followUpContextHistory, { role: "user", content: extraText }, { role: "assistant", content: followUp }];
             } finally {
               // So devolve a franquia quando NADA saiu. Se ao menos uma bolha chegou

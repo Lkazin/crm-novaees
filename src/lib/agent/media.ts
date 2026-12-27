@@ -35,17 +35,27 @@ export function inspectIncomingMedia(payload: unknown): MediaInspection | null {
   const message = record(data?.message);
   if (!data || !key || !message || key.fromMe === true) return null;
 
+  const normalizeJid = (raw: unknown): string => {
+    if (typeof raw !== "string") return "";
+    const trimmed = raw.trim();
+    if (!trimmed || trimmed.endsWith("@g.us") || trimmed.endsWith("@newsletter") || trimmed === "status@broadcast" || trimmed.endsWith("@lid")) {
+      return "";
+    }
+    if (/^\d{10,15}$/.test(trimmed)) return `${trimmed}@s.whatsapp.net`;
+    const m = trimmed.match(/^(\d{10,15})(?::\d+)?@(?:s\.whatsapp\.net|c\.us)$/i);
+    return m ? `${m[1]}@s.whatsapp.net` : "";
+  };
+
   const id = typeof key.id === "string" ? key.id : "";
-  const rawRemoteJid = typeof key.remoteJid === "string" ? key.remoteJid : "";
-  const altJid = typeof key.remoteJidAlt === "string" ? key.remoteJidAlt : (typeof key.senderPn === "string" ? key.senderPn : (typeof data.senderPn === "string" ? data.senderPn : ""));
-  const remoteJid = /^\d{10,15}@s\.whatsapp\.net$/.test(rawRemoteJid)
-    ? rawRemoteJid
-    : /^\d{10,15}@s\.whatsapp\.net$/.test(altJid)
-    ? altJid
-    : rawRemoteJid;
+  const remoteJid =
+    normalizeJid(key.remoteJid) ||
+    normalizeJid(key.remoteJidAlt) ||
+    normalizeJid(key.senderPn) ||
+    normalizeJid(key.participantAlt) ||
+    normalizeJid(data.senderPn);
 
   const instance = String(body.instance ?? body.instanceName ?? "");
-  if (!id || !remoteJid || !instance || !/^\d{10,15}@s\.whatsapp\.net$/.test(remoteJid)) return null;
+  if (!id || !remoteJid || !instance) return null;
 
   const pushName = typeof data.pushName === "string" ? data.pushName.trim() : undefined;
 

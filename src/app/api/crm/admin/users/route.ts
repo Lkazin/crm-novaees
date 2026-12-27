@@ -587,6 +587,11 @@ export async function PATCH(request: NextRequest) {
       }
       if (body.permissions) {
         const permissions = normalizePermissions(body.permissions, accessRole);
+        const rCur = await fetch(url + `/auth/v1/admin/users/${userId}`, {
+          headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey },
+          cache: "no-store"
+        }).catch(() => null);
+        const curMeta = rCur && rCur.ok ? ((await rCur.json())?.user_metadata || {}) : {};
         await fetch(url + `/auth/v1/admin/users/${userId}`, {
           method: "PUT",
           headers: {
@@ -595,7 +600,7 @@ export async function PATCH(request: NextRequest) {
             "Content-Type": "application/json"
           },
           body: JSON.stringify({
-            user_metadata: { accessRole, permissions }
+            user_metadata: { ...curMeta, accessRole, permissions }
           })
         }).catch(() => {});
       }
@@ -640,6 +645,11 @@ export async function PATCH(request: NextRequest) {
         );
       }
 
+      const rCurPerm = await fetch(url + `/auth/v1/admin/users/${userId}`, {
+        headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey },
+        cache: "no-store"
+      }).catch(() => null);
+      const curMetaPerm = rCurPerm && rCurPerm.ok ? ((await rCurPerm.json())?.user_metadata || {}) : {};
       const rPerm = await fetch(url + `/auth/v1/admin/users/${userId}`, {
         method: "PUT",
         headers: {
@@ -648,7 +658,7 @@ export async function PATCH(request: NextRequest) {
           "Content-Type": "application/json"
         },
         body: JSON.stringify({
-          user_metadata: { accessRole, permissions }
+          user_metadata: { ...curMetaPerm, accessRole, permissions }
         })
       });
       if (!rPerm.ok) {
@@ -686,6 +696,18 @@ export async function PATCH(request: NextRequest) {
         );
       }
       updatePayload.password = newPassword;
+    }
+
+    if (updatePayload.user_metadata && typeof updatePayload.user_metadata === "object") {
+      const rCurUser = await fetch(url + `/auth/v1/admin/users/${userId}`, {
+        headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey },
+        cache: "no-store"
+      }).catch(() => null);
+      const existingMeta = rCurUser && rCurUser.ok ? ((await rCurUser.json())?.user_metadata || {}) : {};
+      updatePayload.user_metadata = {
+        ...existingMeta,
+        ...(updatePayload.user_metadata as Record<string, unknown>)
+      };
     }
 
     const rUpdate = await fetch(url + `/auth/v1/admin/users/${userId}`, {

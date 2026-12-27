@@ -5,7 +5,8 @@ import Redis from "ioredis";
 import { verifyOperator } from "@/lib/crm/supabase-server";
 import { verifyMasterRequest } from "@/lib/crm/master-auth";
 import { getEffectiveTenantPlan } from "@/lib/crm/plans";
-import { buildTenantWhatsappSlots, extractSlotFromInstanceName } from "@/lib/crm/whatsapp-slots";
+import { buildTenantWhatsappSlots, extractSlotFromInstanceName, resolveChannelSlot } from "@/lib/crm/whatsapp-slots";
+import { resetChannelSessionState } from "@/lib/crm/channel-reset";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -80,7 +81,7 @@ export async function GET(req: NextRequest) {
     let effectivePlan;
     try { effectivePlan = await getEffectiveTenantPlan(tenantId); }
     catch { return NextResponse.json({ error: "plan_verification_unavailable" }, { status: 503 }); }
-    const currentSlotNum = extractSlotFromInstanceName(instanceName);
+    const currentSlotNum = resolveChannelSlot(instanceName, channelAccess.tenant.name);
     const requestedSlot = req.nextUrl.searchParams.get("slot");
     if (requestedSlot && (!/^[1-5]$/.test(requestedSlot) || Number(requestedSlot) !== currentSlotNum)) return NextResponse.json({ error: "slot_instance_mismatch" }, { status: 403 });
     if (effectivePlan.isSuspended) return NextResponse.json({ error: "ACCOUNT_SUSPENDED", state: "suspended" }, { status: 403 });
@@ -285,6 +286,7 @@ export async function GET(req: NextRequest) {
               await patchCrmConfig(tenantId, {
                 channelResetAt: { ...prevReset, [instanceName]: new Date().toISOString() }
               });
+              await resetChannelSessionState({ tenantId, channelId: prevChannel?.id, instanceName }).catch(() => {});
             } else if (isConnected && phoneNumber) {
               const oldPhone = prevPhones[instanceName];
               if (oldPhone && oldPhone !== phoneNumber) {
@@ -292,6 +294,7 @@ export async function GET(req: NextRequest) {
                   channelPhones: { ...prevPhones, [instanceName]: phoneNumber },
                   channelResetAt: { ...prevReset, [instanceName]: new Date().toISOString() }
                 });
+                await resetChannelSessionState({ tenantId, channelId: prevChannel?.id, instanceName }).catch(() => {});
               } else if (!oldPhone) {
                 await patchCrmConfig(tenantId, {
                   channelPhones: { ...prevPhones, [instanceName]: phoneNumber }
@@ -311,7 +314,7 @@ export async function GET(req: NextRequest) {
           });
           const whData = whCheck.ok ? await whCheck.json() : null;
           if (!whData || !whData.enabled || !whData.url) {
-            const secret = process.env.EVOLUTION_WEBHOOK_SECRET || process.env.CRM_WEBHOOK_SECRET || "";
+            const secret = process.env.CRM_WEBHOOK_SECRET || process.env.EVOLUTION_WEBHOOK_SECRET || "";
             const webhookBase = process.env.EVOLUTION_WEBHOOK_TARGET_URL || "http://host.docker.internal:3040/api/evolution/webhook";
             const targetWebhookUrl = secret
               ? `${webhookBase.replace(/\/$/, "")}?secret=${encodeURIComponent(secret)}`
@@ -325,7 +328,14 @@ export async function GET(req: NextRequest) {
                   url: targetWebhookUrl,
                   byEvents: false,
                   base64: false,
-                  events: ["MESSAGES_UPSERT", "CONNECTION_UPDATE", "QRCODE_UPDATED"],
+                  events: [
+                    "MESSAGES_UPSERT",
+                    "MESSAGES_UPDATE",
+                    "MESSAGES_DELETE",
+                    "CHATS_DELETE",
+                    "CONNECTION_UPDATE",
+                    "QRCODE_UPDATED"
+                  ],
                   headers: secret ? { "x-crm-webhook-secret": secret } : {}
                 }
               }),

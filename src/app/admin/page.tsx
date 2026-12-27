@@ -377,6 +377,7 @@ export default function AdminCRM() {
   const [targetRechargeForReject, setTargetRechargeForReject] = useState<AdminRecharge | null>(null);
   const [rejectionReasonInput, setRejectionReasonInput] = useState("");
   const [approvingRechargeId, setApprovingRechargeId] = useState<string | null>(null);
+  const [rejectingRecharge, setRejectingRecharge] = useState(false);
 
   const fetchRecharges = useCallback(async () => {
     try {
@@ -416,10 +417,12 @@ export default function AdminCRM() {
   };
 
   const handleRejectRecharge = async () => {
-    if (!targetRechargeForReject) return;
+    if (!targetRechargeForReject || rejectingRecharge) return;
+    setRejectingRecharge(true);
     try {
       const res = await fetch("/api/crm/admin/recharges", {
         method: "POST",
+        credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           action: "reject_recharge",
@@ -428,7 +431,7 @@ export default function AdminCRM() {
           reason: rejectionReasonInput
         })
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (res.ok) {
         setNotice(data.message || "Solicitação de recarga recusada.");
         setRejectionModalOpen(false);
@@ -440,6 +443,8 @@ export default function AdminCRM() {
       }
     } catch {
       setError("Falha de comunicação ao recusar recarga.");
+    } finally {
+      setRejectingRecharge(false);
     }
   };
 
@@ -782,6 +787,8 @@ export default function AdminCRM() {
     if (section === "security") {
       void fetchMasterRecoverySettings();
       void fetchClientRecoveryList();
+    } else if (section === "kpis") {
+      void fetchFinanceSettings();
     }
     try {
       sessionStorage.setItem("crm_master_last_section", section);
@@ -1132,6 +1139,7 @@ export default function AdminCRM() {
               void fetchUsers();
               void fetchRecharges();
               void fetchAiCosts();
+              void fetchFinanceSettings();
               void fetchMasterRecoverySettings();
               void fetchClientRecoveryList();
               return;
@@ -1266,10 +1274,17 @@ export default function AdminCRM() {
   // Client counts per plan
   const planDistribution = useMemo(() => {
     const counts: Record<string, number> = {};
-    for (const p of plans) counts[p.name] = clientCountsMap[p.id] ?? 0;
+    const knownPlanNames = new Set<string>();
+    const hasServerCounts = Object.keys(clientCountsMap).length > 0;
+    for (const p of plans) {
+      knownPlanNames.add(p.name);
+      counts[p.name] = clientCountsMap[p.id] ?? 0;
+    }
     for (const c of clients) {
       const pName = c.plan.name || "CRM Start";
-      if (!counts[pName]) counts[pName] = (counts[pName] || 0) + 1;
+      if (!hasServerCounts || !knownPlanNames.has(pName)) {
+        counts[pName] = (counts[pName] || 0) + 1;
+      }
     }
     return counts;
   }, [plans, clients, clientCountsMap]);
@@ -1301,7 +1316,7 @@ export default function AdminCRM() {
       `"${c.status || "active"}"`,
       `"${c.plan?.status || "pending"}"`,
       `"${c.plan?.dueDate || ""}"`,
-      c.plan?.isOverdue || c.plan?.autoBlock ? "Sim" : "Não",
+      c.status === "suspended" || (c.plan?.isOverdue && c.plan?.autoBlock) ? "Sim" : "Não",
       c.plan?.quotaUsed ?? 0,
       c.plan?.quotaLimit ?? 0,
       c.connectedWhatsappCount ?? 0,
@@ -2963,7 +2978,7 @@ export default function AdminCRM() {
             embedded
             initialTenant="novaesweb"
             activeTabOverride={crmActiveTab}
-            onTabChange={(nextTab) => navigateCrm(nextTab)}
+            onTabChange={navigateCrm}
           />
         )}
 
@@ -4948,11 +4963,21 @@ export default function AdminCRM() {
                                   type="button"
                                   onClick={async () => {
                                     const nextStatus = exp.status === "paid" ? "pending" : "paid";
-                                    await fetch("/api/crm/admin/finance", {
-                                      method: "POST", headers: { "Content-Type": "application/json" },
-                                      body: JSON.stringify({ action: "update_expense", id: exp.id, status: nextStatus })
-                                    });
-                                    await fetchFinanceSettings();
+                                    try {
+                                      const res = await fetch("/api/crm/admin/finance", {
+                                        method: "POST",
+                                        credentials: "same-origin",
+                                        headers: { "Content-Type": "application/json" },
+                                        body: JSON.stringify({ action: "update_expense", id: exp.id, status: nextStatus })
+                                      });
+                                      if (!res.ok) {
+                                        setError("Falha ao atualizar status da despesa.");
+                                        return;
+                                      }
+                                      await fetchFinanceSettings();
+                                    } catch {
+                                      setError("Erro de comunicação ao atualizar despesa.");
+                                    }
                                   }}
                                   style={{background: "none", border: "none", color: "#a855f7", cursor: "pointer", fontSize: "12px", textDecoration: "underline", marginRight: "10px"}}
                                 >
@@ -4962,11 +4987,21 @@ export default function AdminCRM() {
                                   type="button"
                                   onClick={async () => {
                                     if (!confirm(`Excluir a despesa "${exp.description}"?`)) return;
-                                    await fetch("/api/crm/admin/finance", {
-                                      method: "POST", headers: { "Content-Type": "application/json" },
-                                      body: JSON.stringify({ action: "delete_expense", id: exp.id })
-                                    });
-                                    await fetchFinanceSettings();
+                                    try {
+                                      const res = await fetch("/api/crm/admin/finance", {
+                                        method: "POST",
+                                        credentials: "same-origin",
+                                        headers: { "Content-Type": "application/json" },
+                                        body: JSON.stringify({ action: "delete_expense", id: exp.id })
+                                      });
+                                      if (!res.ok) {
+                                        setError("Falha ao excluir despesa.");
+                                        return;
+                                      }
+                                      await fetchFinanceSettings();
+                                    } catch {
+                                      setError("Erro de comunicação ao excluir despesa.");
+                                    }
                                   }}
                                   style={{background: "none", border: "none", color: "#f43f5e", cursor: "pointer", fontSize: "12px"}}
                                 >
@@ -5950,11 +5985,12 @@ export default function AdminCRM() {
                 </button>
                 <button
                   type="button"
+                  disabled={rejectingRecharge}
                   onClick={handleRejectRecharge}
                   className="op-primary"
                   style={{padding: "8px 18px", borderRadius: "8px", fontWeight: 800, background: "#ef4444"}}
                 >
-                  Confirmar Recusa
+                  {rejectingRecharge ? "Recusando..." : "Confirmar Recusa"}
                 </button>
               </div>
             </div>
@@ -6982,6 +7018,7 @@ export default function AdminCRM() {
                     try {
                       const res = await fetch("/api/crm/admin/clients", {
                         method: "PATCH",
+                        credentials: "same-origin",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({
                           tenantId: financeModalClient.id,
@@ -6999,6 +7036,8 @@ export default function AdminCRM() {
                       } else {
                         setError("Falha ao conceder prazo adicional.");
                       }
+                    } catch {
+                      setError("Erro de comunicação ao conceder prazo adicional.");
                     } finally {
                       setSavingExtension(false);
                     }
@@ -7066,6 +7105,7 @@ export default function AdminCRM() {
                     try {
                       const res = await fetch("/api/crm/admin/clients", {
                         method: "PATCH",
+                        credentials: "same-origin",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({
                           tenantId: financeModalClient.id,
@@ -7082,6 +7122,8 @@ export default function AdminCRM() {
                       } else {
                         setError("Falha ao aplicar desconto.");
                       }
+                    } catch {
+                      setError("Erro de comunicação ao aplicar desconto.");
                     } finally {
                       setSavingDiscount(false);
                     }
@@ -7209,6 +7251,7 @@ export default function AdminCRM() {
                     try {
                       const res = await fetch("/api/crm/admin/finance", {
                         method: "POST",
+                        credentials: "same-origin",
                         headers: { "Content-Type": "application/json" },
                         body: JSON.stringify({
                           action: "add_expense",
@@ -7230,6 +7273,8 @@ export default function AdminCRM() {
                       } else {
                         setError("Falha ao salvar despesa.");
                       }
+                    } catch {
+                      setError("Erro de comunicação ao salvar despesa.");
                     } finally {
                       setSavingExpense(false);
                     }

@@ -67,8 +67,12 @@ function loadRoute(kind: "connect" | "status", planUnavailable = false, maxAllow
     },
     "@/lib/crm/whatsapp-slots": {
       extractSlotFromInstanceName: (name: string) => Number(name.match(/_([2345])$/)?.[1] || 1),
+      resolveChannelSlot: (name: string) => Number(name.match(/_([2345])$/)?.[1] || 1),
       // Not reached in the failure-to-resolve-plan reproduction.
       buildTenantWhatsappSlots: () => { throw new Error("Unexpected slot build after failed plan resolution"); },
+    },
+    "@/lib/crm/channel-reset": {
+      resetChannelSessionState: async () => ({ conversationsReset: 0, handoffsClosed: 0, redisKeysDeleted: 0 }),
     },
     "@/lib/runtime-url": {
       normalizeLocalServiceUrl: (raw: string | undefined, fallback: string) => (raw ?? "").trim() || fallback,

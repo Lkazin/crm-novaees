@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isAllowedOrigin, privateJson } from "@/lib/crm/supabase-server";
+import { isAllowedOrigin, privateJson, sessionCookieName } from "@/lib/crm/supabase-server";
 import { applyDefinitivePasswordReset } from "@/lib/crm/recovery-store";
 import { MASTER_COOKIE_NAME, MASTER_SESSION_TTL_SEC, signMasterToken, extractClientIp } from "@/lib/crm/master-auth";
 
@@ -42,10 +42,10 @@ export async function POST(request: NextRequest) {
 
     // If master, automatically sign session so they can enter /admin
     if (resetResult.scope === "master") {
-      const masterToken = signMasterToken("master_admin");
-      const isHttps = request.nextUrl.protocol === "https:" &&
-        !request.nextUrl.hostname.includes("localhost") &&
-        !request.nextUrl.hostname.includes("127.0.0.1");
+      const masterToken = signMasterToken("master_admin", true);
+      const fwdProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase();
+      const isLocal = request.nextUrl.hostname.includes("localhost") || request.nextUrl.hostname.includes("127.0.0.1");
+      const isHttps = !isLocal && (fwdProto === "https" || request.nextUrl.protocol === "https:");
 
       const response = NextResponse.json({
         success: true,
@@ -62,6 +62,13 @@ export async function POST(request: NextRequest) {
         sameSite: "lax",
         path: "/",
         maxAge: MASTER_SESSION_TTL_SEC
+      });
+      response.cookies.set(sessionCookieName(), "", {
+        httpOnly: true,
+        secure: isHttps,
+        sameSite: "lax",
+        path: "/",
+        maxAge: 0
       });
 
       return response;

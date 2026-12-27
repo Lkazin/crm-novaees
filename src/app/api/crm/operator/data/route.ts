@@ -1,11 +1,10 @@
 import { NextRequest } from "next/server";
-import Redis from "ioredis";
 import { getAllowedTabsForTenant, getCrmAccess, selectCrmTenant, crmFeatureAllowed } from "@/lib/crm/tenant-access";
 import { privateJson, supabaseRows } from "@/lib/crm/supabase-server";
 import { detectCustomerEscalation } from "@/lib/agent/escalation";
-import { getEffectiveTenantPlan, getMasterPlans } from "@/lib/crm/plans";
+import { ensureRedisReady, getEffectiveTenantPlan, getMasterPixConfig, getMasterPlans } from "@/lib/crm/plans";
 import { getBrazilMonthKey } from "@/lib/agent/processor";
-import { buildTenantWhatsappSlots, extractSlotFromInstanceName } from "@/lib/crm/whatsapp-slots";
+import { buildTenantWhatsappSlots, resolveChannelSlot } from "@/lib/crm/whatsapp-slots";
 import { fetchWhatsAppProfilePictures } from "@/lib/crm/chat-sync";
 
 export const runtime = "nodejs";
@@ -96,7 +95,6 @@ export async function GET(request: NextRequest) {
     const [
       contactsRes,
       conversationsRes,
-      messagesRes,
       tagsRes,
       contactTagsRes,
       handoffsRes,
@@ -106,7 +104,6 @@ export async function GET(request: NextRequest) {
     ] = await Promise.allSettled([
       serviceQuery<Contact[]>(url, serviceKey, "crm_contacts?select=id,phone,display_name,created_at&" + query + "&order=created_at.desc&limit=100", user.token),
       serviceQuery<Conversation[]>(url, serviceKey, "crm_conversations?select=id,contact_id,channel_id,status,mode,last_message_at,assigned_to&" + query + "&order=last_message_at.desc.nullslast&limit=100", user.token),
-      serviceQuery<Message[]>(url, serviceKey, "crm_messages?select=id,conversation_id,direction,sender_type,body,created_at,delivery_status,external_id&" + query + "&order=created_at.desc&limit=300", user.token),
       serviceQuery<Array<{ id: string; name: string; color: string }>>(url, serviceKey, "crm_tags?select=id,name,color&" + query, user.token),
       serviceQuery<Array<{ contact_id: string; tag_id: string }>>(url, serviceKey, "crm_contact_tags?select=contact_id,tag_id&" + query, user.token),
       serviceQuery<HandoffRow[]>(url, serviceKey, "crm_handoffs?select=id,conversation_id,requested_by,status,reason,created_at&" + query + "&order=created_at.desc&limit=100", user.token),
@@ -123,7 +120,6 @@ export async function GET(request: NextRequest) {
 
     const contacts = contactsRes.status === "fulfilled" ? contactsRes.value : [];
     const rawConversations = conversationsRes.status === "fulfilled" ? conversationsRes.value : [];
-    const messages = messagesRes.status === "fulfilled" ? messagesRes.value : [];
     const tags = tagsRes.status === "fulfilled" ? tagsRes.value : [];
     const contactTags = contactTagsRes.status === "fulfilled" ? contactTagsRes.value : [];
     const handoffs = handoffsRes.status === "fulfilled" ? handoffsRes.value : [];
@@ -134,7 +130,7 @@ export async function GET(request: NextRequest) {
     const channelSlotMap = new Map<string, number>();
     const connectedChannelById = new Map<string, ChannelRow>();
     for (const ch of channels) {
-      channelSlotMap.set(ch.id, extractSlotFromInstanceName(ch.instance_name || ""));
+      channelSlotMap.set(ch.id, resolveChannelSlot(ch.instance_name || "", selectedTenant?.name));
       if (ch.status === "connected" || ch.status === "open") {
         connectedChannelById.set(ch.id, ch);
       }
@@ -184,6 +180,21 @@ export async function GET(request: NextRequest) {
     for (const c of activeRawConversations) {
       activeConvCutoffById.set(c.id, c.channel_id ? channelCutoffMsById.get(c.channel_id) : undefined);
     }
+    const activeConvIds = activeRawConversations.map(c => c.id);
+    let messages: Message[] = [];
+    if (activeConvIds.length > 0) {
+      try {
+        const convFilter = activeConvIds.map(id => encodeURIComponent(id)).join(",");
+        messages = await serviceQuery<Message[]>(
+          url,
+          serviceKey,
+          `crm_messages?select=id,conversation_id,direction,sender_type,body,created_at,delivery_status,external_id&${query}&conversation_id=in.(${convFilter})&order=created_at.desc&limit=300`,
+          user.token
+        );
+      } catch (msgErr) {
+        console.warn("[operator-data] Failed to fetch active conversation messages:", msgErr);
+      }
+    }
     const visibleMessages = messages.filter((m) => {
       if (!activeConvCutoffById.has(m.conversation_id)) return false;
       const cutoffMs = activeConvCutoffById.get(m.conversation_id);
@@ -225,33 +236,35 @@ export async function GET(request: NextRequest) {
     const redisConvTags: Record<string, string> = {};
     const redisConvPriorities: Record<string, string> = {};
 
-    const redisUrl = process.env.CRM_REDIS_URL;
-    if (redisUrl) {
+    const redis = await ensureRedisReady();
+    if (redis) {
       try {
-        const redis = new Redis(redisUrl, { lazyConnect: true, maxRetriesPerRequest: 1, connectTimeout: 1500 });
-        await redis.connect();
         const quotaKey = effectivePlan.isTrial ? `crm:quota:trial:${selected}` : `crm:quota:${selected}:${monthKey}`;
-        const quotaUsedRaw = await redis.get(quotaKey);
-        if (quotaUsedRaw !== null) {
+        const keys: string[] = [quotaKey];
+        for (const c of activeRawConversations) {
+          keys.push(`crm:escalation:${c.id}`, `crm:conv_tag:${c.id}`, `crm:conv_priority:${c.id}`);
+        }
+        const values = await redis.mget(...keys);
+        const quotaUsedRaw = values[0];
+        if (quotaUsedRaw !== null && quotaUsedRaw !== undefined) {
           quotaUsed = Math.max(quotaUsed, parseInt(quotaUsedRaw || "0", 10));
         }
-
-        for (const c of activeRawConversations) {
-          const [rawEsc, rawTag, rawPrio] = await Promise.all([
-            redis.get(`crm:escalation:${c.id}`).catch(() => null),
-            redis.get(`crm:conv_tag:${c.id}`).catch(() => null),
-            redis.get(`crm:conv_priority:${c.id}`).catch(() => null),
-          ]);
+        for (let i = 0; i < activeRawConversations.length; i += 1) {
+          const convId = activeRawConversations[i].id;
+          const rawEsc = values[1 + i * 3];
+          const rawTag = values[2 + i * 3];
+          const rawPrio = values[3 + i * 3];
           if (rawEsc) {
             try {
-              escalations[c.id] = JSON.parse(rawEsc);
+              escalations[convId] = JSON.parse(rawEsc);
             } catch {}
           }
-          if (rawTag) redisConvTags[c.id] = rawTag;
-          if (rawPrio) redisConvPriorities[c.id] = rawPrio;
+          if (rawTag) redisConvTags[convId] = rawTag;
+          if (rawPrio) redisConvPriorities[convId] = rawPrio;
         }
-        redis.disconnect();
-      } catch {}
+      } catch (redisErr) {
+        console.warn("[operator-data] Redis batch read failed:", redisErr);
+      }
     }
 
     // Derive logical conversation status, mode, priority, tag, slot & satisfaction
@@ -334,9 +347,19 @@ export async function GET(request: NextRequest) {
       return timeB - timeA;
     });
 
+    const [masterPixConfig, masterPlans] = await Promise.all([
+      getMasterPixConfig().catch(() => null),
+      getMasterPlans(),
+    ]);
+    const paymentHistory = Array.isArray(tenantSettings.paymentHistory)
+      ? tenantSettings.paymentHistory
+      : [];
     const planData = {
       ...effectivePlan,
+      name: effectivePlan.planName,
       quotaUsed,
+      pixConfig: masterPixConfig,
+      paymentHistory,
     };
 
     // O ClientWorkspace (usado tambem embutido no Painel Master) monta o nome
@@ -385,7 +408,7 @@ export async function GET(request: NextRequest) {
       plan: planData,
       allowedFeatures: effectivePlan.allowedFeatures,
       featureStates: effectivePlan.featureStates,
-      commercialPlans: (await getMasterPlans()).filter(p => p.status === "active").map(p => ({
+      commercialPlans: masterPlans.filter(p => p.status === "active").map(p => ({
         id: p.id, name: p.name, price: p.price, quotaLimit: p.quotaLimit,
         maxOperators: p.maxOperators, maxWhatsappConnections: p.maxWhatsappConnections,
         features: p.features, isTrial: p.id === "crm-trial"

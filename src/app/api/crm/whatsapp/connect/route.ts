@@ -3,7 +3,8 @@ import { authorizeCrmInstance, patchCrmConfig, resolveCanonicalCrmInstance } fro
 import { verifyOperator, isAllowedOrigin } from "@/lib/crm/supabase-server";
 import { verifyMasterRequest } from "@/lib/crm/master-auth";
 import { getEffectiveTenantPlan, getRedis } from "@/lib/crm/plans";
-import { extractSlotFromInstanceName } from "@/lib/crm/whatsapp-slots";
+import { extractSlotFromInstanceName, resolveChannelSlot } from "@/lib/crm/whatsapp-slots";
+import { resetChannelSessionState } from "@/lib/crm/channel-reset";
 import { normalizeLocalServiceUrl } from "@/lib/runtime-url";
 
 export const runtime = "nodejs";
@@ -195,14 +196,13 @@ export async function POST(req: NextRequest) {
       instanceName = `${instanceName.slice(0, 30)}_${requestedSlot}`;
     }
 
-    const slotNumber = extractSlotFromInstanceName(instanceName);
-    if (requestedSlot !== undefined && requestedSlot !== slotNumber) return NextResponse.json({ error: "slot_instance_mismatch" }, { status: 403 });
+    const preSlotNumber = extractSlotFromInstanceName(instanceName);
 
     let channelAccess = await authorizeCrmInstance(req, tenantId, instanceName, true);
     if (!channelAccess) {
       // O nome enviado pelo navegador nao bate com a empresa da sessao: resolve o
       // nome correto do slot no servidor em vez de bloquear a geracao do QR.
-      const canonical = await resolveCanonicalCrmInstance(req, tenantId, requestedSlot ?? slotNumber).catch(() => null);
+      const canonical = await resolveCanonicalCrmInstance(req, tenantId, requestedSlot ?? preSlotNumber).catch(() => null);
       if (canonical) {
         console.warn(`[WhatsApp Connect] Instancia "${instanceName}" corrigida para "${canonical.instanceName}" (tenant ${canonical.tenant.id}).`);
         instanceName = canonical.instanceName;
@@ -216,6 +216,10 @@ export async function POST(req: NextRequest) {
       }, { status: 403 });
     }
     tenantId = channelAccess.tenant.id;
+    const slotNumber = resolveChannelSlot(instanceName, channelAccess.tenant.name);
+    if (requestedSlot !== undefined && requestedSlot !== slotNumber) {
+      return NextResponse.json({ error: "slot_instance_mismatch" }, { status: 403 });
+    }
     const accessObj = (channelAccess as { access?: { isMaster?: boolean; memberships?: Array<{ tenant_id: string; role: string; allowed_tabs?: string[] | null }> } }).access;
     if (!masterAuth.authorized && accessObj && !accessObj.isMaster && Array.isArray(accessObj.memberships)) {
       const m = accessObj.memberships.find((row) => row.tenant_id === tenantId);
@@ -623,6 +627,9 @@ export async function DELETE(req: NextRequest) {
         channelResetAt: { ...existingResetMap, [instanceName]: resetIso }
       });
     } catch {}
+
+    // Limpa travas antigas no Redis e conversas em modo humano deste canal para que um novo WhatsApp comece limpo
+    await resetChannelSessionState({ tenantId, instanceName }).catch(() => {});
 
     return NextResponse.json({
       success: true,

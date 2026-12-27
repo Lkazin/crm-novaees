@@ -40,10 +40,14 @@ export async function GET(request: NextRequest) {
       ? ((await rHandoffs.json()) as Array<{ id: string; conversation_id: string; reason?: string; created_at: string }>)
       : [];
 
+    const latest = handoffs[0]
+      ? { ...handoffs[0], conversationId: handoffs[0].conversation_id }
+      : null;
+
     return privateJson({
       ok: true,
       waitingCount: handoffs.length,
-      latestHandoff: handoffs[0] || null,
+      latestHandoff: latest,
       timestamp: Date.now()
     });
   } catch (err) {

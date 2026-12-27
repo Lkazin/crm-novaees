@@ -328,7 +328,8 @@ export async function generateAnswer(
   storeContext?: StoreAiContext
 ): Promise<string> {
   const url = cfg.aiUrl.replace(/\/$/, "") + "/chat/completions";
-  const primary = storeContext?.primaryModel || cfg.aiModel || "auto/gpt";
+  const rawPrimary = storeContext?.primaryModel || cfg.aiModel || "auto/gpt";
+  const primary = rawPrimary === "auto" ? "auto/gpt" : rawPrimary;
   const fallback = storeContext?.fallbackModel;
   const models = storeContext?.allowFallback === true ? approvedModels(primary, fallback) : (/^[a-zA-Z0-9_.:/-]{1,140}$/.test(primary) ? [primary] : []);
   if (!models.length) throw new Error("Modelo de IA nao autorizado");
@@ -336,14 +337,24 @@ export async function generateAnswer(
   const deadline = Date.now() + 45_000;
 
   // Se o webhook ja gravou a mensagem atual no Supabase antes de buscar o
-  // historico, removemos a copia duplicada do final para (a) reativar a saudacao
-  // de PRIMEIRA MENSAGEM e (b) evitar enviar a fala do cliente duas vezes.
+  // historico, removemos copias duplicadas do final (inclusive turnos debounced
+  // com varias linhas seguidas) para reativar a saudacao de PRIMEIRA MENSAGEM.
   const normPrompt = (prompt ?? "").trim().replace(/\s+/g, " ");
+  const promptParts = new Set(
+    (prompt ?? "")
+      .split(/\r?\n/)
+      .map(s => s.trim().replace(/\s+/g, " "))
+      .filter(Boolean)
+  );
+  if (normPrompt) promptParts.add(normPrompt);
   let effectiveHistory = Array.isArray(storeContext?.history) ? [...storeContext!.history] : [];
-  if (effectiveHistory.length > 0) {
+  while (effectiveHistory.length > 0) {
     const last = effectiveHistory[effectiveHistory.length - 1];
-    if (last.role === "user" && last.content.trim().replace(/\s+/g, " ") === normPrompt) {
+    const lastNorm = (last.content ?? "").trim().replace(/\s+/g, " ");
+    if (last.role === "user" && promptParts.has(lastNorm)) {
       effectiveHistory = effectiveHistory.slice(0, -1);
+    } else {
+      break;
     }
   }
   const effectiveContext: StoreAiContext | undefined = storeContext
@@ -453,7 +464,9 @@ export async function generateAnswer(
       return (answer as string).trim().slice(0, 1400);
     } catch (error) {
       if ((error as { nonRetryable?: boolean })?.nonRetryable) throw error;
-      const isTimeout = error instanceof DOMException && error.name === "AbortError";
+      const isTimeout =
+        (error instanceof DOMException && error.name === "AbortError") ||
+        (error instanceof Error && (error.name === "AbortError" || error.name === "TimeoutError"));
       void recordAiUsage({
         tenantId: storeContext?.tenantId,
         conversationId: storeContext?.conversationId,

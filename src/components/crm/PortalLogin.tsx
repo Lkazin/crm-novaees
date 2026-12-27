@@ -279,9 +279,14 @@ export default function PortalLogin({ scope }: { scope: "master" | "client" }) {
       if (!res.ok) {
         throw new Error(data.message || data.error || "Não foi possível atualizar a senha.");
       }
-      setNotice("Senha definitiva salva com sucesso! Entrando no painel...");
+      const targetUrl = master ? "/admin" : (data.redirectTo || "/");
+      setNotice(
+        master || targetUrl.startsWith("/cliente")
+          ? "Senha definitiva salva com sucesso! Entrando no painel..."
+          : "Senha definitiva salva com sucesso! Redirecionando para o login..."
+      );
       setTimeout(() => {
-        window.location.assign(master ? "/admin" : (data.redirectTo || "/cliente"));
+        window.location.assign(targetUrl);
       }, 1200);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Erro ao salvar nova senha.");

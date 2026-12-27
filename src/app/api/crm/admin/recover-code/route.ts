@@ -73,39 +73,21 @@ export async function POST(request: NextRequest) {
     // Save new master password in cache and memory
     await saveMasterPassword(newPassword);
 
-    // Dispatch WhatsApp confirmation
-    const evolutionUrl = (process.env.EVOLUTION_API_URL ?? "http://127.0.0.1:8080").replace(/\/+$/, "");
-    const evolutionKey = process.env.EVOLUTION_API_KEY ?? "";
-    const instance = process.env.CRM_RECOVERY_INSTANCE || process.env.EVOLUTION_INSTANCE || "novaesweb-ia-teste";
-
-    const rawPhone = process.env.CRM_MASTER_RECOVERY_WHATSAPP || process.env.MASTER_RECOVERY_PHONE || "5551981964238";
-    const digits = rawPhone.replace(/\D/g, "").trim();
-    const targetPhone = (digits.length === 10 || digits.length === 11) ? "55" + digits : digits;
-    const targetPhones = [targetPhone].filter(p => p.length >= 10);
-
-    if (evolutionUrl && evolutionKey && targetPhones.length > 0) {
-      const confirmMsg = `✅ *NovaesWeb CRM - Senha Master Atualizada*\n\nA senha de administrador Master foi redefinida com sucesso.\nSeu acesso administrativo foi desbloqueado com segurança.`;
-      await Promise.allSettled(
-        targetPhones.map(phone =>
-          fetch(`${evolutionUrl}/message/sendText/${instance}`, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              apikey: evolutionKey
-            },
-            body: JSON.stringify({
-              number: phone,
-              text: confirmMsg,
-              options: { delay: 1000, presence: "composing", linkPreview: false }
-            }),
-            signal: AbortSignal.timeout(6000)
-          }).catch(() => null)
-        )
-      );
+    // Dispatch WhatsApp confirmation using official saved recovery phone & live connected CRM instance
+    if (!process.env.SKIP_WHATSAPP_DISPATCH && process.env.NODE_ENV !== "test" && !process.env.CI) {
+      try {
+        const { getMasterRecoveryPhoneConfig, dispatchRecoveryWhatsappMessage } = await import("@/lib/crm/recovery-store");
+        const cfg = await getMasterRecoveryPhoneConfig().catch(() => null);
+        const target = cfg?.phone || process.env.CRM_MASTER_RECOVERY_WHATSAPP || process.env.MASTER_RECOVERY_PHONE || "";
+        if (target) {
+          const confirmMsg = `✅ *NovaesWeb CRM - Senha Master Atualizada*\n\nA senha de administrador Master foi redefinida com sucesso.\nSeu acesso administrativo foi desbloqueado com segurança.`;
+          await dispatchRecoveryWhatsappMessage(target, "000000", "password_recovery", confirmMsg).catch(() => {});
+        }
+      } catch {}
     }
 
     // Issue Master session token
-    const token = signMasterToken("master_admin", false);
+    const token = signMasterToken("master_admin", true);
     const response = NextResponse.json({
       success: true,
       role: "master",
@@ -113,9 +95,9 @@ export async function POST(request: NextRequest) {
       message: "Acesso desbloqueado e senha atualizada com sucesso!"
     });
 
-    const isSecure = request.nextUrl.protocol === "https:" &&
-      !request.nextUrl.hostname.includes("localhost") &&
-      !request.nextUrl.hostname.includes("127.0.0.1");
+    const fwdProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase();
+    const isLocal = request.nextUrl.hostname.includes("localhost") || request.nextUrl.hostname.includes("127.0.0.1");
+    const isSecure = !isLocal && (fwdProto === "https" || request.nextUrl.protocol === "https:");
 
     response.cookies.set({
       name: MASTER_COOKIE_NAME,
@@ -125,6 +107,13 @@ export async function POST(request: NextRequest) {
       sameSite: "lax",
       path: "/",
       maxAge: MASTER_SESSION_TTL_SEC
+    });
+    response.cookies.set("nw_crm_session", "", {
+      httpOnly: true,
+      secure: isSecure,
+      sameSite: "lax",
+      path: "/",
+      maxAge: 0
     });
 
     return response;

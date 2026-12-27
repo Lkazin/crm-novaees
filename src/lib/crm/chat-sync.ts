@@ -1,5 +1,5 @@
 import "server-only";
-import { getRedis } from "./plans";
+import { ensureRedisReady } from "./plans";
 import { normalizeLocalServiceUrl } from "@/lib/runtime-url";
 
 type DeleteResult = { ok: boolean; status: number; detail?: string };
@@ -125,6 +125,19 @@ export async function deleteConversationCascade(
     safeDeleteTable(supaUrl, headers, `crm_messages?conversation_id=eq.${encodedConv}&tenant_id=eq.${encodedTenant}`)
   ]);
 
+  // 0. Lookup contact_id before deleting so we can also clear any Redis human_lock
+  let deletedContactId: string | null = null;
+  try {
+    const rMeta = await fetch(
+      `${supaUrl}/rest/v1/crm_conversations?id=eq.${encodedConv}&tenant_id=eq.${encodedTenant}&select=contact_id&limit=1`,
+      { headers, cache: "no-store", signal: AbortSignal.timeout(4000) }
+    );
+    if (rMeta.ok) {
+      const rows = (await rMeta.json()) as Array<{ contact_id?: string | null }>;
+      deletedContactId = rows?.[0]?.contact_id || null;
+    }
+  } catch {}
+
   // 3. Delete the conversation row itself
   const res = await fetch(
     `${supaUrl}/rest/v1/crm_conversations?id=eq.${encodedConv}&tenant_id=eq.${encodedTenant}`,
@@ -136,11 +149,13 @@ export async function deleteConversationCascade(
     return { ok: false, status: res.status, detail };
   }
 
-  // 4. Clean Redis transient escalation/survey keys for this conversation
+  // 4. Clean Redis transient escalation/survey/human_lock keys for this conversation/contact
   try {
-    const redis = getRedis();
-    if (redis.status === "ready") {
-      await redis.del(`crm:escalation:${conversationId}`, `crm:survey_sent:${conversationId}`);
+    const redis = await ensureRedisReady();
+    if (redis) {
+      const keysToDel = [`crm:escalation:${conversationId}`, `crm:survey_sent:${conversationId}`];
+      if (deletedContactId) keysToDel.push(`crm:human_lock:${tenantId}:${deletedContactId}`);
+      await redis.del(...keysToDel);
     }
   } catch {}
 
@@ -263,12 +278,11 @@ export async function fetchWhatsAppProfilePictures(
 
   // 2. Check Redis cache for remaining phones
   const stillMissing: string[] = [];
-  let redisReady = false;
-  let redisClient: ReturnType<typeof getRedis> | null = null;
+  let redisClient: Awaited<ReturnType<typeof ensureRedisReady>> = null;
   try {
-    redisClient = getRedis();
-    redisReady = redisClient.status === "ready";
+    redisClient = await ensureRedisReady();
   } catch {}
+  const redisReady = Boolean(redisClient);
 
   if (redisReady && redisClient) {
     try {
@@ -348,9 +362,9 @@ export async function markOutboundEcho(externalId?: string | null): Promise<void
     }
   }
   try {
-    const redis = getRedis();
-    if (redis.status === "ready") {
-      await redis.set(`crm:outbound_echo:${id}`, "1", "EX", 90);
+    const redis = await ensureRedisReady();
+    if (redis) {
+      await redis.set(`crm:outbound_echo:${id}`, "1", "EX", 120);
     }
   } catch {}
 }
@@ -359,8 +373,8 @@ async function isOutboundEcho(externalId: string): Promise<boolean> {
   const exp = recentOutboundEchoes.get(externalId);
   if (exp && exp > Date.now()) return true;
   try {
-    const redis = getRedis();
-    if (redis.status === "ready") {
+    const redis = await ensureRedisReady();
+    if (redis) {
       const exists = await redis.exists(`crm:outbound_echo:${externalId}`);
       if (exists === 1) return true;
     }
@@ -477,11 +491,23 @@ export async function handleWhatsAppFromMeMessage(
   const keyObj = data.key && typeof data.key === "object" ? (data.key as Record<string, unknown>) : null;
   if (keyObj?.fromMe !== true) return "ignored";
 
-  const remoteJid = String(keyObj.remoteJid ?? "").trim();
+  const rawRemoteJid = String(keyObj.remoteJid ?? "").trim();
   const externalId = String(keyObj.id ?? "").trim();
-  if (!remoteJid || !externalId || remoteJid.endsWith("@g.us") || remoteJid === "status@broadcast") {
+  if (!rawRemoteJid || !externalId || rawRemoteJid.endsWith("@g.us") || rawRemoteJid.endsWith("@newsletter") || rawRemoteJid === "status@broadcast") {
     return "ignored";
   }
+
+  // Resolve real phone when WhatsApp sends @lid JIDs (never persist an unresolved LID as fake phone)
+  let resolvedJid = rawRemoteJid;
+  if (resolvedJid.endsWith("@lid")) {
+    const alt = String(keyObj.remoteJidAlt ?? keyObj.senderPn ?? keyObj.participantAlt ?? data.senderPn ?? "").trim();
+    if (alt && !alt.endsWith("@lid") && !alt.endsWith("@g.us") && !alt.endsWith("@newsletter")) {
+      resolvedJid = alt;
+    } else {
+      return "ignored";
+    }
+  }
+  const remoteJid = resolvedJid;
 
   // Ignore protocol/reaction/delete control packets
   const msgObj = data.message && typeof data.message === "object" ? (data.message as Record<string, unknown>) : null;
@@ -514,9 +540,9 @@ export async function handleWhatsAppFromMeMessage(
   const bodyText = extractFromMeText(msgObj);
   if (!bodyText) return "ignored";
 
-  // 3. Resolve phone (supporting BR 9th-digit variants)
-  const phoneClean = remoteJid.replace(/@.*$/, "").replace(/\D/g, "");
-  if (phoneClean.length < 8) return "ignored";
+  // 3. Resolve phone (supporting BR 9th-digit variants and stripping :device suffix)
+  const phoneClean = remoteJid.replace(/@.*$/, "").split(":")[0].replace(/\D/g, "");
+  if (phoneClean.length < 10 || phoneClean.length > 15) return "ignored";
   const variants = buildBrPhoneVariants(phoneClean);
   const phoneQuery = variants.length > 1
     ? `phone=in.(${variants.map(v => encodeURIComponent(v)).join(",")})`
@@ -607,7 +633,7 @@ export async function handleWhatsAppFromMeMessage(
       signal: AbortSignal.timeout(5000)
     }),
     fetch(
-      `${supaUrl}/rest/v1/crm_conversations?tenant_id=eq.${encodeURIComponent(tenantId)}&contact_id=eq.${encodeURIComponent(contactId)}`,
+      `${supaUrl}/rest/v1/crm_conversations?tenant_id=eq.${encodeURIComponent(tenantId)}&contact_id=eq.${encodeURIComponent(contactId)}&channel_id=eq.${encodeURIComponent(channelId)}`,
       {
         method: "PATCH",
         headers,
@@ -623,8 +649,8 @@ export async function handleWhatsAppFromMeMessage(
     ),
     (async () => {
       try {
-        const redis = getRedis();
-        if (redis.status === "ready") {
+        const redis = await ensureRedisReady();
+        if (redis) {
           await redis.set(`crm:human_lock:${tenantId}:${contactId}`, "1");
         }
       } catch {}

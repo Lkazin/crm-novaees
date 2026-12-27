@@ -75,11 +75,12 @@ export async function POST(request: NextRequest) {
     );
 
     // A senha master no Redis agora e hash: verifica sem nunca ler o texto puro.
+    // Quando ja existe hash salvo no Redis, NAO aceita mais a senha antiga do .env.
     const storedSecret = await getStoredMasterSecret();
-    const isMasterPasswordMatch =
-      (storedSecret ? verifyMasterPasswordCandidate(candidate, storedSecret) : false) ||
-      (masterPassword ? checkMatch(masterPassword) : false) ||
-      (legacyPass && legacyPass !== masterPassword ? checkMatch(legacyPass) : false);
+    const isMasterPasswordMatch = storedSecret
+      ? verifyMasterPasswordCandidate(candidate, storedSecret)
+      : (masterPassword ? checkMatch(masterPassword) : false) ||
+        (legacyPass && legacyPass !== masterPassword ? checkMatch(legacyPass) : false);
 
     // Migracao transparente: se ainda havia texto puro no Redis, vira hash.
     if (isMasterPasswordMatch && storedSecret && !storedSecret.startsWith("scrypt:")) {

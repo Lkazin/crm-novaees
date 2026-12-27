@@ -65,6 +65,14 @@ export async function sendText(
     try {
       const data = await response.json();
       const messageId = data?.key?.id || data?.messageId || data?.id || undefined;
+      if (messageId) {
+        // Registra o eco IMEDIATAMENTE (antes de gravacoes de cota/banco) para que o webhook fromMe
+        // nunca confunda bolhas 2/3, avisos de horario ou auto-close com resposta manual no celular.
+        try {
+          const { markOutboundEcho } = await import("@/lib/crm/chat-sync");
+          await markOutboundEcho(String(messageId));
+        } catch {}
+      }
       return { messageId };
     } catch {
       return {};
@@ -213,6 +221,14 @@ export async function sendMedia(
     try {
       const data = await response.json();
       const messageId = data?.key?.id || data?.messageId || data?.id || undefined;
+      if (messageId) {
+        // Registra o eco IMEDIATAMENTE (antes de gravacoes de cota/banco) para que o webhook fromMe
+        // nunca confunda bolhas 2/3, avisos de horario ou auto-close com resposta manual no celular.
+        try {
+          const { markOutboundEcho } = await import("@/lib/crm/chat-sync");
+          await markOutboundEcho(String(messageId));
+        } catch {}
+      }
       return { messageId };
     } catch {
       return {};

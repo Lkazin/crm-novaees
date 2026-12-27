@@ -595,21 +595,51 @@ export function buildFeatureGovernanceMap(
 }
 
 let sharedRedis: Redis | null = null;
+let sharedRedisConnecting: Promise<void> | null = null;
 
 export function getRedis(providedRedis?: Redis): Redis {
   if (providedRedis) return providedRedis;
   if (!sharedRedis || sharedRedis.status === "end") {
     const redisUrl = process.env.CRM_REDIS_URL || "redis://127.0.0.1:6379";
+    const isTest = process.env.NODE_ENV === "test";
     sharedRedis = new Redis(redisUrl, {
       lazyConnect: true,
       connectTimeout: 1500,
       maxRetriesPerRequest: 1,
       enableOfflineQueue: false,
-      retryStrategy: () => null,
+      retryStrategy: isTest ? () => null : (times) => (times <= 3 ? Math.min(times * 300, 1500) : null),
     });
     sharedRedis.on("error", () => {});
   }
   return sharedRedis;
+}
+
+/**
+ * Ensures the shared Redis client is connected and ready without tearing down the singleton.
+ */
+export async function ensureRedisReady(providedRedis?: Redis): Promise<Redis | null> {
+  try {
+    const redis = getRedis(providedRedis);
+    if (redis.status === "ready") return redis;
+    if (redis.status === "end") return null;
+    if (!providedRedis) {
+      if (!sharedRedisConnecting) {
+        sharedRedisConnecting = redis
+          .connect()
+          .catch(() => {})
+          .finally(() => {
+            sharedRedisConnecting = null;
+          });
+      }
+      await sharedRedisConnecting;
+    } else if (redis.status === "wait") {
+      await redis.connect().catch(() => {});
+    }
+    const currentStatus: string = redis.status;
+    return currentStatus === "ready" ? redis : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function disconnectRedis(): Promise<void> {
@@ -844,7 +874,7 @@ export async function getMasterPlans(providedRedis?: Redis, includeLegacyContrac
       throw new Error("plan_catalog_unavailable", { cause: err });
     }
   } finally {
-    if (ownsConnection && !providedRedis) redis.disconnect();
+    if (process.env.NODE_ENV === "test" && ownsConnection && !providedRedis) redis.disconnect();
   }
 
   return await getMasterPlansFromSupabase(includeLegacyContracts);
@@ -873,7 +903,7 @@ export async function getMasterPlanDrafts(providedRedis?: Redis): Promise<Record
   } catch (err) {
     console.warn("[plans] Failed to read plan drafts from Redis", err);
   } finally {
-    if (ownsConnection && !providedRedis) redis.disconnect();
+    if (process.env.NODE_ENV === "test" && ownsConnection && !providedRedis) redis.disconnect();
   }
   if (Object.keys(result).length > 0) return result;
   return await getMasterPlanDraftsFromSupabase();
@@ -922,7 +952,7 @@ export async function discardPlanDraft(planId: string, actor = "master_admin", p
     console.error("[plans] Failed to discard plan draft", err);
     return false;
   } finally {
-    if (ownsConnection && !providedRedis) redis.disconnect();
+    if (process.env.NODE_ENV === "test" && ownsConnection && !providedRedis) redis.disconnect();
   }
 }
 
@@ -1008,7 +1038,7 @@ export async function deleteMasterPlan(
       plans: nextPublishedPlans
     };
   } finally {
-    if (ownsConnection && !providedRedis) redis.disconnect();
+    if (process.env.NODE_ENV === "test" && ownsConnection && !providedRedis) redis.disconnect();
   }
 }
 
@@ -1190,7 +1220,7 @@ export async function saveMasterPlan(
       }
     }
   } finally {
-    if (ownsConnection && !providedRedis) redis.disconnect();
+    if (process.env.NODE_ENV === "test" && ownsConnection && !providedRedis) redis.disconnect();
   }
 
   // 3. APPLY TO ELIGIBLE CLIENTS ACCORDING TO VIGÊNCIA
@@ -1410,7 +1440,7 @@ export async function invalidateEffectivePlanCache(tenantId: string, providedRed
     }
     await rConn.del(`crm:tenant:effective_plan:${tenantId}`);
   } catch {} finally {
-    if (owns && !providedRedis) rConn.disconnect();
+    if (process.env.NODE_ENV === "test" && owns && !providedRedis) rConn.disconnect();
   }
 }
 
@@ -1606,7 +1636,7 @@ export async function getEffectiveTenantPlan(
     if (rConsumed) {
       redisRechargesConsumed = Math.max(0, parseInt(rConsumed, 10) || 0);
     }
-    if (owns && !providedRedis) rConn.disconnect();
+    if (process.env.NODE_ENV === "test" && owns && !providedRedis) rConn.disconnect();
   } catch {
     quotaUsed = Math.max(durableAttendanceUsed, isTrial ? durableTrialUsed : durableMonthUsed);
   }
@@ -1829,7 +1859,7 @@ export async function getEffectiveTenantPlan(
         owns = true;
       }
       await rCache.set(`crm:tenant:effective_plan:${tenantId}`, JSON.stringify(effective), "EX", 60);
-      if (owns && !providedRedis) rCache.disconnect();
+      if (process.env.NODE_ENV === "test" && owns && !providedRedis) rCache.disconnect();
     } catch {}
   }
 
@@ -1917,7 +1947,7 @@ export async function recordPlanAudit(entry: PlanAuditEntry, providedRedis?: Red
   } catch (err) {
     console.warn("[plans] Failed to record plan audit in Redis", err);
   } finally {
-    if (ownsConnection && !providedRedis) redis.disconnect();
+    if (process.env.NODE_ENV === "test" && ownsConnection && !providedRedis) redis.disconnect();
   }
 
   // Persistencia duravel da auditoria. Antes o insert omitia tenant_id (NOT NULL)
@@ -1964,7 +1994,7 @@ export async function getPlanAuditHistory(providedRedis?: Redis): Promise<PlanAu
   } catch {
     return [];
   } finally {
-    if (ownsConnection && !providedRedis) redis.disconnect();
+    if (process.env.NODE_ENV === "test" && ownsConnection && !providedRedis) redis.disconnect();
   }
 }
 
@@ -2002,7 +2032,7 @@ export async function checkTrialEligibility(
   } catch {
     return { eligible: true };
   } finally {
-    if (ownsConnection && !providedRedis) redis.disconnect();
+    if (process.env.NODE_ENV === "test" && ownsConnection && !providedRedis) redis.disconnect();
   }
 }
 
@@ -2043,7 +2073,7 @@ export async function recordTrialRegistration(
       redis.set(`crm:trial:active:${tenantId}`, "1", "EX", 30 * 86400)
     ]);
   } catch {} finally {
-    if (ownsConnection && !providedRedis) redis.disconnect();
+    if (process.env.NODE_ENV === "test" && ownsConnection && !providedRedis) redis.disconnect();
   }
 }
 
@@ -2118,7 +2148,7 @@ export async function convertTrialToPaidPlan(
       await redis.del(`crm:tenant:effective_plan:${tenantId}`);
       await redis.del(`crm:trial:active:${tenantId}`);
     } catch {} finally {
-      if (ownsConnection && !providedRedis) redis.disconnect();
+      if (process.env.NODE_ENV === "test" && ownsConnection && !providedRedis) redis.disconnect();
     }
 
     await recordPlanAudit({
@@ -2162,7 +2192,7 @@ export async function getMasterPixConfig(providedRedis?: Redis): Promise<MasterP
       }
     }
   } catch {} finally {
-    if (owns && !providedRedis) rConn.disconnect();
+    if (process.env.NODE_ENV === "test" && owns && !providedRedis) rConn.disconnect();
   }
 
   const config = getSupabaseConfig();
@@ -2187,7 +2217,7 @@ export async function getMasterPixConfig(providedRedis?: Redis): Promise<MasterP
                 o = true;
               }
               await r.set("crm:master:pix_config", JSON.stringify(inMemoryPixConfig), "EX", 86400);
-              if (o && !providedRedis) r.disconnect();
+              if (process.env.NODE_ENV === "test" && o && !providedRedis) r.disconnect();
             } catch {}
             return inMemoryPixConfig!;
           }
@@ -2241,7 +2271,7 @@ export async function saveMasterPixConfig(update: Partial<MasterPixConfig>, prov
     }
     await rConn.set("crm:master:pix_config", JSON.stringify(nextConfig), "EX", 86400);
   } catch {} finally {
-    if (owns && !providedRedis) rConn.disconnect();
+    if (process.env.NODE_ENV === "test" && owns && !providedRedis) rConn.disconnect();
   }
 
   return nextConfig;

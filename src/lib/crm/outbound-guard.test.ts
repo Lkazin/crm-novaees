@@ -12,7 +12,7 @@ test("outbound authorization denies outages, human takeover and channels outside
       if (state.fail) throw Error("unavailable");
       return {isSuspended: state.suspended, maxWhatsappConnections: 3, featureStates: {ai_chat: {state: "allowed"}}};
     }},
-    "./whatsapp-slots": {extractSlotFromInstanceName: () => state.slot},
+    "./whatsapp-slots": {extractSlotFromInstanceName: () => state.slot, resolveChannelSlot: () => state.slot},
     "./supabase-ingest": {resolveChannelForInstance: async () => state.channel ? {tenant_id: "fixture", status: "connected"} : null},
   };
   const code = ts.transpileModule(readFileSync("src/lib/crm/outbound-guard.ts", "utf8"), {

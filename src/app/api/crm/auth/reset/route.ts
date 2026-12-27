@@ -1,11 +1,11 @@
 import { NextRequest } from "next/server";
-import { privateJson, supabaseSettings } from "@/lib/crm/supabase-server";
+import { isAllowedOrigin, privateJson, supabaseSettings } from "@/lib/crm/supabase-server";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 export async function POST(request:NextRequest) {
   const origin=request.headers.get("origin");
-  if(origin && origin!==request.nextUrl.origin) return privateJson({error:"forbidden"},403);
+  if(!isAllowedOrigin(origin, request.url)) return privateJson({error:"forbidden"},403);
   if(!request.headers.get("content-type")?.includes("application/json")) return privateJson({error:"json_required"},415);
   if(Number(request.headers.get("content-length")??"0")>8500) return privateJson({error:"request_too_large"},413);
   let value:unknown;

@@ -42,7 +42,9 @@ export async function POST(request: NextRequest) {
     await resetLoginAttempts(ip, false);
     const maxAge = Math.max(60,Math.min(3300,Number(data.expires_in ?? 3600)-60));
     const response=NextResponse.json({authenticated:true},{headers:{"Cache-Control":"no-store"}});
-    const isSecure = process.env.NODE_ENV === "production" && !request.nextUrl.hostname.includes("localhost") && !request.nextUrl.hostname.includes("127.0.0.1");
+    const fwdProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase();
+    const isLocal = request.nextUrl.hostname.includes("localhost") || request.nextUrl.hostname.includes("127.0.0.1");
+    const isSecure = !isLocal && (fwdProto === "https" || request.nextUrl.protocol === "https:");
     response.cookies.set(sessionCookieName(),data.access_token,{
       httpOnly:true,sameSite:"lax",secure:isSecure,
       path:"/",maxAge
@@ -59,7 +61,10 @@ export async function GET() {
 export async function DELETE(request: NextRequest) {
   const origin=request.headers.get("origin");
   if (!isAllowedOrigin(origin, request.url)) return privateJson({error:"forbidden"},403);
+  const fwdProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase();
+  const isLocal = request.nextUrl.hostname.includes("localhost") || request.nextUrl.hostname.includes("127.0.0.1");
+  const isSecure = !isLocal && (fwdProto === "https" || request.nextUrl.protocol === "https:");
   const res=NextResponse.json({authenticated:false},{headers:{"Cache-Control":"no-store"}});
-  res.cookies.set(sessionCookieName(),"",{httpOnly:true,sameSite:"lax",secure:false,path:"/",maxAge:0});
+  res.cookies.set(sessionCookieName(),"",{httpOnly:true,sameSite:"lax",secure:isSecure,path:"/",maxAge:0});
   return res;
 }

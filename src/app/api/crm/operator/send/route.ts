@@ -1,10 +1,10 @@
 import { NextRequest } from "next/server";
 import crypto from "crypto";
-import { requireTenantFeature, getRedis } from "@/lib/crm/plans";
+import { requireTenantFeature, ensureRedisReady } from "@/lib/crm/plans";
 import { authorizeCrmTenant } from "@/lib/crm/tenant-access";
 import { isAllowedOrigin, privateJson, supabaseSettings } from "@/lib/crm/supabase-server";
 import { sendMedia, sendText, type EvolutionMediaPayload, type EvolutionQuotedMessage, type EvolutionSendConfig } from "@/lib/agent/evolution";
-import { extractSlotFromInstanceName } from "@/lib/crm/whatsapp-slots";
+import { resolveChannelSlot } from "@/lib/crm/whatsapp-slots";
 import { normalizeLocalServiceUrl } from "@/lib/runtime-url";
 import { markOutboundEcho } from "@/lib/crm/chat-sync";
 
@@ -117,6 +117,7 @@ export async function POST(request: NextRequest) {
         }
       }
     }
+    const tenantName = access.tenants.find((t) => t.id === tenantId)?.name ?? null;
     if (!targetInstance) {
       const rTenantChannels = await fetch(
         url + `/rest/v1/crm_channels?tenant_id=eq.${tenantId}&select=id,instance_name,status&order=updated_at.desc&limit=5`,
@@ -124,7 +125,7 @@ export async function POST(request: NextRequest) {
       );
       if (rTenantChannels.ok) {
         const tChannels = (await rTenantChannels.json()) as Array<{ id: string; instance_name: string; status: string }>;
-        const connected = tChannels.find((c) => c.status === "connected" && extractSlotFromInstanceName(c.instance_name) <= featureGuard.effectivePlan.maxWhatsappConnections);
+        const connected = tChannels.find((c) => c.status === "connected" && resolveChannelSlot(c.instance_name, tenantName) <= featureGuard.effectivePlan.maxWhatsappConnections);
         if (connected) {
           targetInstance = connected.instance_name;
           // Re-bind conversation to active connected channel
@@ -136,7 +137,7 @@ export async function POST(request: NextRequest) {
         }
       }
     }
-    if (!targetInstance || extractSlotFromInstanceName(targetInstance) > featureGuard.effectivePlan.maxWhatsappConnections) {
+    if (!targetInstance || resolveChannelSlot(targetInstance, tenantName) > featureGuard.effectivePlan.maxWhatsappConnections) {
       return privateJson({
         error: "channel_unavailable_or_locked",
         message: "O WhatsApp desta empresa está desconectado ou indisponível. Conecte o WhatsApp na aba WhatsApp para responder aos clientes."
@@ -151,10 +152,10 @@ export async function POST(request: NextRequest) {
     const textHash = crypto.createHash("sha256").update(hashSource).digest("hex").slice(0, 16);
     const idempotencyKey = rawIdempotencyKey || `crm:idempotency:send:${tenantId}:${conversationId}:${textHash}`;
 
-    const redis = getRedis();
+    const redis = await ensureRedisReady();
     let acquiredLock = false;
     try {
-      if (redis.status === "ready") {
+      if (redis) {
         const lockOk = await redis.set(idempotencyKey, "sending", "EX", 15, "NX");
         if (lockOk !== "OK") {
           const currentStatus = await redis.get(idempotencyKey);
@@ -170,7 +171,7 @@ export async function POST(request: NextRequest) {
     const evolutionUrl = normalizeLocalServiceUrl(process.env.EVOLUTION_API_URL, "").replace(/\/+$/, "");
     const evolutionKey = process.env.EVOLUTION_API_KEY ?? "";
     if (!evolutionUrl || !evolutionKey) {
-      if (acquiredLock) { try { await redis.del(idempotencyKey); } catch {} }
+      if (acquiredLock && redis) { try { await redis.del(idempotencyKey); } catch {} }
       return privateJson({ error: "evolution_not_configured" }, 503);
     }
     const cfg: EvolutionSendConfig = {
@@ -200,7 +201,7 @@ export async function POST(request: NextRequest) {
         sendOutcome = await sendText(contactPhone, messageText, cfg, targetInstance, quotedPayload);
       }
     } catch (sendErr) {
-      if (acquiredLock) { try { await redis.del(idempotencyKey); } catch {} }
+      if (acquiredLock && redis) { try { await redis.del(idempotencyKey); } catch {} }
       console.error("[operator-send-error] Failed to send via Evolution:", sendErr);
       const rawMessage = sendErr instanceof Error ? sendErr.message : "WhatsApp delivery failed";
       let friendlyMessage = "Falha ao enviar mensagem pelo WhatsApp. Verifique se o aparelho está conectado à internet.";
@@ -256,7 +257,7 @@ export async function POST(request: NextRequest) {
       })
     });
 
-    if (acquiredLock) {
+    if (acquiredLock && redis) {
       try { await redis.set(idempotencyKey, "sent", "EX", 60); } catch {}
     }
     const savedMsg = rMsg.ok ? (await rMsg.json())?.[0] : null;
@@ -274,7 +275,7 @@ export async function POST(request: NextRequest) {
       })
     });
     try {
-      if (redis.status === "ready" && conv.contact_id) {
+      if (redis && conv.contact_id) {
         await redis.set(`crm:human_lock:${tenantId}:${conv.contact_id}`, "1");
       }
     } catch {}
@@ -287,7 +288,7 @@ export async function POST(request: NextRequest) {
         headers: { apikey: secret, Authorization: "Bearer " + secret, "Content-Type": "application/json" },
         body: JSON.stringify({
           status: "accepted",
-          accepted_by: operator.id,
+          ...(validOpId ? { accepted_by: validOpId } : {}),
           accepted_at: new Date().toISOString()
         })
       }
