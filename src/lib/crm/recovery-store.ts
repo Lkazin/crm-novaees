@@ -4,6 +4,7 @@ import { getRedis } from "./plans";
 import { supabaseSettings } from "./supabase-server";
 import { resolveMasterOwnTenant } from "./master-own-tenant";
 import { saveMasterPassword, resetLoginAttempts, timingSafeMatch } from "./master-auth";
+import { normalizeLocalServiceUrl } from "@/lib/runtime-url";
 
 // Types
 export interface RecoveryChallenge {
@@ -99,24 +100,29 @@ export function generateSecureOtp(): string {
 }
 
 /**
- * Resolves official NovaesWeb / Master connected ("open") Evolution API instances.
- * Strictly isolated to official system/Master instances (never uses random client tenant instances).
+ * Resolves live connected ("open") WhatsApp instances in Evolution API for sending OTP codes.
+ * Priority:
+ * 1. Official Master / NovaesWeb connected WhatsApp instance(s) (CRM NovaesWeb / env).
+ * 2. Any other currently connected ("open") WhatsApp instance in the CRM so OTP delivery
+ *    always uses whichever WhatsApp is actively connected right now.
  */
 export async function resolveOfficialConnectedWhatsappInstances(
   evoUrl: string,
   evoKey: string
 ): Promise<string[]> {
-  const candidates: string[] = [];
-  const pushCandidate = (name: unknown) => {
+  if (!evoUrl || !evoKey) return [];
+
+  const preferred: string[] = [];
+  const pushPreferred = (name: unknown) => {
     if (typeof name !== "string") return;
     const clean = name.trim();
-    if (clean && !candidates.includes(clean)) candidates.push(clean);
+    if (clean && !preferred.includes(clean)) preferred.push(clean);
   };
 
-  pushCandidate(process.env.CRM_RECOVERY_INSTANCE);
-  pushCandidate(process.env.MASTER_NOTIFICATION_INSTANCE);
+  pushPreferred(process.env.CRM_RECOVERY_INSTANCE);
+  pushPreferred(process.env.MASTER_NOTIFICATION_INSTANCE);
 
-  // Discover Master's own official CRM WhatsApp channels from Supabase (connected ones first)
+  // Discover Master's own CRM WhatsApp channels from Supabase
   try {
     const { url } = supabaseSettings();
     const serviceKey = process.env.CRM_SUPABASE_SERVICE_ROLE_KEY?.trim() || "";
@@ -144,27 +150,60 @@ export async function resolveOfficialConnectedWhatsappInstances(
         if (chRes && chRes.ok) {
           const rows = (await chRes.json()) as Array<{ instance_name?: string; status?: string }>;
           for (const row of rows) {
-            if (row.status === "connected" || row.status === "open") {
-              pushCandidate(row.instance_name);
-            }
+            if (row.status === "connected" || row.status === "open") pushPreferred(row.instance_name);
           }
           for (const row of rows) {
-            pushCandidate(row.instance_name);
+            pushPreferred(row.instance_name);
           }
         }
       }
     }
   } catch {}
 
-  pushCandidate(process.env.EVOLUTION_INSTANCE);
+  pushPreferred(process.env.EVOLUTION_INSTANCE);
 
-  if (candidates.length === 0 || !evoUrl || !evoKey) {
-    return [];
+  // 1. Query Evolution API /instance/fetchInstances to discover ALL currently connected ("open") instances
+  const openFromEvolution: string[] = [];
+  try {
+    const res = await fetch(`${evoUrl}/instance/fetchInstances`, {
+      headers: { apikey: evoKey },
+      cache: "no-store",
+      signal: AbortSignal.timeout(5000)
+    });
+    if (res.ok) {
+      const data = await res.json();
+      const list = Array.isArray(data) ? data : [];
+      for (const item of list as Array<Record<string, unknown>>) {
+        const nested = item?.instance as Record<string, unknown> | undefined;
+        const name = String(item?.name || nested?.instanceName || item?.instanceName || "").trim();
+        const state = String(item?.connectionStatus || nested?.status || nested?.state || item?.state || "").toLowerCase();
+        if (name && (state === "open" || state === "connected") && !openFromEvolution.includes(name)) {
+          openFromEvolution.push(name);
+        }
+      }
+    }
+  } catch {}
+
+  if (openFromEvolution.length > 0) {
+    // Prioritize preferred/Master/NovaesWeb instances first, then any other connected CRM instance
+    const ordered: string[] = [];
+    for (const p of preferred) {
+      const match = openFromEvolution.find(n => n.toLowerCase() === p.toLowerCase());
+      if (match && !ordered.includes(match)) ordered.push(match);
+    }
+    for (const n of openFromEvolution) {
+      if (n.toLowerCase().includes("novaes") && !ordered.includes(n)) ordered.push(n);
+    }
+    for (const n of openFromEvolution) {
+      if (!ordered.includes(n)) ordered.push(n);
+    }
+    return ordered;
   }
 
-  // Verify live connection state in Evolution API and keep only "open" instances in priority order
+  // 2. Fallback: verify connectionState directly on preferred candidates
+  if (preferred.length === 0) return [];
   const checks = await Promise.all(
-    candidates.map(async (inst) => {
+    preferred.map(async (inst) => {
       try {
         const stRes = await fetch(
           `${evoUrl}/instance/connectionState/${encodeURIComponent(inst)}`,
@@ -178,8 +217,8 @@ export async function resolveOfficialConnectedWhatsappInstances(
         const stJson = (await stRes.json().catch(() => null)) as
           | { instance?: { state?: string }; state?: string }
           | null;
-        const state = stJson?.instance?.state ?? stJson?.state ?? "close";
-        return { inst, open: state === "open" };
+        const state = String(stJson?.instance?.state ?? stJson?.state ?? "close").toLowerCase();
+        return { inst, open: state === "open" || state === "connected" };
       } catch {
         return { inst, open: false };
       }
@@ -205,8 +244,9 @@ export async function dispatchRecoveryWhatsappMessage(
     return { success: false, error: "invalid_phone_number" };
   }
 
-  const evoUrl = (process.env.EVOLUTION_API_URL || "http://127.0.0.1:8080").replace(/\/$/, "");
-  const evoKey = process.env.EVOLUTION_API_KEY || "";
+  const rawEvoUrl = process.env.EVOLUTION_API_URL || process.env.CRM_EVOLUTION_API_URL || "http://127.0.0.1:8080";
+  const evoUrl = normalizeLocalServiceUrl(rawEvoUrl, "http://127.0.0.1:8080").replace(/\/$/, "");
+  const evoKey = (process.env.EVOLUTION_API_KEY || process.env.CRM_EVOLUTION_API_KEY || "").trim();
 
   const messageText = customMessageText || (reason === "password_recovery"
     ? `🔐 *NovaesWeb CRM IA*\n\nRecebemos uma solicitação de recuperação de senha.\n\nSeu código de verificação é: *${code}*\n\nNão compartilhe este código com ninguém. Válido por 10 minutos.\n\nSe você não solicitou a recuperação, ignore esta mensagem.`

@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
     const challenge = await createPhoneVerificationChallenge(user.id, "client", newPhone);
     if (!challenge.success) {
       const msg = challenge.error === "whatsapp_instance_disconnected"
-        ? "O WhatsApp oficial de envios da NovaesWeb está desconectado no momento. Avise o administrador ou tente novamente em instantes."
+        ? "Nenhum WhatsApp está conectado no CRM no momento para enviar o código. Conecte o WhatsApp ou tente novamente em instantes."
         : challenge.error || "Não foi possível entregar o código no WhatsApp agora. Tente novamente.";
       return privateJson({ error: challenge.error || "challenge_failed", message: msg }, challenge.error === "whatsapp_instance_disconnected" ? 503 : 400);
     }

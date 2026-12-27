@@ -159,7 +159,7 @@ export async function POST(request: NextRequest) {
     const challenge = await createRecoveryChallenge("client", email || userId, rawPhone, userId);
     if (!challenge.success) {
       const msg = challenge.error === "whatsapp_instance_disconnected"
-        ? "O WhatsApp oficial da NovaesWeb está desconectado. Conecte-o em CRM NovaesWeb → WhatsApp para enviar códigos."
+        ? "Nenhum WhatsApp está conectado no CRM no momento. Conecte um WhatsApp em CRM NovaesWeb → WhatsApp para enviar códigos."
         : "Não foi possível entregar o código de teste no WhatsApp deste cliente.";
       return privateJson({ error: challenge.error || "dispatch_failed", message: msg }, 503);
     }

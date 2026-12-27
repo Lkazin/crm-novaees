@@ -71,8 +71,8 @@ export async function POST(request: NextRequest) {
       const challenge = await createRecoveryChallenge("master", "master", masterConfig.phone);
       if (!challenge.success) {
         const msg = challenge.error === "whatsapp_instance_disconnected"
-          ? "O WhatsApp oficial da NovaesWeb está desconectado no momento. Conecte o WhatsApp em CRM NovaesWeb → WhatsApp para enviar códigos de segurança."
-          : "Não foi possível entregar o código no WhatsApp agora. Verifique se o WhatsApp oficial da NovaesWeb está conectado e tente novamente.";
+          ? "Nenhum WhatsApp está conectado no CRM no momento. Conecte um WhatsApp em CRM NovaesWeb → WhatsApp para enviar códigos de segurança."
+          : "Não foi possível entregar o código no WhatsApp agora. Tente reenviar em instantes.";
         return privateJson({ error: challenge.error || "challenge_creation_failed", message: msg }, 503);
       }
 
@@ -119,7 +119,7 @@ export async function POST(request: NextRequest) {
     const challenge = await createRecoveryChallenge("client", resolvedEmail, userInfo.phone, userInfo.userId);
     if (!challenge.success) {
       const msg = challenge.error === "whatsapp_instance_disconnected"
-        ? "O WhatsApp oficial de envios da NovaesWeb está desconectado no momento. Avise o suporte ou tente novamente em instantes."
+        ? "Nenhum WhatsApp está conectado no CRM no momento para enviar o código. Tente novamente em instantes."
         : "Não foi possível entregar o código no seu WhatsApp agora. Tente reenviar em instantes.";
       return privateJson({ error: challenge.error || "challenge_creation_failed", message: msg }, 503);
     }
