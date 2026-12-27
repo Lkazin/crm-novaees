@@ -1,7 +1,7 @@
 "use client";
 import {useCallback, useEffect,useState} from "react";
 import Link from "next/link";
-import {ArrowLeft,CheckCircle2,FilePlus2,LockKeyhole,RefreshCw,ShieldCheck,Sparkles} from "lucide-react";
+import {ArrowLeft,CheckCircle2,FilePlus2,LockKeyhole,RefreshCw,ShieldCheck,Sparkles,Trash2} from "lucide-react";
 import { KNOWLEDGE_BODY_MAX_LENGTH, KNOWLEDGE_TITLE_MAX_LENGTH } from "@/lib/crm/knowledge-limits";
 import styles from "./KnowledgeWorkspace.module.css";
 type Tenant={id:string;name:string;status:string};
@@ -17,6 +17,8 @@ export default function KnowledgeWorkspace({ embedded = false, tenantId = "" }: 
  const [status,setStatus]=useState<Article["status"]>("published");
  const [loading,setLoading]=useState(true);
  const [saving,setSaving]=useState(false);
+ const [deleting,setDeleting]=useState(false);
+ const [confirmDeleteId,setConfirmDeleteId]=useState("");
  const [error,setError]=useState("");
  const [notice,setNotice]=useState("");
  const [limited,setLimited]=useState(false);
@@ -58,9 +60,29 @@ export default function KnowledgeWorkspace({ embedded = false, tenantId = "" }: 
  },[embedded,tenantId,loadArticles,loadTenants]);
 
  function selectArticle(id:string){
-  setSelected(id);setNotice("");setError("");
+  setSelected(id);setConfirmDeleteId("");setNotice("");setError("");
   const a=articles.find(x=>x.id===id);
   setTitle(a?.title??"");setBody(a?.body??"");setStatus(a?.status??"published");
+ }
+ async function deleteArticle(id:string){
+  if(!tenant||!id)return;
+  setDeleting(true);setError("");setNotice("");
+  try{
+   const r=await fetch("/api/crm/operator/knowledge",{
+    method:"DELETE",credentials:"same-origin",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({tenantId:tenant,id})
+   });
+   if(!r.ok){
+    setError(r.status===403?"Você não possui permissão para apagar este assunto.":r.status===404?"Este assunto já não existe. Atualize a lista.":"Não foi possível apagar o assunto. Tente novamente.");
+    return;
+   }
+   setConfirmDeleteId("");
+   if(selected===id){setSelected("");setTitle("");setBody("");setStatus("published");}
+   await loadArticles(tenant);
+   setNotice("Assunto apagado definitivamente da base de conhecimento.");
+  }catch{setError("Erro de comunicação ao apagar o assunto.");}
+  finally{setDeleting(false);}
  }
  async function save(e:React.FormEvent<HTMLFormElement>){
   e.preventDefault();setSaving(true);setError("");setNotice("");
@@ -110,9 +132,25 @@ export default function KnowledgeWorkspace({ embedded = false, tenantId = "" }: 
        <div className="kn-list-head"><h2>Assuntos da empresa</h2><button type="button" onClick={()=>selectArticle("")} className="op-refresh"><FilePlus2 size={17}/> Novo assunto</button></div>
        <p className={styles.hint}>Separe produtos e preços, entrega, pagamentos e dúvidas frequentes. Fica mais fácil encontrar e atualizar cada informação.</p>
        {limited&&<p className="adm-warning">Mostrando até 100 artigos.</p>}
-       {articles.length?articles.map(a=><button type="button" key={a.id} className={selected===a.id?"kn-article active":"kn-article"} onClick={()=>selectArticle(a.id)}>
-          <strong>{a.title}</strong><span>{a.status==="published"?"Publicado":a.status==="draft"?"Rascunho":"Arquivado"} · {new Date(a.updated_at).toLocaleDateString("pt-BR")}</span>
-       </button>):<p className="op-empty">Comece pelos produtos ou serviços que você oferece. Clique em &quot;Novo assunto&quot; para cadastrar a primeira informação.</p>}
+       {articles.length?articles.map(a=><div key={a.id} style={{display:"flex",alignItems:"stretch",gap:"6px"}}>
+          <button type="button" style={{flex:1}} className={selected===a.id?"kn-article active":"kn-article"} onClick={()=>selectArticle(a.id)}>
+            <strong>{a.title}</strong><span>{a.status==="published"?"Publicado":a.status==="draft"?"Rascunho":"Arquivado"} · {new Date(a.updated_at).toLocaleDateString("pt-BR")}</span>
+          </button>
+          <button
+            type="button"
+            title={`Apagar "${a.title}"`}
+            aria-label={`Apagar assunto ${a.title}`}
+            disabled={deleting||saving}
+            onClick={()=>{selectArticle(a.id);setConfirmDeleteId(a.id);}}
+            style={{
+              flexShrink:0,padding:"0 11px",borderRadius:"10px",
+              border:"1px solid rgba(239,68,68,0.28)",background:"rgba(239,68,68,0.08)",
+              color:"#dc2626",cursor:"pointer",display:"inline-flex",alignItems:"center",justifyContent:"center"
+            }}
+          >
+            <Trash2 size={15}/>
+          </button>
+        </div>):<p className="op-empty">Comece pelos produtos ou serviços que você oferece. Clique em &quot;Novo assunto&quot; para cadastrar a primeira informação.</p>}
       </section>
       <section className="op-card kn-editor"><h2>{selected?"Editar assunto":"Ensine uma informação à IA"}</h2>
         <p>Use dados reais e atualizados. O comportamento da assistente fica em &quot;Minha IA&quot;; o expediente oficial fica em &quot;Horários&quot;.</p>
@@ -130,7 +168,46 @@ export default function KnowledgeWorkspace({ embedded = false, tenantId = "" }: 
           </select></label>}
           {body.length>KNOWLEDGE_BODY_MAX_LENGTH&&<p role="alert">Este conteúdo já cadastrado ultrapassa o limite atual. Ele foi preservado; revise o texto antes de salvar.</p>}
           <p className={styles.hint}>{selected&&status!=="published"?"Rascunhos e assuntos arquivados não entram nas respostas da IA.":"Ao salvar, este assunto fica publicado. Confira as respostas no simulador após a alteração."}</p>
-          <button className="op-primary" disabled={saving||loading||title.trim().length<3||!body.trim()||body.length>KNOWLEDGE_BODY_MAX_LENGTH} type="submit">{saving?"Salvando...":"Salvar informações"}</button>
+          <div style={{display:"flex",flexWrap:"wrap",alignItems:"center",gap:"10px"}}>
+            <button className="op-primary" disabled={saving||deleting||loading||title.trim().length<3||!body.trim()||body.length>KNOWLEDGE_BODY_MAX_LENGTH} type="submit">{saving?"Salvando...":"Salvar informações"}</button>
+            {selected&&confirmDeleteId!==selected&&(
+              <button
+                type="button"
+                disabled={saving||deleting||loading}
+                onClick={()=>setConfirmDeleteId(selected)}
+                style={{
+                  display:"inline-flex",alignItems:"center",gap:"6px",padding:"10px 14px",borderRadius:"10px",
+                  border:"1px solid rgba(239,68,68,0.35)",background:"rgba(239,68,68,0.08)",
+                  color:"#dc2626",fontWeight:700,fontSize:"13px",cursor:"pointer"
+                }}
+              >
+                <Trash2 size={15}/> Apagar assunto
+              </button>
+            )}
+          </div>
+          {selected&&confirmDeleteId===selected&&(
+            <div role="alert" style={{marginTop:"10px",padding:"12px 14px",borderRadius:"10px",border:"1px solid rgba(239,68,68,0.35)",background:"rgba(239,68,68,0.08)",display:"flex",flexWrap:"wrap",alignItems:"center",justifyContent:"space-between",gap:"10px"}}>
+              <span style={{fontSize:"13px",fontWeight:600,color:"#991b1b"}}>Tem certeza que deseja apagar &quot;{title || "este assunto"}&quot;? Ele deixará de existir na IA.</span>
+              <div style={{display:"flex",alignItems:"center",gap:"8px"}}>
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={()=>void deleteArticle(selected)}
+                  style={{padding:"8px 14px",borderRadius:"8px",border:"none",background:"#dc2626",color:"#ffffff",fontWeight:700,fontSize:"13px",cursor:"pointer"}}
+                >
+                  {deleting?"Apagando...":"Sim, apagar"}
+                </button>
+                <button
+                  type="button"
+                  disabled={deleting}
+                  onClick={()=>setConfirmDeleteId("")}
+                  style={{padding:"8px 12px",borderRadius:"8px",border:"1px solid rgba(15,23,42,0.18)",background:"#ffffff",color:"#0f172a",fontWeight:600,fontSize:"13px",cursor:"pointer"}}
+                >
+                  Cancelar
+                </button>
+              </div>
+            </div>
+          )}
           {notice&&<p className="kn-notice" role="status"><CheckCircle2 size={18}/>{notice}</p>}
         </form>
       </section>

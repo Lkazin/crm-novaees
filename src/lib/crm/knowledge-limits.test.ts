@@ -29,7 +29,7 @@ function fixture(kind: "knowledge" | "ai-settings", failSave = false) {
     "@/lib/agent/processor": {getBrazilMonthKey: () => "2026-11"},
     ioredis: class {},
   };
-  const fixtureModule = {exports:{} as {POST:(request:NextRequest)=>Promise<Response>}};
+  const fixtureModule = {exports:{} as {POST:(request:NextRequest)=>Promise<Response>;DELETE?:(request:NextRequest)=>Promise<Response>}};
   const output = ts.transpileModule(readFileSync(`src/app/api/crm/operator/${kind}/route.ts`,"utf8"),{
     compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022,esModuleInterop:true},
   }).outputText;
@@ -41,7 +41,12 @@ function fixture(kind: "knowledge" | "ai-settings", failSave = false) {
     fetch:async (input:string,init?:RequestInit)=>{
       const path=new URL(input).pathname;calls.push(`${init?.method||"GET"} ${path}`);
       if(init?.method==="POST"||init?.method==="PATCH")return failSave?Response.json({},{status:500}):Response.json([{id:TENANT}],{status:201});
-      if(path.endsWith("crm_knowledge_articles"))return Response.json([]);
+      if(init?.method==="DELETE")return failSave?Response.json({},{status:500}):Response.json([{id:TENANT}],{status:200});
+      if(path.endsWith("crm_knowledge_articles")){
+        const q=new URL(input).searchParams;
+        if(q.get("id")===`eq.${TENANT}`)return Response.json([{id:TENANT}]);
+        return Response.json([]);
+      }
       throw Error("Unexpected fixture request");
     },
   });
@@ -49,6 +54,11 @@ function fixture(kind: "knowledge" | "ai-settings", failSave = false) {
     const body=JSON.stringify({tenantId:TENANT,...value});
     return fixtureModule.exports.POST(new NextRequest(`http://localhost/api/crm/operator/${kind}`,{
       method:"POST",headers:{"Content-Type":"application/json","Content-Length":String(Buffer.byteLength(body))},body,
+    }));
+  },del:(id:string)=>{
+    const body=JSON.stringify({tenantId:TENANT,id});
+    return fixtureModule.exports.DELETE!(new NextRequest(`http://localhost/api/crm/operator/${kind}`,{
+      method:"DELETE",headers:{"Content-Type":"application/json"},body,
     }));
   }};
 }
@@ -75,4 +85,15 @@ test("the main configuration never reports saved when knowledge persistence fail
   const response=await f.post({storeInfo:"Informações reais do negócio"});
   assert.equal(response.status,503);
   assert.equal((await response.json()).error,"knowledge_save_failed");
+});
+
+test("knowledge DELETE removes existing tenant article and rejects missing article",async()=>{
+  const f=fixture("knowledge");
+  const ok=await f.del(TENANT);
+  assert.equal(ok.status,200);
+  assert.equal((await ok.json()).deleted,true);
+  assert.ok(f.calls.includes("DELETE /rest/v1/crm_knowledge_articles"));
+
+  const missing=await f.del("22222222-2222-4222-8222-222222222222");
+  assert.equal(missing.status,404);
 });

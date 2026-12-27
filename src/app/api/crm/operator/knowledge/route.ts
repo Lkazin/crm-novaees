@@ -29,12 +29,12 @@ async function readRows<T>(path:string,operator:Operator):Promise<T> {
 function checkOrigin(request:NextRequest) {
   return isAllowedOrigin(request.headers.get("origin"), request.url);
 }
-async function write(path:string,method:"POST"|"PATCH",operator:Operator,values:object) {
+async function write(path:string,method:"POST"|"PATCH"|"DELETE",operator:Operator,values?:object) {
   const {url,key}=operator.isMaster?crmServiceConfig():supabaseSettings();
   return fetch(url+"/rest/v1/"+path,{
     method,cache:"no-store",signal:AbortSignal.timeout(8000),
     headers:{apikey:key,Authorization:"Bearer "+(operator.isMaster?key:operator.token),"Content-Type":"application/json",Prefer:"return=representation"},
-    body:JSON.stringify(values)
+    ...(values!==undefined?{body:JSON.stringify(values)}:{})
   });
 }
 export async function GET(request:NextRequest) {
@@ -111,5 +111,37 @@ export async function PATCH(request:NextRequest) {
     const updated=await response.json() as {id:string}[];
     if(updated.length!==1)return privateJson({error:"knowledge_denied"},403);
     return privateJson({updated:true});
+  }catch{return privateJson({error:"knowledge_service_unavailable"},503);}
+}
+export async function DELETE(request:NextRequest) {
+  if(!checkOrigin(request))return privateJson({error:"origin_forbidden"},403);
+  let tenant=request.nextUrl.searchParams.get("tenant")??"";
+  let id=request.nextUrl.searchParams.get("id")??"";
+  if((!tenant||!id)&&request.headers.get("content-type")?.includes("application/json")) {
+    try {
+      const data=await request.json();
+      if(data&&typeof data==="object") {
+        const rec=data as Record<string,unknown>;
+        if(!tenant&&typeof rec.tenantId==="string") tenant=rec.tenantId;
+        if(!id&&typeof rec.id==="string") id=rec.id;
+      }
+    } catch { return privateJson({error:"invalid_json"},400); }
+  }
+  if(!UUID.test(tenant)||!UUID.test(id))return privateJson({error:"invalid_article"},400);
+  try {
+    const access=await authorizeCrmTenant(request,tenant);
+    if(!access)return privateJson({error:"tenant_forbidden"},403);
+    if(!hasKnowledgeArea(access,tenant))return privateJson({error:"area_forbidden"},403);
+    const featureGuard = await requireTenantFeature(tenant, "ai_chat");
+    if (!featureGuard.allowed) return privateJson({error:featureGuard.errorCode,state:featureGuard.state,message:featureGuard.message},featureGuard.statusHttp);
+    const operator={id:access.operatorId,token:access.token,isMaster:access.isMaster};
+    const existing=await readRows<{id:string}[]>(
+      "crm_knowledge_articles?select=id&id=eq."+id+"&tenant_id=eq."+tenant+"&limit=1",operator);
+    if(!existing.length)return privateJson({error:"not_found"},404);
+    const response=await write("crm_knowledge_articles?id=eq."+id+"&tenant_id=eq."+tenant,"DELETE",operator);
+    if(!response.ok)return privateJson({error:"knowledge_denied"},403);
+    const removed=await response.json() as {id:string}[];
+    if(!Array.isArray(removed)||removed.length!==1)return privateJson({error:"knowledge_denied"},403);
+    return privateJson({deleted:true,id});
   }catch{return privateJson({error:"knowledge_service_unavailable"},503);}
 }
