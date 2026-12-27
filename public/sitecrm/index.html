@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Novaes CRM IA — WhatsApp atendendo e vendendo 24h</title>
+    <meta
+      name="description"
+      content="Automatize o atendimento, qualifique leads e venda mais no WhatsApp com inteligência artificial. Teste grátis por 7 dias, sem cartão de crédito."
+    />
+    <link rel="icon" href="/sitecrm/assets/logo-mark.png" type="image/png" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/sitecrm/styles.css" />
+    <style>
+      .setup-fee-note {
+        font-size: 12px;
+        color: var(--text-soft);
+        margin: -6px 0 12px;
+      }
+      .form-error {
+        margin: 0 0 12px;
+        padding: 10px 12px;
+        border-radius: 10px;
+        background: rgba(255, 23, 68, 0.14);
+        border: 1px solid rgba(255, 23, 68, 0.42);
+        color: #fecdd3;
+        font-size: 13px;
+        font-weight: 600;
+      }
+      .login-helper-link {
+        display: inline-block;
+        margin-top: 10px;
+        font-size: 12.5px;
+        color: var(--text-soft);
+        text-decoration: underline;
+      }
+      .login-helper-link:hover {
+        color: var(--text);
+      }
+    </style>
+  </head>
+  <body>
+    <div class="bg-motion" aria-hidden="true">
+      <div class="orb-shift" data-depth="54"><span class="orb orb-a"></span></div>
+      <div class="orb-shift" data-depth="-42"><span class="orb orb-b"></span></div>
+      <div class="orb-shift" data-depth="36"><span class="orb orb-c"></span></div>
+      <div class="orb-shift" data-depth="-28"><span class="orb orb-d"></span></div>
+      <div class="orb-shift" data-depth="22"><span class="orb orb-e"></span></div>
+      <div class="cursor-glow" id="cursor-glow"></div>
+      <canvas id="neural-net"></canvas>
+    </div>
+    <header class="site-header">
+      <div class="wrap header-inner">
+        <a class="brand" href="#topo" aria-label="Novaes CRM IA">
+          <img class="brand-mark" src="/sitecrm/assets/logo-mark.png" alt="" />
+          Novaes CRM IA
+        </a>
+
+        <nav class="nav" id="menu">
+          <a href="#como-funciona">Como funciona</a>
+          <a href="#niveis">Níveis de IA</a>
+          <a href="#planos">Planos</a>
+          <a href="#duvidas" data-open="modal-faq">Dúvidas</a>
+        </nav>
+
+        <div class="header-actions">
+          <button class="btn btn-ghost" type="button" data-open="modal-login">Entrar</button>
+          <button class="btn btn-primary" type="button" data-open="modal-signup">Testar Grátis 7 Dias</button>
+          <button class="menu-toggle" id="menu-toggle" type="button" aria-label="Abrir menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FCFAFF" stroke-width="2">
+              <path d="M4 7h16M4 12h16M4 17h16" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="topo">
+      <section class="hero">
+        <div class="wrap hero-grid">
+          <div>
+            <div class="eyebrow">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 12a8.5 8.5 0 0 1-12.4 7.5L3 21l1.6-5.4A8.5 8.5 0 1 1 21 12Z" />
+              </svg>
+              CRM + IA no WhatsApp 24h
+            </div>
+            <h1>
+              Seu WhatsApp atendendo<br />
+              e vendendo 24h com<br />
+              <span class="accent">Inteligência <span class="mark">Artificial</span></span>
+            </h1>
+            <p class="lead">
+              Automatize o atendimento, qualifique leads e transfira para sua equipe em 1 clique. Teste grátis por 7 dias,
+              sem cartão de crédito.
+            </p>
+            <div class="hero-ctas">
+              <button class="btn btn-primary btn-lg" type="button" data-open="modal-signup">
+                Criar Conta Grátis (7 Dias)
+                <span aria-hidden="true">→</span>
+              </button>
+              <a class="btn btn-outline" href="#planos">Ver Planos</a>
+            </div>
+            <div class="trust">
+              <div class="trust-item">
+                <svg class="trust-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <rect x="3" y="6" width="18" height="13" rx="2" />
+                  <path d="M3 10h18M7 15h4" />
+                </svg>
+                Sem cartão<br />de crédito
+              </div>
+              <div class="trust-item">
+                <svg class="trust-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M13 2 4 14h7l-1 8 10-14h-7l0-6Z" />
+                </svg>
+                QR Code<br />em 2 min
+              </div>
+              <div class="trust-item">
+                <svg class="trust-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6l-7-3Z" />
+                  <path d="m9 12 2 2 4-4" />
+                </svg>
+                Proteção<br />de dados
+              </div>
+            </div>
+          </div>
+
+          <div class="hero-visual" aria-hidden="false">
+            <svg class="wa-float" viewBox="0 0 64 64" aria-hidden="true">
+              <circle cx="32" cy="32" r="30" fill="#25D366" />
+              <path
+                fill="#fff"
+                d="M32.1 15.2c-8.9 0-16.1 7-16.1 15.6 0 2.8.8 5.4 2.1 7.6L16 48.8l10.8-2.8c2.1 1.1 4.5 1.8 7.1 1.8 8.9 0 16.1-7 16.1-15.6S41 15.2 32.1 15.2Zm9.3 22.2c-.4 1.1-2.2 2-3.1 2.1-.8.1-1.8.2-2.9-.2-1.7-.6-3.9-1.7-6.5-4.1-2.5-2.3-4.1-5.1-4.6-6-.5-.9-.1-1.4.4-1.8.3-.4.8-.9 1.1-1.3.4-.4.5-.7.7-1.2.3-.5.1-1-.1-1.4l-2.3-5.6c-.6-1.4-1.2-1.2-1.7-1.2h-1.5c-.5 0-1.3.2-2 1-.7.8-2.6 2.5-2.6 6.1s2.7 7.1 3 7.6c.4.5 5.2 8.2 12.7 11.2 1.8.7 3.2 1.2 4.3 1.5 1.8.6 3.4.5 4.7.3 1.4-.2 4.4-1.8 5-3.5.6-1.7.6-3.2.4-3.5-.2-.3-.7-.5-1.4-.8Z"
+              />
+            </svg>
+            <div class="status-pill"><span class="status-dot"></span> Atendimento 24h Ativo</div>
+
+            <div class="app-shell">
+              <div class="app-top">
+                <div class="app-brand">
+                  <img class="app-logo" src="/sitecrm/assets/logo-mark.png" alt="" />
+                  Novaes CRM IA
+                </div>
+                <div class="app-tools">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M6 9a6 6 0 1 1 12 0c0 7 3 7 3 9H3c0-2 3-2 3-9Z" />
+                    <path d="M10 20a2 2 0 0 0 4 0" />
+                  </svg>
+                  <span class="avatar-n">N</span>
+                </div>
+              </div>
+
+              <aside class="app-side">
+                <button class="side-item active" type="button">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1.2-4.2A8 8 0 1 1 21 12Z" />
+                  </svg>
+                  Conversas
+                  <span class="side-badge">3</span>
+                </button>
+                <button class="side-item" type="button">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="9" cy="8" r="3"/><path d="M3 19c.8-3 3-4.5 6-4.5S14.2 16 15 19"/><path d="M16 8h5M18.5 5.5v5"/></svg>
+                  Leads
+                </button>
+                <button class="side-item" type="button">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M8 9h8M8 13h5"/></svg>
+                  Negócios
+                </button>
+                <button class="side-item" type="button">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="3"/><path d="M5 19c1.2-3 3.6-4.5 7-4.5s5.8 1.5 7 4.5"/></svg>
+                  Contatos
+                </button>
+                <button class="side-item" type="button">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M18 6l-2 2M8 16l-2 2"/><circle cx="12" cy="12" r="3"/></svg>
+                  IA e Automações
+                </button>
+                <button class="side-item" type="button">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 19V9M12 19V5M19 19v-7"/></svg>
+                  Relatórios
+                </button>
+                <button class="side-item" type="button">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/></svg>
+                  Configurações
+                </button>
+              </aside>
+
+              <div class="app-main">
+                <div class="inbox">
+                  <div class="inbox-head">
+                    <strong>Conversas</strong>
+                    <span class="filter">Todas ▾</span>
+                  </div>
+                  <input class="search" type="search" placeholder="Buscar conversa..." />
+                  <button class="thread active" type="button" data-chat="ana">
+                    <span class="thread-avatar"><img src="/sitecrm/assets/avatar-ana.jpg" alt="" /></span>
+                    <span>
+                      <strong>Ana Silva</strong>
+                      <span>Vocês fazem entregas?</span>
+                    </span>
+                    <span>
+                      <time>14:32</time>
+                      <span class="unread">1</span>
+                    </span>
+                  </button>
+                  <button class="thread" type="button" data-chat="carlos">
+                    <span class="thread-avatar"><img src="/sitecrm/assets/avatar-carlos.jpg" alt="" /></span>
+                    <span>
+                      <strong>Carlos Mendes</strong>
+                      <span>Gostaria de um orçamento.</span>
+                    </span>
+                    <time>13:57</time>
+                  </button>
+                  <button class="thread" type="button" data-chat="mariana">
+                    <span class="thread-avatar"><img src="/sitecrm/assets/avatar-mariana.jpg" alt="" /></span>
+                    <span>
+                      <strong>Mariana Costa</strong>
+                      <span>Qual o prazo de entrega?</span>
+                    </span>
+                    <time>11:20</time>
+                  </button>
+                  <button class="thread" type="button" data-chat="rafael">
+                    <span class="thread-avatar"><img src="/sitecrm/assets/avatar-rafael.jpg" alt="" /></span>
+                    <span>
+                      <strong>Rafael Lima</strong>
+                      <span>Vocês têm em estoque?</span>
+                    </span>
+                    <time>10:35</time>
+                  </button>
+                </div>
+
+                <div class="chat">
+                  <div class="chat-head">
+                    <div class="chat-person">
+                      <span class="thread-avatar"><img id="chat-avatar" src="/sitecrm/assets/avatar-ana.jpg" alt="" /></span>
+                      <div>
+                        <strong id="chat-name">Ana Silva</strong>
+                        <small>Online no WhatsApp</small>
+                      </div>
+                    </div>
+                    <span class="chat-tools" aria-hidden="true">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="6"/><path d="m20 20-3.5-3.5"/></svg>
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="6" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="18" r="1.6"/></svg>
+                    </span>
+                  </div>
+                  <div class="chat-body">
+                    <div class="bubble in"><span id="msg-in">Olá! Vocês fazem entregas?</span><time>14:32 ✓✓</time></div>
+                    <div class="bubble out">
+                      <span id="msg-out">Olá! Sim, entregamos no seu bairro. 🚚</span><time>14:32 ✓✓</time>
+                    </div>
+                    <div class="lead-chip">✓ Lead Qualificado</div>
+                  </div>
+                  <form class="composer" id="composer-form">
+                    <span>☺</span>
+                    <input id="composer-input" type="text" placeholder="Digite uma mensagem..." />
+                    <span>📎</span>
+                    <button class="send" type="submit" aria-label="Enviar">➤</button>
+                  </form>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="como-funciona">
+        <div class="wrap">
+          <div class="section-head">
+            <h2>Como funciona em 3 passos</h2>
+            <p>Em poucos minutos, seu WhatsApp já está atendendo, qualificando e vendendo com IA.</p>
+          </div>
+          <div class="cards-3">
+            <article class="card step-card">
+              <div class="icon-tile">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <circle cx="12" cy="8" r="3.2" />
+                  <path d="M5 19c1.4-3.2 3.8-4.8 7-4.8s5.6 1.6 7 4.8" />
+                </svg>
+              </div>
+              <div>
+                <div class="step-num">01</div>
+                <h3>Crie sua conta grátis</h3>
+                <p>Cadastre-se em menos de 1 minuto e comece seu teste grátis de 7 dias, sem cartão de crédito.</p>
+              </div>
+            </article>
+            <article class="card step-card">
+              <div class="icon-tile">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M21 12a8.5 8.5 0 0 1-12.4 7.5L3 21l1.6-5.4A8.5 8.5 0 1 1 21 12Z" />
+                </svg>
+              </div>
+              <div>
+                <div class="step-num">02</div>
+                <h3>Conecte seu WhatsApp</h3>
+                <p>Associe seu número via QR Code (em apenas 2 minutos) e centralize todos os atendimentos no CRM.</p>
+              </div>
+            </article>
+            <article class="card step-card">
+              <div class="icon-tile">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <path d="M12 3v3M12 18v3M3 12h3M18 12h3M6 6l2 2M16 16l2 2M18 6l-2 2M8 16l-2 2" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+              </div>
+              <div>
+                <div class="step-num">03</div>
+                <h3>Ative sua IA</h3>
+                <p>Escolha o nível de IA ideal, personalize os fluxos de atendimento e pronto: sua IA já começa a atender 24h.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="mensagem">
+        <div class="wrap">
+          <article class="card mensagem-card">
+            <div class="section-head">
+              <h2>Conheça o Novaes CRM&nbsp;IA</h2>
+              <p>Uma solução NovaesWeb para o atendimento continuar mesmo quando a loja fecha.</p>
+            </div>
+            <p class="entrada-lead mensagem-destaque"><strong>Seu negócio merece um atendimento que não para.</strong></p>
+            <div class="mensagem-copy" id="mensagem-copy" hidden>
+              <p>A inteligência artificial já faz parte do nosso dia a dia. Ela responde perguntas, cria conteúdos, organiza informações e até conversa com pessoas pelo WhatsApp.</p>
+              <p>E se toda essa tecnologia trabalhasse a favor do seu negócio?</p>
+              <p>Imagine chegar ao fim de um dia cansativo, fechar sua loja e ir descansar. Enquanto isso, seus clientes continuam procurando produtos, fazendo perguntas e pedindo informações.</p>
+              <p class="entrada-lead"><strong>Com o Novaes CRM IA, seu atendimento pode continuar mesmo enquanto você dorme.</strong></p>
+              <p>Nossa inteligência artificial atende seus clientes pelo WhatsApp, responde dúvidas, apresenta seus produtos, qualifica oportunidades e encaminha as conversas para sua equipe quando necessário.</p>
+              <p>Chega de perder oportunidades porque ninguém conseguiu responder a tempo. Chega de procurar mensagens antigas para descobrir em qual etapa está uma negociação.</p>
+              <p>O Novaes CRM IA foi pensado para lojas, pizzarias, hamburguerias, restaurantes, mercados, distribuidoras e diversos outros negócios.</p>
+              <p>Você cuida da sua empresa. A inteligência artificial ajuda a cuidar do atendimento.</p>
+              <p class="entrada-lead"><strong>Menos preocupação. Mais organização. Mais oportunidades de venda.</strong></p>
+              <p>A IA chegou para facilitar a vida de quem empreende. Use essa tecnologia para resolver aqueles problemas que consomem seu tempo todos os dias.</p>
+              <p>Experimente gratuitamente por 7 dias, sem cartão de crédito.</p>
+              <p class="entrada-lead"><strong>Seu negócio merece um atendimento que não para.</strong></p>
+              <p class="entrada-sign"><em>Novaes CRM IA — Uma solução NovaesWeb.</em></p>
+            </div>
+            <div class="mensagem-actions">
+              <button class="btn btn-outline" type="button" id="mensagem-toggle" aria-expanded="false" aria-controls="mensagem-copy">Abrir mensagem</button>
+              <button class="btn btn-primary btn-lg" type="button" data-open="modal-signup">Experimentar 7 dias grátis</button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="section" id="niveis">
+        <div class="wrap">
+          <div class="section-head">
+            <h2>Os 3 níveis de inteligência da&nbsp;IA</h2>
+            <p>Da recepção automática à gestão completa do atendimento e das vendas.</p>
+          </div>
+          <div class="cards-3">
+            <article class="card level-card">
+              <div class="level-top">
+                <div class="icon-tile">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M4 13a8 8 0 0 1 16 0" />
+                    <rect x="3" y="12" width="4" height="7" rx="1.5" />
+                    <rect x="17" y="12" width="4" height="7" rx="1.5" />
+                    <path d="M12 19v2" />
+                  </svg>
+                </div>
+                <div>
+                  <h3>IA Recepcionista</h3>
+                  <p>Atendimento automático 24h, com respostas rápidas e transferência para um humano quando necessário.</p>
+                </div>
+              </div>
+              <ul class="checks">
+                <li><span class="check">✓</span> Atendimento 24h no WhatsApp</li>
+                <li><span class="check">✓</span> Responde dúvidas frequentes</li>
+                <li><span class="check">✓</span> Transfere para a equipe humana em 1 clique</li>
+              </ul>
+            </article>
+            <article class="card level-card">
+              <div class="level-top">
+                <div class="icon-tile">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <circle cx="9" cy="20" r="1.4" />
+                    <circle cx="17" cy="20" r="1.4" />
+                    <path d="M3 4h2l2.2 11h10.3L20 7H7" />
+                  </svg>
+                </div>
+                <div>
+                  <h3>IA Vendedora</h3>
+                  <p>Além de atender, qualifica leads, apresenta produtos/serviços e ajuda a fechar mais vendas.</p>
+                </div>
+              </div>
+              <ul class="checks">
+                <li><span class="check">✓</span> Qualificação automática de leads</li>
+                <li><span class="check">✓</span> Apresenta catálogo e preços</li>
+                <li><span class="check">✓</span> Resumo de vendas e oportunidades</li>
+              </ul>
+            </article>
+            <article class="card level-card">
+              <div class="level-top">
+                <div class="icon-tile">
+                  <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="m12 3 8 4.5-8 4.5L4 7.5 12 3Z" />
+                    <path d="m4 12 8 4.5 8-4.5" />
+                    <path d="m4 16.5 8 4.5 8-4.5" />
+                  </svg>
+                </div>
+                <div>
+                  <h3>IA Completa + Gestão</h3>
+                  <p>A solução mais completa, com múltiplas equipes, priorização de atendimentos e indicadores de performance.</p>
+                </div>
+              </div>
+              <ul class="checks">
+                <li><span class="check">✓</span> Multi-equipes e distribuição de conversas</li>
+                <li><span class="check">✓</span> Definição de prioridades (leads quentes, etc.)</li>
+                <li><span class="check">✓</span> CSAT e indicadores de atendimento e vendas</li>
+              </ul>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="planos">
+        <div class="wrap">
+          <div class="section-head">
+            <h2>Planos e preços</h2>
+            <p>Escolha o plano ideal para o seu negócio e teste grátis por 7 dias.</p>
+          </div>
+          <div class="billing">
+            <div class="toggle" role="tablist" aria-label="Periodicidade">
+              <button class="active" type="button" data-period="monthly">Mensal</button>
+              <button type="button" data-period="yearly">Anual (-20%)</button>
+            </div>
+          </div>
+          <div class="cards-3">
+            <article class="card price-card">
+              <div class="price-head">
+                <div class="icon-tile">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M12 21c4-4 7-7.2 7-11a7 7 0 1 0-14 0c0 3.8 3 7 7 11Z" />
+                    <circle cx="12" cy="10" r="2.2" />
+                  </svg>
+                </div>
+                <div>
+                  <h3>Essencial</h3>
+                  <p class="desc">Ideal para começar com automação e atendimento 24h.</p>
+                </div>
+              </div>
+              <div class="price">R$ <span data-price="essencial">79,80</span><small>/mês</small></div>
+              <p class="setup-fee-note" data-setup="essencial">+ Taxa de implantação única: R$ 197,00</p>
+              <ul class="checks">
+                <li><span class="check">✓</span> IA Recepcionista</li>
+                <li><span class="check">✓</span> <span data-wa="essencial">1 WhatsApp conectado</span></li>
+                <li><span class="check">✓</span> <span data-ops="essencial">2 operadores (equipe)</span></li>
+                <li><span class="check">✓</span> <span data-features="essencial">6 recursos incluídos</span></li>
+              </ul>
+              <button class="btn btn-primary btn-block" type="button" data-open="modal-signup" data-plan="crm-essential">Testar 7 Dias Grátis →</button>
+            </article>
+
+            <article class="card price-card featured">
+              <span class="badge">Mais Vendido</span>
+              <div class="price-head">
+                <div class="icon-tile">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M13 2 4 14h7l-1 8 10-14h-7l0-6Z" />
+                  </svg>
+                </div>
+                <div>
+                  <h3>Profissional</h3>
+                  <p class="desc">Ideal para equipes que querem qualificar leads e vender mais.</p>
+                </div>
+              </div>
+              <div class="price">R$ <span data-price="profissional">139,90</span><small>/mês</small></div>
+              <p class="setup-fee-note" data-setup="profissional">+ Taxa de implantação única: R$ 297,00</p>
+              <ul class="checks">
+                <li><span class="check">✓</span> IA Vendedora</li>
+                <li><span class="check">✓</span> <span data-wa="profissional">3 WhatsApps conectados</span></li>
+                <li><span class="check">✓</span> <span data-ops="profissional">10 operadores (equipe)</span></li>
+                <li><span class="check">✓</span> <span data-features="profissional">14 recursos incluídos</span></li>
+              </ul>
+              <button class="btn btn-primary btn-block" type="button" data-open="modal-signup" data-plan="crm-professional">Testar 7 Dias Grátis →</button>
+            </article>
+
+            <article class="card price-card">
+              <div class="price-head">
+                <div class="icon-tile">
+                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                    <path d="M4 20V9l8-5 8 5v11" />
+                    <path d="M9 20v-6h6v6" />
+                  </svg>
+                </div>
+                <div>
+                  <h3>Empresarial</h3>
+                  <p class="desc">Para operações maiores, com gestão completa, múltiplas equipes e indicadores.</p>
+                </div>
+              </div>
+              <div class="price">R$ <span data-price="empresarial">298,00</span><small>/mês</small></div>
+              <p class="setup-fee-note" data-setup="empresarial">+ Taxa de implantação única: R$ 497,00</p>
+              <ul class="checks">
+                <li><span class="check">✓</span> IA Completa + Gestão</li>
+                <li><span class="check">✓</span> <span data-wa="empresarial">5 WhatsApps conectados</span></li>
+                <li><span class="check">✓</span> <span data-ops="empresarial">20 operadores (equipe)</span></li>
+                <li><span class="check">✓</span> <span data-features="empresarial">18 recursos incluídos</span></li>
+              </ul>
+              <div class="price-actions split">
+                <button class="btn btn-primary btn-block" type="button" data-open="modal-signup" data-plan="crm-enterprise">Testar 7 Dias Grátis →</button>
+                <button class="btn btn-specialist" type="button" data-open="modal-specialist">Falar com Especialista</button>
+              </div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="wrap">
+        <div class="cta-band">
+          <div class="cta-logo">
+            <img src="/sitecrm/assets/logo-mark.png" alt="" />
+          </div>
+          <h2>Pronto para colocar a IA trabalhando no seu WhatsApp?</h2>
+          <p>Automatize o atendimento, qualifique leads e venda mais, com teste grátis de 7 dias.</p>
+          <button class="btn btn-primary btn-lg" type="button" data-open="modal-signup">
+            Começar Teste Grátis de 7 Dias →
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer" id="duvidas">
+      <div class="wrap footer-inner">
+        <div class="footer-brand">
+          <a class="brand" href="#topo">
+            <img class="brand-mark" src="/sitecrm/assets/logo-mark.png" alt="" />
+            NovaesWeb
+          </a>
+          <p>Soluções digitais para o seu negócio crescer.</p>
+        </div>
+        <div class="footer-links">
+          <a href="#como-funciona">Como funciona</a>
+          <a href="#niveis">Níveis de IA</a>
+          <a href="#planos">Planos</a>
+          <a href="#duvidas" data-open="modal-faq">Dúvidas</a>
+        </div>
+      </div>
+    </footer>
+
+    <div class="modal-backdrop" id="modal-entrada" aria-hidden="true">
+      <div class="modal modal-entrada" role="dialog" aria-modal="true" aria-labelledby="entrada-title">
+        <div class="entrada-brand">
+          <img class="brand-mark" src="/sitecrm/assets/logo-mark.png" alt="" />
+          <span>Novaes CRM IA</span>
+        </div>
+        <h2 id="entrada-title">Seu negócio merece um atendimento que não para.</h2>
+        <p>Experimente gratuitamente por 7 dias, sem cartão de crédito.</p>
+        <div class="modal-actions entrada-actions">
+          <button class="btn btn-ghost" type="button" data-close>Entrar no site</button>
+          <button class="btn btn-primary" type="button" data-open="modal-signup">Experimentar 7 dias grátis</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="modal-signup" aria-hidden="true">
+      <div class="modal" role="dialog" aria-labelledby="signup-title">
+        <h2 id="signup-title">Criar conta grátis (7 dias)</h2>
+        <p>Teste o Novaes CRM IA sem cartão de crédito. Ao final, assine online com PIX ou Cartão.</p>
+        <div class="form-error" hidden></div>
+        <form id="form-trial-signup">
+          <div class="field">
+            <label for="signup-store">Nome da empresa / loja</label>
+            <input id="signup-store" name="storeName" placeholder="Ex.: Pizzaria Bella Massa" required />
+          </div>
+          <div class="field">
+            <label for="signup-name">Seu nome</label>
+            <input id="signup-name" name="name" placeholder="Seu nome completo" required />
+          </div>
+          <div class="field">
+            <label for="signup-phone">WhatsApp (com DDD)</label>
+            <input id="signup-phone" name="phone" placeholder="(11) 99999-9999" required />
+          </div>
+          <div class="field">
+            <label for="signup-email">E-mail de acesso</label>
+            <input id="signup-email" name="email" type="email" placeholder="voce@suaempresa.com" required />
+          </div>
+          <div class="field">
+            <label for="signup-pass">Crie sua senha (mínimo 8 caracteres)</label>
+            <input id="signup-pass" name="password" type="password" minlength="8" placeholder="Mínimo 8 caracteres" required />
+          </div>
+          <div class="modal-actions">
+            <button class="btn btn-ghost" type="button" data-close>Cancelar</button>
+            <button class="btn btn-primary" type="submit">Começar teste grátis</button>
+          </div>
+        </form>
+        <div class="success">Conta criada! Seu teste de 7 dias já está ativo.</div>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="modal-login" aria-hidden="true">
+      <div class="modal" role="dialog" aria-labelledby="login-title">
+        <h2 id="login-title">Entrar no Painel do Cliente</h2>
+        <p>Acesse o WhatsApp e a IA da sua empresa.</p>
+        <div class="form-error" hidden></div>
+        <form id="form-client-login">
+          <div class="field">
+            <label for="login-email">E-mail</label>
+            <input id="login-email" name="email" type="email" placeholder="seu@email.com" required />
+          </div>
+          <div class="field">
+            <label for="login-pass">Senha</label>
+            <input id="login-pass" name="password" type="password" placeholder="Sua senha" required />
+          </div>
+          <div class="modal-actions">
+            <button class="btn btn-ghost" type="button" data-close>Cancelar</button>
+            <button class="btn btn-primary" type="submit">Entrar</button>
+          </div>
+          <a class="login-helper-link" href="/entrar">Esqueci minha senha ou recuperar via WhatsApp</a>
+        </form>
+        <div class="success">Login confirmado! Redirecionando para o painel...</div>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="modal-specialist" aria-hidden="true">
+      <div class="modal" role="dialog" aria-labelledby="specialist-title">
+        <h2 id="specialist-title">Falar com especialista</h2>
+        <p>Conte um pouco da sua operação e fale direto no WhatsApp com a NovaesWeb.</p>
+        <form id="form-specialist">
+          <div class="field">
+            <label for="spec-name">Nome</label>
+            <input id="spec-name" name="name" required />
+          </div>
+          <div class="field">
+            <label for="spec-phone">WhatsApp</label>
+            <input id="spec-phone" name="phone" required />
+          </div>
+          <div class="field">
+            <label for="spec-msg">Mensagem</label>
+            <textarea id="spec-msg" name="message" rows="3" placeholder="Ex.: Quantidade de atendentes, WhatsApps e segmento da empresa"></textarea>
+          </div>
+          <div class="modal-actions">
+            <button class="btn btn-ghost" type="button" data-close>Cancelar</button>
+            <button class="btn btn-primary" type="submit">Falar no WhatsApp</button>
+          </div>
+        </form>
+        <div class="success">Abrimos seu WhatsApp para falar com nosso especialista!</div>
+      </div>
+    </div>
+
+    <div class="modal-backdrop" id="modal-faq" aria-hidden="true">
+      <div class="modal" role="dialog" aria-labelledby="faq-title">
+        <h2 id="faq-title">Dúvidas</h2>
+        <p>Respostas rápidas sobre o teste, a conexão e os planos.</p>
+        <div class="faq-list">
+          <div class="faq-item">
+            <button type="button">Preciso de cartão de crédito para testar?</button>
+            <div class="answer">Não. O teste de 7 dias começa sem cartão de crédito e sem taxa de implantação.</div>
+          </div>
+          <div class="faq-item">
+            <button type="button">Como conecto o WhatsApp?</button>
+            <div class="answer">Você associa o número via QR Code em cerca de 2 minutos e centraliza os atendimentos no CRM.</div>
+          </div>
+          <div class="faq-item">
+            <button type="button">A IA transfere para um humano?</button>
+            <div class="answer">Sim. Em todos os planos a IA atende 24h e transfere para a equipe humana em 1 clique quando necessário.</div>
+          </div>
+          <div class="faq-item">
+            <button type="button">Qual a diferença do plano anual?</button>
+            <div class="answer">No plano anual, os valores mensais equivalentes ficam 20% menores e você pode pagar online por PIX ou Cartão.</div>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn btn-primary" type="button" data-close>Fechar</button>
+        </div>
+      </div>
+    </div>
+
+    <script src="/sitecrm/app.js"></script>
+  </body>
+</html>

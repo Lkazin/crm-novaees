@@ -4,6 +4,7 @@ import { ClientWorkspaceSkeleton } from "@/components/crm/CrmSkeleton";
 import { CrmToastStack, useCrmToast, CrmEmptyState } from "@/components/crm/CrmUiKit";
 import { QuotaExplainer } from "@/components/crm/QuotaExplainer";
 import { AsaasCheckoutPanel } from "@/components/crm/AsaasCheckoutPanel";
+import { TrialCountdownBadge } from "@/components/crm/TrialCountdownBadge";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import styles from "./ClientWorkspace.module.css";
@@ -3338,7 +3339,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                       {suspensionReason === "payment_overdue"
                         ? "Mensalidade do Plano Pendente — Respostas Automáticas em Pausa"
                         : suspensionReason === "trial_expired" || suspensionReason === "trial_quota_exhausted"
-                        ? "Período de Teste Grátis Encerrado — Seus Dados Estão 100% Salvos"
+                        ? "Seus 7 Dias Grátis Encerraram — Para Continuar, Renove Seu Plano"
                         : "Acesso Administrativo Temporariamente Pausado"}
                     </h2>
                     <p style={{margin: "4px 0 0", color: "var(--crm-ink-2)", fontSize: "14px", lineHeight: 1.5}}>
@@ -3445,9 +3446,13 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                         {data.plan.trialDaysLeft !== undefined && data.plan.trialDaysLeft <= 0
                           ? "Teste Grátis Encerrado"
                           : data.plan.trialDaysLeft === 1
-                            ? "Último dia de Teste Grátis!"
-                            : `Avaliação Gratuita — ${data.plan.trialDaysLeft ?? 7} dias restantes`}
+                            ? "Último dia de Teste Grátis (7 dias)!"
+                            : "Teste Grátis de 7 Dias Ativo"}
                       </h3>
+                      <TrialCountdownBadge
+                        expiresAt={data.plan.trialExpiresAt}
+                        onExpired={() => { void fetchData(tenant, false); }}
+                      />
                       <span style={{
                         padding: "2px 8px",
                         borderRadius: "999px",

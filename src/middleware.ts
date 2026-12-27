@@ -1,16 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
+import { evaluateSurfaceRoute, resolveAppSurface } from "@/lib/crm/surface";
 
 export const config = {
   matcher: [
     /*
-     * Match all request paths except for:
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
-     * - public files (images, svgs, etc)
-     * - api routes (handled directly by API route handlers with granular 401/403)
+     * Match all request paths except static files.
+     * Includes /api/crm/admin/* so admin endpoints return 404 on public domains
+     * while leaving webhooks and operator/public APIs fast and untouched.
      */
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:jpg|jpeg|gif|png|webp|svg|ico)$|api/).*)"
+    "/((?!_next/static|_next/image|favicon.ico|sitecrm/|.*\\.(?:jpg|jpeg|gif|png|webp|svg|ico|css|js)$).*)"
   ]
 };
 
@@ -110,6 +108,44 @@ function isValidOperatorJwtFormat(rawCookie: string | undefined): boolean {
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
+  // 0. Host/Surface isolation:
+  // On crm.novaesweb.site (surface = "public"), /admin, /novaescrmadm and /api/crm/admin/* return 404,
+  // and "/" transparently serves the public sales site (/site).
+  const rawHost = request.headers.get("x-forwarded-host") || request.headers.get("host");
+  const surface = resolveAppSurface(rawHost);
+  const surfaceDecision = evaluateSurfaceRoute(pathname, surface);
+
+  if (surfaceDecision.action === "not_found") {
+    if (pathname.startsWith("/api/")) {
+      return new NextResponse(JSON.stringify({ error: "not_found" }), {
+        status: 404,
+        headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+      });
+    }
+    return new NextResponse("<!DOCTYPE html><html lang=\"pt-BR\"><head><meta charset=\"utf-8\"/><title>404 — Página não encontrada</title></head><body style=\"font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;background:#06020c;color:#fcfaff;\"><div style=\"text-align:center;\"><h1 style=\"font-size:48px;margin:0;\">404</h1><p style=\"color:#b4a7c7;\">Página não encontrada.</p><a href=\"/\" style=\"color:#ec4084;\">Voltar ao início</a></div></body></html>", {
+      status: 404,
+      headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
+    });
+  }
+
+  // Non-admin API routes pass straight through with zero extra overhead
+  if (pathname.startsWith("/api/")) {
+    return NextResponse.next();
+  }
+
+  if (surfaceDecision.action === "redirect") {
+    return NextResponse.redirect(new URL(surfaceDecision.destination, request.url));
+  }
+
+  if (surfaceDecision.action === "rewrite") {
+    if (pathname === "/" && (request.nextUrl.searchParams.has("error") || request.nextUrl.searchParams.has("logout"))) {
+      const target = new URL("/entrar", request.url);
+      target.search = request.nextUrl.search;
+      return NextResponse.redirect(target);
+    }
+    return NextResponse.rewrite(new URL(surfaceDecision.destination, request.url));
+  }
+
   const masterCookie = request.cookies.get("nw_master_session")?.value;
   const operatorCookie = request.cookies.get("nw_crm_session")?.value;
 
@@ -161,16 +197,17 @@ export async function middleware(request: NextRequest) {
       return NextResponse.redirect(new URL("/admin?section=crm", request.url));
     }
     if (!hasValidOperator && !hasValidMaster) {
-      const loginUrl = new URL("/", request.url);
+      const loginPath = surface === "public" ? "/entrar" : "/";
+      const loginUrl = new URL(loginPath, request.url);
       loginUrl.searchParams.set("error", "unauthorized_client");
       return NextResponse.redirect(loginUrl);
     }
     return NextResponse.next();
   }
 
-  // 5. Client Login root ("/"):
+  // 5. Client Login ("/" on default surface, or "/entrar"):
   // If already authenticated, redirect to the respective workspace
-  if (pathname === "/") {
+  if (pathname === "/" || pathname === "/entrar" || pathname === "/entrar/") {
     if (request.nextUrl.searchParams.has("error") || request.nextUrl.searchParams.has("logout")) {
       return NextResponse.next();
     }
