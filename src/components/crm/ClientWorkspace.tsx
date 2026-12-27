@@ -4649,7 +4649,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                   maxHeight: "440px",
                   overflowY: "auto",
                   padding: "16px",
-                  background: "#141022",
+                  background: "var(--crm-card-soft)",
                   borderRadius: "14px",
                   border: "1px solid var(--crm-border)",
                   display: "flex",
@@ -4666,14 +4666,15 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                         borderRadius: "14px",
                         background: m.role === "user" ? "var(--grad-primary)" : m.isEscalation ? "var(--crm-danger-soft)" : "var(--crm-card)",
                         border: "1px solid",
-                        borderColor: m.role === "user" ? "#ec4899" : m.isEscalation ? "#ef4444" : "#443963",
-                        color: "white"
+                        borderColor: m.role === "user" ? "var(--crm-accent)" : m.isEscalation ? "var(--crm-danger-border)" : "var(--crm-border)",
+                        color: m.role === "user" ? "#ffffff" : "var(--crm-ink)",
+                        boxShadow: "0 1px 3px rgba(15, 23, 42, 0.06)"
                       }}
                     >
                       {m.isEscalation && (
                         <div style={{
-                          background: "rgba(239, 68, 68, 0.2)",
-                          border: "1px solid #ef4444",
+                          background: "var(--crm-danger-soft)",
+                          border: "1px solid var(--crm-danger-border)",
                           borderRadius: "8px",
                           padding: "6px 10px",
                           marginBottom: "8px",
@@ -4684,28 +4685,28 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                           alignItems: "center",
                           gap: "6px"
                         }}>
-                          <ShieldAlert size={14} color="#ef4444" />
+                          <ShieldAlert size={14} color="var(--crm-danger)" />
                           <span>🚨 INSATISFAÇÃO DETECTADA: {m.escalationReason || "Urgente"} → Transferido para Humano</span>
                         </div>
                       )}
                       <div style={{display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "4px", gap: "10px"}}>
-                        <strong style={{fontSize: "11px", color: m.role === "user" ? "#fef08a" : m.isEscalation ? "#f87171" : "#ec4899"}}>
+                        <strong style={{fontSize: "11px", color: m.role === "user" ? "#fef08a" : m.isEscalation ? "var(--crm-danger)" : "var(--crm-accent)"}}>
                           {m.role === "user" ? "Você (Cliente)" : m.isEscalation ? "🚨 Resposta de Acolhimento & Transição" : "🤖 NovaesWeb IA"}
                         </strong>
                         {m.latency && (
-                          <span style={{fontSize: "10px", background: "var(--crm-card-soft)", padding: "1px 6px", borderRadius: "6px", color: "#a78bfa"}}>
+                          <span style={{fontSize: "10px", background: "var(--crm-card-soft)", border: "1px solid var(--crm-border)", padding: "1px 6px", borderRadius: "6px", color: "var(--crm-accent)"}}>
                             ⚡ {m.latency}ms
                           </span>
                         )}
                       </div>
-                      <p style={{margin: 0, fontSize: "14px", lineHeight: "1.5", whiteSpace: "pre-wrap"}}>{m.content}</p>
-                      <small style={{display: "block", fontSize: "10px", color: "rgba(255,255,255,0.5)", textAlign: "right", marginTop: "4px"}}>
+                      <p style={{margin: 0, fontSize: "14px", lineHeight: "1.5", whiteSpace: "pre-wrap", color: m.role === "user" ? "#ffffff" : "var(--crm-ink)"}}>{m.content}</p>
+                      <small style={{display: "block", fontSize: "10px", color: m.role === "user" ? "rgba(255,255,255,0.78)" : "var(--crm-muted)", textAlign: "right", marginTop: "4px"}}>
                         {m.time}
                       </small>
                     </div>
                   ))}
                   {simLoading && (
-                    <div style={{alignSelf: "flex-start", padding: "10px 14px", borderRadius: "12px", background: "#221c38", color: "var(--crm-accent)", fontSize: "13px", display: "flex", alignItems: "center", gap: "8px"}}>
+                    <div style={{alignSelf: "flex-start", padding: "10px 14px", borderRadius: "12px", background: "var(--crm-card)", border: "1px solid var(--crm-border)", color: "var(--crm-accent)", fontSize: "13px", display: "flex", alignItems: "center", gap: "8px"}}>
                       <RefreshCw size={14} className="spin"/>
                       <span>NovaesWeb IA digitando...</span>
                     </div>
