@@ -333,7 +333,7 @@ export async function generateAnswer(
   const models = storeContext?.allowFallback === true ? approvedModels(primary, fallback) : (/^[a-zA-Z0-9_.:/-]{1,140}$/.test(primary) ? [primary] : []);
   if (!models.length) throw new Error("Modelo de IA nao autorizado");
 
-  const deadline = Date.now() + 25_000;
+  const deadline = Date.now() + 45_000;
 
   // Se o webhook ja gravou a mensagem atual no Supabase antes de buscar o
   // historico, removemos a copia duplicada do final para (a) reativar a saudacao
@@ -396,7 +396,7 @@ export async function generateAnswer(
   for (let index = 0; index < models.length; index++) {
     const currentModel = models[index];
     const controller = new AbortController();
-    const ms = Math.min(12_000, deadline - Date.now());
+    const ms = Math.min(30_000, deadline - Date.now());
     if (ms <= 0) throw new Error("Tempo maximo de IA excedido");
     const timeout = setTimeout(() => controller.abort(), ms);
     try {
@@ -406,7 +406,7 @@ export async function generateAnswer(
         body: JSON.stringify({
           model: currentModel,
           temperature: 0.35,
-          max_tokens: 700,
+          max_tokens: 1000,
           messages,
         }),
         signal: controller.signal,
@@ -464,6 +464,9 @@ export async function generateAnswer(
       if (index + 1 < models.length && Date.now() < deadline) {
         console.warn(`[ai-fallback] Error on model ${currentModel}. Switching to fallback: ${models[index + 1]}`);
         continue;
+      }
+      if (isTimeout) {
+        throw new Error("A IA demorou mais que o esperado para responder. Tente novamente em instantes.");
       }
       throw error;
     } finally {
