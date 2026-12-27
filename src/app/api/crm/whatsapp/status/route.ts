@@ -1,10 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { normalizeLocalServiceUrl } from "@/lib/runtime-url";
 import { authorizeCrmInstance, patchCrmConfig, resolveCanonicalCrmInstance } from "@/lib/crm/tenant-access";
-import Redis from "ioredis";
 import { verifyOperator } from "@/lib/crm/supabase-server";
 import { verifyMasterRequest } from "@/lib/crm/master-auth";
-import { getEffectiveTenantPlan } from "@/lib/crm/plans";
+import { ensureRedisReady, getEffectiveTenantPlan } from "@/lib/crm/plans";
 import { buildTenantWhatsappSlots, extractSlotFromInstanceName, resolveChannelSlot } from "@/lib/crm/whatsapp-slots";
 import { resetChannelSessionState } from "@/lib/crm/channel-reset";
 
@@ -113,13 +112,14 @@ export async function GET(req: NextRequest) {
                 cache: "no-store",
                 signal: AbortSignal.timeout(4000)
               });
-              let liveOpen = false;
+              let liveState = "";
               if (stRes.ok) {
                 const stJson = await stRes.json().catch(() => null);
-                const liveState = stJson?.instance?.state ?? stJson?.state ?? "close";
-                liveOpen = liveState === "open";
+                liveState = String(stJson?.instance?.state ?? stJson?.state ?? "").toLowerCase();
               }
-              if (!liveOpen && (stRes.status === 404 || stRes.ok)) {
+              // Preserva canais em reconexao momentanea ("connecting") ou falha temporaria de rede:
+              // so marca desconectado quando a Evolution confirmar 404 ou estado "close".
+              if (stRes.status === 404 || liveState === "close") {
                 c.status = "disconnected";
                 await fetch(`${supaUrl}/rest/v1/crm_channels?instance_name=eq.${encodeURIComponent(c.instance_name)}&tenant_id=eq.${tenantId}`, {
                   method: "PATCH",
@@ -154,13 +154,10 @@ export async function GET(req: NextRequest) {
 
     let qrScannedFromWebhook = false;
     let qrcodeFromWebhook: string | null = null;
-    const redisUrl = process.env.CRM_REDIS_URL;
-    if (redisUrl) {
-      try {
-        const redis = new Redis(redisUrl, { lazyConnect: true, maxRetriesPerRequest: 1, connectTimeout: 1200 });
-        await redis.connect();
+    try {
+      const redis = await ensureRedisReady();
+      if (redis) {
         const raw = await redis.get(`crm:wa:state:${instanceName}`);
-        redis.disconnect();
         if (raw) {
           const parsed = JSON.parse(raw);
           if (parsed.qrScanned) qrScannedFromWebhook = true;
@@ -168,8 +165,8 @@ export async function GET(req: NextRequest) {
             qrcodeFromWebhook = parsed.qrcode;
           }
         }
-      } catch {}
-    }
+      }
+    } catch {}
 
     try {
       const response = await fetch(`${url}/instance/connectionState/${encodeURIComponent(instanceName)}`, {
@@ -234,10 +231,13 @@ export async function GET(req: NextRequest) {
         } catch {}
       }
 
-      // Sync channel status in Supabase (qualquer estado diferente de "open" conta como desconectado; "connecting" nao e conectado)
-      if (supaUrl && supaKey && !isChannelPausedByDowngrade) {
-        const prevChannel = channels.find((c: { instance_name: string; status: string }) => c.instance_name === instanceName);
-        const wasConnected = prevChannel?.status === "connected" || prevChannel?.status === "open";
+      const prevChannel = channels.find((c: { instance_name: string; status: string }) => c.instance_name === instanceName);
+      const wasConnected = prevChannel?.status === "connected" || prevChannel?.status === "open";
+      const isTransientReconnect = wasConnected && state === "connecting";
+
+      // Sync channel status in Supabase:
+      // Reconexao rapida ("connecting") de um canal ja conectado NAO pode derrubar status nem resetar conversas.
+      if (supaUrl && supaKey && !isChannelPausedByDowngrade && !isTransientReconnect) {
         const dbStatus = isConnected ? "connected" : "disconnected";
         try {
           const patchRes = await fetch(`${supaUrl}/rest/v1/crm_channels?instance_name=eq.${encodeURIComponent(instanceName)}&tenant_id=eq.${tenantId}`, {
@@ -268,9 +268,9 @@ export async function GET(req: NextRequest) {
               })
             });
           }
-          // Se o WhatsApp caiu externamente (pelo celular) ou trocou de numero neste espaco,
-          // registra o marco de corte para isolar conversas do WhatsApp antigo no Atendimento ao Vivo.
-          if ((wasConnected && !isConnected) || (isConnected && phoneNumber)) {
+          // So registra corte/reset quando houver desconexao confirmada ("close") ou troca real de numero conectado.
+          const confirmedExternalClose = wasConnected && state === "close";
+          if (confirmedExternalClose || (isConnected && phoneNumber)) {
             const sRes = await fetch(`${supaUrl}/rest/v1/crm_tenant_settings?tenant_id=eq.${encodeURIComponent(tenantId)}&select=business_description&limit=1`, {
               headers: { apikey: supaKey, Authorization: "Bearer " + supaKey },
               cache: "no-store",
@@ -282,7 +282,7 @@ export async function GET(req: NextRequest) {
             const prevReset = (parsed?.channelResetAt && typeof parsed.channelResetAt === "object") ? parsed.channelResetAt as Record<string, string> : {};
             const prevPhones = (parsed?.channelPhones && typeof parsed.channelPhones === "object") ? parsed.channelPhones as Record<string, string> : {};
 
-            if (wasConnected && !isConnected) {
+            if (confirmedExternalClose) {
               await patchCrmConfig(tenantId, {
                 channelResetAt: { ...prevReset, [instanceName]: new Date().toISOString() }
               });
@@ -347,7 +347,8 @@ export async function GET(req: NextRequest) {
       }
 
       let liveQrCode = qrcodeFromWebhook;
-      if (!liveQrCode && !isConnected && (state === "connecting" || state === "close")) {
+      // Nunca chama /instance/connect durante reconexao transitoria de canal ja conectado (evita perturbar sessao ativa)
+      if (!liveQrCode && !isConnected && !isTransientReconnect && (state === "connecting" || state === "close")) {
         try {
           const connectRes = await fetch(`${url}/instance/connect/${encodeURIComponent(instanceName)}`, {
             headers: { apikey: key },

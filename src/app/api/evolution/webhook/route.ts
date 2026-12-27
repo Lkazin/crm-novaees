@@ -103,7 +103,10 @@ async function handleConnectionOrQrEvent(payload: ConnectionEvent) {
   }
 
   // Sync connection state to Supabase crm_channels
-  if (event === "CONNECTION_UPDATE" && (state === "open" || state === "close")) {
+  // Ignora fechamentos transitorios de reconexao automatica do Baileys (408, 428, 500, 503, 515)
+  const reasonCode = typeof statusReason === "number" ? statusReason : Number(statusReason);
+  const isTransientClose = state === "close" && [408, 428, 500, 503, 515].includes(reasonCode);
+  if (event === "CONNECTION_UPDATE" && (state === "open" || (state === "close" && !isTransientClose))) {
     try {
       const channel = await resolveChannelForInstance(instanceName);
       if (!channel || channel.status === "paused") return;

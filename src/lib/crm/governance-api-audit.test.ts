@@ -64,6 +64,7 @@ function loadRoute(kind: "connect" | "status", planUnavailable = false, maxAllow
         return effectivePlan;
       },
       getRedis: () => ({ status: "ready", set: async () => "OK", disconnect() {} }),
+      ensureRedisReady: async () => null,
     },
     "@/lib/crm/whatsapp-slots": {
       extractSlotFromInstanceName: (name: string) => Number(name.match(/_([2345])$/)?.[1] || 1),
