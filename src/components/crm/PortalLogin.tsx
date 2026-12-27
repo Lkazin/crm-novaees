@@ -53,6 +53,13 @@ export default function PortalLogin({ scope }: { scope: "master" | "client" }) {
   const [newDefinitivePassword, setNewDefinitivePassword] = useState("");
   const [confirmDefinitivePassword, setConfirmDefinitivePassword] = useState("");
   const [recoveryLoading, setRecoveryLoading] = useState(false);
+  const [resendCooldown, setResendCooldown] = useState(0);
+
+  useEffect(() => {
+    if (resendCooldown <= 0) return;
+    const t = setTimeout(() => setResendCooldown(c => Math.max(0, c - 1)), 1000);
+    return () => clearTimeout(t);
+  }, [resendCooldown]);
 
   const emailId = useId();
   const passwordId = useId();
@@ -64,7 +71,7 @@ export default function PortalLogin({ scope }: { scope: "master" | "client" }) {
 
   useEffect(() => {
     let active = true;
-    if (new URLSearchParams(window.location.search).has("error")) {
+    if (new URLSearchParams(window.location.search).has("logout")) {
       setChecking(false);
       return;
     }
@@ -204,6 +211,7 @@ export default function PortalLogin({ scope }: { scope: "master" | "client" }) {
       setRecoveryChallengeId(data.challengeId);
       setRecoveryMaskedPhone(data.maskedPhone || "");
       setRecoveryStep(2);
+      setResendCooldown(30);
       setNotice(data.message || `Código enviado para seu WhatsApp ${data.maskedPhone}.`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Falha ao solicitar código.");
@@ -643,10 +651,24 @@ export default function PortalLogin({ scope }: { scope: "master" | "client" }) {
                         <button
                           type="button"
                           className={styles.back}
-                          style={{ marginTop: "8px" }}
-                          onClick={() => { setRecoveryStep(1); setError(""); setNotice(""); }}
+                          disabled={recoveryLoading || resendCooldown > 0}
+                          style={{ marginTop: "10px", width: "100%", opacity: recoveryLoading || resendCooldown > 0 ? 0.65 : 1 }}
+                          onClick={() => void handleRequestWhatsappOtp()}
                         >
-                          Reenviar código ou trocar dados
+                          {recoveryLoading
+                            ? "Reenviando código..."
+                            : resendCooldown > 0
+                              ? `Enviar novamente (${resendCooldown}s)`
+                              : "📱 Enviar código novamente no WhatsApp"}
+                        </button>
+
+                        <button
+                          type="button"
+                          className={styles.back}
+                          style={{ marginTop: "6px", width: "100%", fontSize: "0.78rem", opacity: 0.85 }}
+                          onClick={() => { setRecoveryStep(1); setOtpCode(""); setError(""); setNotice(""); }}
+                        >
+                          Voltar e trocar dados
                         </button>
                       </form>
                     )}

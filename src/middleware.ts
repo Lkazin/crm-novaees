@@ -143,9 +143,9 @@ export async function middleware(request: NextRequest) {
   }
 
   // 3. Secret Master Login ("/novaescrmadm"):
-  // If already authenticated as Master, automatically redirect to /admin
+  // If already authenticated as Master, automatically redirect to /admin (except right after explicit logout)
   if (pathname === "/novaescrmadm" || pathname === "/novaescrmadm/") {
-    if (request.nextUrl.searchParams.has("error") || request.nextUrl.searchParams.has("logout")) {
+    if (request.nextUrl.searchParams.has("logout")) {
       return NextResponse.next();
     }
     if (hasValidMaster) {

@@ -1,6 +1,6 @@
 import { NextRequest } from "next/server";
 import crypto from "crypto";
-import { isAllowedOrigin, privateJson } from "@/lib/crm/supabase-server";
+import { isAllowedOrigin, privateJson, verifyOperator } from "@/lib/crm/supabase-server";
 import { extractClientIp } from "@/lib/crm/master-auth";
 import { getRedis } from "@/lib/crm/plans";
 import {
@@ -70,7 +70,10 @@ export async function POST(request: NextRequest) {
 
       const challenge = await createRecoveryChallenge("master", "master", masterConfig.phone);
       if (!challenge.success) {
-        return privateJson({ error: "challenge_creation_failed", message: "Não foi possível gerar o código de recuperação." }, 500);
+        const msg = challenge.error === "whatsapp_instance_disconnected"
+          ? "O WhatsApp oficial da NovaesWeb está desconectado no momento. Conecte o WhatsApp em CRM NovaesWeb → WhatsApp para enviar códigos de segurança."
+          : "Não foi possível entregar o código no WhatsApp agora. Verifique se o WhatsApp oficial da NovaesWeb está conectado e tente novamente.";
+        return privateJson({ error: challenge.error || "challenge_creation_failed", message: msg }, 503);
       }
 
       return privateJson({
@@ -81,13 +84,30 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    // Client Scope (generic response prevents email/phone enumeration)
-    if (!email || !email.includes("@")) {
+    // Client Scope: if logged-in operator didn't pass email (e.g. "Testar Envio" button), resolve from session
+    let resolvedEmail = email;
+    let isSelfTest = false;
+    if (!resolvedEmail || !resolvedEmail.includes("@")) {
+      const operator = await verifyOperator().catch(() => null);
+      if (operator?.email && operator.email.includes("@")) {
+        resolvedEmail = operator.email.toLowerCase().trim();
+        isSelfTest = true;
+      }
+    }
+
+    // Client Scope (generic response prevents email/phone enumeration when unauthenticated)
+    if (!resolvedEmail || !resolvedEmail.includes("@")) {
       return privateJson({ error: "invalid_email", message: "Informe um e-mail válido para localizar sua conta." }, 400);
     }
 
-    const userInfo = await findUserRecoveryPhoneByEmail(email);
+    const userInfo = await findUserRecoveryPhoneByEmail(resolvedEmail);
     if (!userInfo || !userInfo.phone || !userInfo.verified) {
+      if (isSelfTest) {
+        return privateJson({
+          error: "no_verified_phone",
+          message: "Cadastre e verifique seu WhatsApp de recuperação antes de testar o envio."
+        }, 400);
+      }
       return privateJson({
         ok: true,
         challengeId: crypto.randomUUID(),
@@ -96,9 +116,12 @@ export async function POST(request: NextRequest) {
       });
     }
 
-    const challenge = await createRecoveryChallenge("client", email, userInfo.phone, userInfo.userId);
+    const challenge = await createRecoveryChallenge("client", resolvedEmail, userInfo.phone, userInfo.userId);
     if (!challenge.success) {
-      return privateJson({ error: "challenge_creation_failed", message: "Não foi possível enviar o código para o seu WhatsApp." }, 500);
+      const msg = challenge.error === "whatsapp_instance_disconnected"
+        ? "O WhatsApp oficial de envios da NovaesWeb está desconectado no momento. Avise o suporte ou tente novamente em instantes."
+        : "Não foi possível entregar o código no seu WhatsApp agora. Tente reenviar em instantes.";
+      return privateJson({ error: challenge.error || "challenge_creation_failed", message: msg }, 503);
     }
 
     return privateJson({

@@ -99,13 +99,105 @@ export function generateSecureOtp(): string {
 }
 
 /**
+ * Resolves official NovaesWeb / Master connected ("open") Evolution API instances.
+ * Strictly isolated to official system/Master instances (never uses random client tenant instances).
+ */
+export async function resolveOfficialConnectedWhatsappInstances(
+  evoUrl: string,
+  evoKey: string
+): Promise<string[]> {
+  const candidates: string[] = [];
+  const pushCandidate = (name: unknown) => {
+    if (typeof name !== "string") return;
+    const clean = name.trim();
+    if (clean && !candidates.includes(clean)) candidates.push(clean);
+  };
+
+  pushCandidate(process.env.CRM_RECOVERY_INSTANCE);
+  pushCandidate(process.env.MASTER_NOTIFICATION_INSTANCE);
+
+  // Discover Master's own official CRM WhatsApp channels from Supabase (connected ones first)
+  try {
+    const { url } = supabaseSettings();
+    const serviceKey = process.env.CRM_SUPABASE_SERVICE_ROLE_KEY?.trim() || "";
+    if (url && serviceKey.length >= 30) {
+      const tenant = await resolveMasterOwnTenant<{ id: string }>(async (path: string) => {
+        const res = await fetch(`${url}/rest/v1/${path}`, {
+          headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` },
+          cache: "no-store",
+          signal: AbortSignal.timeout(4000)
+        });
+        if (!res.ok) return [];
+        return (await res.json()) as { id: string }[];
+      }).catch(() => null);
+
+      if (tenant?.id) {
+        const chRes = await fetch(
+          `${url}/rest/v1/crm_channels?tenant_id=eq.${encodeURIComponent(tenant.id)}&select=instance_name,status&order=updated_at.desc`,
+          {
+            headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` },
+            cache: "no-store",
+            signal: AbortSignal.timeout(4000)
+          }
+        ).catch(() => null);
+
+        if (chRes && chRes.ok) {
+          const rows = (await chRes.json()) as Array<{ instance_name?: string; status?: string }>;
+          for (const row of rows) {
+            if (row.status === "connected" || row.status === "open") {
+              pushCandidate(row.instance_name);
+            }
+          }
+          for (const row of rows) {
+            pushCandidate(row.instance_name);
+          }
+        }
+      }
+    }
+  } catch {}
+
+  pushCandidate(process.env.EVOLUTION_INSTANCE);
+
+  if (candidates.length === 0 || !evoUrl || !evoKey) {
+    return [];
+  }
+
+  // Verify live connection state in Evolution API and keep only "open" instances in priority order
+  const checks = await Promise.all(
+    candidates.map(async (inst) => {
+      try {
+        const stRes = await fetch(
+          `${evoUrl}/instance/connectionState/${encodeURIComponent(inst)}`,
+          {
+            headers: { apikey: evoKey },
+            cache: "no-store",
+            signal: AbortSignal.timeout(4500)
+          }
+        );
+        if (!stRes.ok) return { inst, open: false };
+        const stJson = (await stRes.json().catch(() => null)) as
+          | { instance?: { state?: string }; state?: string }
+          | null;
+        const state = stJson?.instance?.state ?? stJson?.state ?? "close";
+        return { inst, open: state === "open" };
+      } catch {
+        return { inst, open: false };
+      }
+    })
+  );
+
+  return checks.filter(c => c.open).map(c => c.inst);
+}
+
+/**
  * Dispatches an OTP via WhatsApp using Evolution API to one or multiple phones
  */
 export async function dispatchRecoveryWhatsappMessage(
   phone: string,
   code: string,
-  reason: "password_recovery" | "phone_verification"
-): Promise<{ success: boolean; error?: string }> {
+  reason: "password_recovery" | "phone_verification",
+  customMessageText?: string
+): Promise<{ success: boolean; error?: string; instanceUsed?: string }> {
   const rawList = phone.split(/[,;]/).map(p => p.trim()).filter(Boolean);
   const targetPhones = Array.from(new Set(rawList.map(p => normalizePhone(p)).filter(p => p.length >= 10)));
 
@@ -115,48 +207,55 @@ export async function dispatchRecoveryWhatsappMessage(
 
   const evoUrl = (process.env.EVOLUTION_API_URL || "http://127.0.0.1:8080").replace(/\/$/, "");
   const evoKey = process.env.EVOLUTION_API_KEY || "";
-  const instance = process.env.CRM_RECOVERY_INSTANCE || process.env.EVOLUTION_INSTANCE || "novaesweb-ia-teste";
 
-  const messageText = reason === "password_recovery"
+  const messageText = customMessageText || (reason === "password_recovery"
     ? `🔐 *NovaesWeb CRM IA*\n\nRecebemos uma solicitação de recuperação de senha.\n\nSeu código de verificação é: *${code}*\n\nNão compartilhe este código com ninguém. Válido por 10 minutos.\n\nSe você não solicitou a recuperação, ignore esta mensagem.`
-    : `🔐 *NovaesWeb CRM IA*\n\nConfirmação de WhatsApp de Recuperação de Senha.\n\nSeu código de verificação é: *${code}*\n\nVálido por 10 minutos. Digite este código no painel para ativar a proteção da sua conta.`;
+    : `🔐 *NovaesWeb CRM IA*\n\nConfirmação de WhatsApp de Recuperação de Senha.\n\nSeu código de verificação é: *${code}*\n\nVálido por 10 minutos. Digite este código no painel para ativar a proteção da sua conta.`);
 
   const shouldDispatch = !process.env.SKIP_WHATSAPP_DISPATCH && process.env.NODE_ENV !== "test" && !process.env.CI;
   if (!shouldDispatch) {
     return { success: true };
   }
 
+  const openInstances = await resolveOfficialConnectedWhatsappInstances(evoUrl, evoKey);
+  if (openInstances.length === 0) {
+    console.warn("[recovery-otp-warn] No connected official Master WhatsApp instance found in Evolution API.");
+    return { success: false, error: "whatsapp_instance_disconnected" };
+  }
+
   try {
-    const results = await Promise.allSettled(
-      targetPhones.map(async (target) => {
-        const res = await fetch(`${evoUrl}/message/sendText/${instance}`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            apikey: evoKey
-          },
-          body: JSON.stringify({
-            number: target,
-            text: messageText,
-            options: { delay: 1000, presence: "composing", linkPreview: false }
-          }),
-          signal: AbortSignal.timeout(8000)
-        });
+    for (const instance of openInstances) {
+      const results = await Promise.allSettled(
+        targetPhones.map(async (target) => {
+          const res = await fetch(`${evoUrl}/message/sendText/${encodeURIComponent(instance)}`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              apikey: evoKey
+            },
+            body: JSON.stringify({
+              number: target,
+              text: messageText,
+              options: { delay: 400, presence: "composing", linkPreview: false }
+            }),
+            signal: AbortSignal.timeout(8000)
+          });
 
-        if (res.ok) {
-          console.log(`[recovery-otp-sent] WhatsApp OTP sent successfully to ${maskSinglePhone(target)}`);
-          return true;
-        }
+          if (res.ok) {
+            console.log(`[recovery-otp-sent] WhatsApp OTP sent via "${instance}" to ${maskSinglePhone(target)}`);
+            return true;
+          }
 
-        const errText = await res.text().catch(() => "");
-        console.warn(`[recovery-otp-warn] Evolution API returned HTTP ${res.status} for ${target}: ${errText}`);
-        return false;
-      })
-    );
+          const errText = await res.text().catch(() => "");
+          console.warn(`[recovery-otp-warn] Evolution API (${instance}) returned HTTP ${res.status} for ${maskSinglePhone(target)}: ${errText}`);
+          return false;
+        })
+      );
 
-    const hasSuccess = results.some(r => r.status === "fulfilled" && r.value === true);
-    if (hasSuccess) {
-      return { success: true };
+      const hasSuccess = results.some(r => r.status === "fulfilled" && r.value === true);
+      if (hasSuccess) {
+        return { success: true, instanceUsed: instance };
+      }
     }
 
     return { success: false, error: "evolution_delivery_failed" };
@@ -207,8 +306,18 @@ export async function createRecoveryChallenge(
 
   const dispatchResult = await dispatchRecoveryWhatsappMessage(normalized, code, "password_recovery");
   if (!dispatchResult.success) {
-    // Note: We still keep challenge alive so tests or resilient fallbacks work
-    console.warn(`[recovery-challenge] WhatsApp dispatch had warning: ${dispatchResult.error}`);
+    inMemoryChallenges.delete(challengeId);
+    try {
+      const redis = getRedis();
+      if (redis && redis.status !== "end") await redis.del(`crm:rec_challenge:${challengeId}`);
+    } catch {}
+    console.warn(`[recovery-challenge] WhatsApp dispatch failed: ${dispatchResult.error}`);
+    return {
+      success: false,
+      challengeId: "",
+      maskedPhone: maskPhone(normalized),
+      error: dispatchResult.error || "evolution_delivery_failed"
+    };
   }
 
   return {
@@ -381,7 +490,20 @@ export async function createPhoneVerificationChallenge(
     }
   } catch {}
 
-  await dispatchRecoveryWhatsappMessage(normalized, code, "phone_verification");
+  const dispatchResult = await dispatchRecoveryWhatsappMessage(normalized, code, "phone_verification");
+  if (!dispatchResult.success) {
+    inMemoryPhoneVerifications.delete(challengeId);
+    try {
+      const redis = getRedis();
+      if (redis && redis.status !== "end") await redis.del(`crm:phone_verif:${challengeId}`);
+    } catch {}
+    return {
+      success: false,
+      challengeId: "",
+      maskedPhone: maskPhone(normalized),
+      error: dispatchResult.error || "evolution_delivery_failed"
+    };
+  }
 
   return {
     success: true,
@@ -569,7 +691,11 @@ export async function getClientRecoveryPhoneConfig(userId: string): Promise<{ ph
       });
       if (res.ok) {
         const userData = await res.json() as { user_metadata?: Record<string, unknown> };
-        const phone = typeof userData.user_metadata?.recovery_whatsapp === "string" ? userData.user_metadata.recovery_whatsapp : "";
+        const rawPhone =
+          (typeof userData.user_metadata?.recovery_whatsapp === "string" && userData.user_metadata.recovery_whatsapp.trim()) ||
+          (typeof userData.user_metadata?.recoveryWhatsapp === "string" && userData.user_metadata.recoveryWhatsapp.trim()) ||
+          "";
+        const phone = rawPhone ? normalizePhone(rawPhone) : "";
         const verified = userData.user_metadata?.recovery_whatsapp_verified === true;
         if (phone) {
           return { phone, masked: maskPhone(phone), verified };
@@ -597,7 +723,8 @@ export async function saveClientRecoveryPhoneConfig(userId: string, phone: strin
       const updatedMeta = {
         ...(curUser.user_metadata || {}),
         recovery_whatsapp: normalized,
-        recovery_whatsapp_verified: verified,
+        recoveryWhatsapp: normalized,
+        recovery_whatsapp_verified: Boolean(normalized) && verified,
         recovery_whatsapp_updated_at: new Date().toISOString()
       };
 
@@ -661,7 +788,11 @@ export async function findUserRecoveryPhoneByEmail(email: string): Promise<{ use
       const users = await listAllSupabaseAuthUsers(url, serviceKey);
       const found = users.find(u => u.email?.toLowerCase().trim() === targetEmail);
       if (found) {
-        const phone = typeof found.user_metadata?.recovery_whatsapp === "string" ? found.user_metadata.recovery_whatsapp : "";
+        const rawPhone =
+          (typeof found.user_metadata?.recovery_whatsapp === "string" && found.user_metadata.recovery_whatsapp.trim()) ||
+          (typeof found.user_metadata?.recoveryWhatsapp === "string" && found.user_metadata.recoveryWhatsapp.trim()) ||
+          "";
+        const phone = rawPhone ? normalizePhone(rawPhone) : "";
         const verified = found.user_metadata?.recovery_whatsapp_verified === true;
         return { userId: found.id, phone, verified };
       }

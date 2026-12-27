@@ -95,9 +95,9 @@ export async function POST(request: NextRequest) {
       const token = signMasterToken(actor, rememberMe);
       const response = NextResponse.json({ authenticated: true, actor, email: email || undefined });
 
-      const isSecure = request.nextUrl.protocol === "https:" &&
-        !request.nextUrl.hostname.includes("localhost") &&
-        !request.nextUrl.hostname.includes("127.0.0.1");
+      const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase();
+      const isLocalHost = request.nextUrl.hostname.includes("localhost") || request.nextUrl.hostname.includes("127.0.0.1");
+      const isSecure = !isLocalHost && (forwardedProto === "https" || request.nextUrl.protocol === "https:");
 
       const maxAge = rememberMe ? MASTER_REMEMBER_TTL_SEC : MASTER_SESSION_TTL_SEC;
 
@@ -152,12 +152,15 @@ export async function DELETE(request: NextRequest) {
     await revokeMasterToken(sessionCookie);
   }
 
+  const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase();
+  const isLocalHost = request.nextUrl.hostname.includes("localhost") || request.nextUrl.hostname.includes("127.0.0.1");
+  const isSecure = !isLocalHost && (forwardedProto === "https" || request.nextUrl.protocol === "https:");
   const response = NextResponse.json({ authenticated: false });
   response.cookies.set({
     name: MASTER_COOKIE_NAME,
     value: "",
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: isSecure,
     sameSite: "lax",
     path: "/",
     maxAge: 0

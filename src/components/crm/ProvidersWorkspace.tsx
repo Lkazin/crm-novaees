@@ -49,9 +49,7 @@ export default function ProvidersWorkspace() {
     try {
       const res = await fetch("/api/crm/admin/ai-lab/models", { cache: "no-store", credentials: "same-origin" });
       if (res.status === 401 || res.status === 403) {
-        if (typeof window !== "undefined") {
-          window.location.href = "/";
-        }
+        setError("Sessão administrativa não autorizada. Recarregue a página ou entre novamente no Painel Master.");
         return;
       }
       if (!res.ok) {

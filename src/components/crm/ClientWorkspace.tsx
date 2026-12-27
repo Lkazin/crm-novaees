@@ -357,6 +357,13 @@ export default function ClientWorkspace({
   const [clientSecurityLoading, setClientSecurityLoading] = useState(false);
   const [clientSecurityMsg, setClientSecurityMsg] = useState("");
   const [clientSecurityErr, setClientSecurityErr] = useState("");
+  const [clientResendCooldown, setClientResendCooldown] = useState(0);
+
+  useEffect(() => {
+    if (clientResendCooldown <= 0) return;
+    const t = setTimeout(() => setClientResendCooldown(c => Math.max(0, c - 1)), 1000);
+    return () => clearTimeout(t);
+  }, [clientResendCooldown]);
 
   const fetchClientRecoverySettings = useCallback(async () => {
     try {
@@ -387,9 +394,34 @@ export default function ClientWorkspace({
       if (!res.ok) throw new Error(data.message || data.error || "Falha ao enviar código.");
       setClientChallengeId(data.challengeId);
       setClientSecurityStep(2);
+      setClientResendCooldown(30);
       setClientSecurityMsg(data.message || "Código enviado para o seu novo WhatsApp.");
     } catch (err) {
       setClientSecurityErr(err instanceof Error ? err.message : "Erro ao solicitar código.");
+    } finally {
+      setClientSecurityLoading(false);
+    }
+  };
+
+  const handleResendClientPhoneCode = async () => {
+    if (clientSecurityLoading || clientResendCooldown > 0 || !newClientPhoneInput.trim()) return;
+    setClientSecurityLoading(true);
+    setClientSecurityErr("");
+    setClientSecurityMsg("");
+    try {
+      const res = await fetch("/api/crm/operator/security/recovery-phone", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ newPhone: newClientPhoneInput.trim() })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || data.error || "Falha ao reenviar código.");
+      setClientChallengeId(data.challengeId);
+      setClientResendCooldown(30);
+      setClientSecurityMsg(data.message || "Novo código enviado para o seu WhatsApp!");
+    } catch (err) {
+      setClientSecurityErr(err instanceof Error ? err.message : "Erro ao reenviar código.");
     } finally {
       setClientSecurityLoading(false);
     }
@@ -7900,9 +7932,9 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                 <div className="op-card" style={{
                   padding: "28px",
                   borderRadius: "20px",
-                  background: "linear-gradient(135deg, rgba(26, 20, 48, 0.95), rgba(18, 12, 33, 0.98))",
-                  border: "1px solid rgba(168, 85, 247, 0.3)",
-                  boxShadow: "0 12px 36px rgba(0,0,0,0.4)"
+                  background: "var(--crm-card)",
+                  border: "1px solid var(--crm-border)",
+                  boxShadow: "0 4px 20px rgba(15, 23, 42, 0.06)"
                 }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "16px", marginBottom: "20px" }}>
                     <div>
@@ -8140,7 +8172,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                           placeholder="(51) 99118-9293"
                           style={{
                             width: "100%", padding: "12px", borderRadius: "10px",
-                            background: "#1c182c", border: "1px solid #4a3c68",
+                            background: "#ffffff", border: "1px solid var(--crm-border)",
                             color: "var(--crm-ink)", fontSize: "15px", letterSpacing: "0.5px"
                           }}
                         />
@@ -8198,24 +8230,34 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                           placeholder="123456"
                           style={{
                             width: "100%", padding: "14px", borderRadius: "10px",
-                            background: "#120e24", border: "1px solid #a855f7",
+                            background: "#ffffff", border: "1px solid #a855f7",
                             color: "var(--crm-ink)", fontSize: "24px", letterSpacing: "8px",
                             textAlign: "center", fontWeight: 800
                           }}
                         />
                       </div>
 
-                      <div style={{display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: "8px"}}>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setClientSecurityStep(1);
-                            setClientVerificationCode("");
-                          }}
-                          style={{background: "none", border: "none", color: "var(--crm-accent)", fontSize: "12px", cursor: "pointer", textDecoration: "underline"}}
-                        >
-                          Voltar e trocar número
-                        </button>
+                      <div style={{display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "10px", marginTop: "8px"}}>
+                        <div style={{display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap"}}>
+                          <button
+                            type="button"
+                            disabled={clientSecurityLoading || clientResendCooldown > 0}
+                            onClick={() => void handleResendClientPhoneCode()}
+                            style={{background: "none", border: "none", color: clientResendCooldown > 0 ? "var(--crm-muted)" : "var(--crm-accent)", fontSize: "12px", fontWeight: 700, cursor: clientResendCooldown > 0 ? "not-allowed" : "pointer", textDecoration: "underline"}}
+                          >
+                            {clientResendCooldown > 0 ? `Reenviar (${clientResendCooldown}s)` : "Enviar novamente"}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setClientSecurityStep(1);
+                              setClientVerificationCode("");
+                            }}
+                            style={{background: "none", border: "none", color: "var(--crm-muted)", fontSize: "12px", cursor: "pointer", textDecoration: "underline"}}
+                          >
+                            Trocar número
+                          </button>
+                        </div>
 
                         <div style={{display: "flex", gap: "10px"}}>
                           <button

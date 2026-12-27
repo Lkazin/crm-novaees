@@ -355,48 +355,22 @@ export async function dispatchMasterRecoveryOtp(ip: string): Promise<string> {
     }
   } catch {}
 
-  const evolutionUrl = (process.env.EVOLUTION_API_URL ?? "http://127.0.0.1:8080").replace(/\/+$/, "");
-  const evolutionKey = process.env.EVOLUTION_API_KEY ?? "";
-  const instance = process.env.CRM_RECOVERY_INSTANCE || process.env.EVOLUTION_INSTANCE || "novaesweb-ia-teste";
-
-  const rawPhone = process.env.CRM_MASTER_RECOVERY_WHATSAPP || process.env.MASTER_RECOVERY_PHONE || "5551981964238";
-  const digits = rawPhone.replace(/\D/g, "").trim();
-  const targetPhone = (digits.length === 10 || digits.length === 11) ? "55" + digits : digits;
-  const targetPhones = [targetPhone].filter(p => p.length >= 10);
-
-  console.log(`[master-otp-dispatched] IP ${ip} blocked after 5 attempts. OTP dispatched to WhatsApp target ending ${targetPhone.slice(-4)}`);
-
   const shouldDispatch = !process.env.SKIP_WHATSAPP_DISPATCH && process.env.NODE_ENV !== "test" && !process.env.CI;
-  if (shouldDispatch && evolutionUrl && evolutionKey && targetPhones.length > 0) {
-    const msg = `🚨 *Alerta de Segurança Master - NovaesWeb CRM*\n\nO acesso administrativo foi temporariamente bloqueado após 5 tentativas incorretas.\n\nSeu código de segurança para desbloquear e redefinir sua senha é:\n\n👉 *${otpCode}*\n\n⏳ Válido por 15 minutos. Digite este código no portal para liberar seu acesso imediatamente.`;
-
-    await Promise.allSettled(
-      targetPhones.map(async (phone) => {
-        try {
-          const res = await fetch(`${evolutionUrl}/message/sendText/${instance}`, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              apikey: evolutionKey
-            },
-            body: JSON.stringify({
-              number: phone,
-              text: msg,
-              options: { delay: 1000, presence: "composing", linkPreview: false }
-            }),
-            signal: AbortSignal.timeout(6000)
-          });
-          if (res.ok) {
-            console.log(`[master-otp-delivered] WhatsApp message with OTP delivered to ${phone}`);
-          } else {
-            const errText = await res.text().catch(() => "");
-            console.warn(`[master-otp-fail] WhatsApp send failed to ${phone} HTTP ${res.status}: ${errText}`);
-          }
-        } catch (err) {
-          console.error(`[master-otp-send-error] WhatsApp send error to ${phone}:`, err);
-        }
-      })
-    );
+  if (shouldDispatch) {
+    try {
+      const { getMasterRecoveryPhoneConfig, dispatchRecoveryWhatsappMessage } = await import("./recovery-store");
+      const masterCfg = await getMasterRecoveryPhoneConfig().catch(() => null);
+      const effectivePhone = masterCfg?.phone || process.env.CRM_MASTER_RECOVERY_WHATSAPP || process.env.MASTER_RECOVERY_PHONE || "5551981964238";
+      const msg = `🚨 *Alerta de Segurança Master - NovaesWeb CRM*\n\nO acesso administrativo foi temporariamente bloqueado após 5 tentativas incorretas.\n\nSeu código de segurança para desbloquear e redefinir sua senha é:\n\n👉 *${otpCode}*\n\n⏳ Válido por 15 minutos. Digite este código no portal para liberar seu acesso imediatamente.`;
+      const sent = await dispatchRecoveryWhatsappMessage(effectivePhone, otpCode, "password_recovery", msg);
+      if (sent.success) {
+        console.log(`[master-otp-delivered] WhatsApp lockout OTP delivered via "${sent.instanceUsed || "official"}"`);
+      } else {
+        console.warn(`[master-otp-fail] WhatsApp lockout OTP failed: ${sent.error}`);
+      }
+    } catch (err) {
+      console.error("[master-otp-send-error] WhatsApp send error:", err);
+    }
   }
 
   return otpCode;

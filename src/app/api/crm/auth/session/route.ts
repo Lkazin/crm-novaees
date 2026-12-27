@@ -229,10 +229,10 @@ export async function POST(request: NextRequest) {
       } catch {}
     }
 
-    // 2. Evaluate Role & Routing
-    const isHttps = request.nextUrl.protocol === "https:" &&
-      !request.nextUrl.hostname.includes("localhost") &&
-      !request.nextUrl.hostname.includes("127.0.0.1");
+    // 2. Evaluate Role & Routing (proxy-aware HTTPS detection for Railway/Vercel)
+    const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase();
+    const isLocalHost = request.nextUrl.hostname.includes("localhost") || request.nextUrl.hostname.includes("127.0.0.1");
+    const isHttps = !isLocalHost && (forwardedProto === "https" || request.nextUrl.protocol === "https:");
 
 
     // =========================================================================
@@ -453,9 +453,9 @@ export async function DELETE(request: NextRequest) {
 
   const response = NextResponse.json({ authenticated: false, loggedOut: true });
 
-  const isHttps = request.nextUrl.protocol === "https:" &&
-    !request.nextUrl.hostname.includes("localhost") &&
-    !request.nextUrl.hostname.includes("127.0.0.1");
+  const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase();
+  const isLocalHost = request.nextUrl.hostname.includes("localhost") || request.nextUrl.hostname.includes("127.0.0.1");
+  const isHttps = !isLocalHost && (forwardedProto === "https" || request.nextUrl.protocol === "https:");
 
   // Destroy Master cookie
   response.cookies.set({

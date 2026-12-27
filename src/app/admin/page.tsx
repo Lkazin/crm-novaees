@@ -486,6 +486,97 @@ export default function AdminCRM() {
   const [masterSecurityLoading, setMasterSecurityLoading] = useState(false);
   const [masterSecurityMsg, setMasterSecurityMsg] = useState("");
   const [masterSecurityErr, setMasterSecurityErr] = useState("");
+  const [masterResendCooldown, setMasterResendCooldown] = useState(0);
+
+  // Client Recovery WhatsApp Management (Master edits/tests any client's recovery WhatsApp)
+  type ClientRecoveryItem = {
+    userId: string;
+    email: string;
+    name: string;
+    stores: string[];
+    phone: string;
+    maskedPhone: string;
+    verified: boolean;
+    updatedAt: string | null;
+  };
+  const [clientRecoveryList, setClientRecoveryList] = useState<ClientRecoveryItem[]>([]);
+  const [loadingClientRecovery, setLoadingClientRecovery] = useState(false);
+  const [clientRecoverySearch, setClientRecoverySearch] = useState("");
+  const [editingClientRecoveryId, setEditingClientRecoveryId] = useState<string | null>(null);
+  const [editingClientRecoveryPhone, setEditingClientRecoveryPhone] = useState("");
+  const [savingClientRecoveryId, setSavingClientRecoveryId] = useState<string | null>(null);
+  const [testingClientRecoveryId, setTestingClientRecoveryId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (masterResendCooldown <= 0) return;
+    const t = setTimeout(() => setMasterResendCooldown(c => Math.max(0, c - 1)), 1000);
+    return () => clearTimeout(t);
+  }, [masterResendCooldown]);
+
+  const fetchClientRecoveryList = useCallback(async () => {
+    setLoadingClientRecovery(true);
+    try {
+      const res = await fetch("/api/crm/admin/security/client-recovery", { credentials: "same-origin", cache: "no-store" });
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data.clients)) setClientRecoveryList(data.clients);
+      }
+    } catch {}
+    finally {
+      setLoadingClientRecovery(false);
+    }
+  }, []);
+
+  const handleSaveClientRecoveryPhone = async (userId: string) => {
+    setSavingClientRecoveryId(userId);
+    setMasterSecurityErr("");
+    setMasterSecurityMsg("");
+    try {
+      const res = await fetch("/api/crm/admin/security/client-recovery", {
+        method: "PATCH",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId, phone: editingClientRecoveryPhone.trim() })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || data.error || "Falha ao salvar número.");
+      setClientRecoveryList(prev =>
+        prev.map(item =>
+          item.userId === userId
+            ? { ...item, phone: data.phone, maskedPhone: data.maskedPhone, verified: data.verified }
+            : item
+        )
+      );
+      setEditingClientRecoveryId(null);
+      setEditingClientRecoveryPhone("");
+      setMasterSecurityMsg(data.message || "WhatsApp de recuperação do cliente atualizado com sucesso!");
+    } catch (err) {
+      setMasterSecurityErr(err instanceof Error ? err.message : "Erro ao salvar número do cliente.");
+    } finally {
+      setSavingClientRecoveryId(null);
+    }
+  };
+
+  const handleTestClientRecoveryByMaster = async (item: ClientRecoveryItem) => {
+    setTestingClientRecoveryId(item.userId);
+    setMasterSecurityErr("");
+    setMasterSecurityMsg("");
+    try {
+      const res = await fetch("/api/crm/admin/security/client-recovery", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId: item.userId, email: item.email, phone: item.phone })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || data.error || "Falha ao enviar código de teste.");
+      setMasterSecurityMsg(`✅ ${data.message || `Código de teste enviado para ${item.maskedPhone}!`}`);
+    } catch (err) {
+      setMasterSecurityErr(err instanceof Error ? err.message : "Erro ao testar envio de código.");
+    } finally {
+      setTestingClientRecoveryId(null);
+    }
+  };
 
   const fetchMasterRecoverySettings = useCallback(async () => {
     try {
@@ -516,9 +607,34 @@ export default function AdminCRM() {
       if (!res.ok) throw new Error(data.message || data.error || "Falha ao enviar código.");
       setMasterChallengeId(data.challengeId);
       setMasterSecurityStep(2);
+      setMasterResendCooldown(30);
       setMasterSecurityMsg(data.message || "Código enviado para o novo WhatsApp.");
     } catch (err) {
       setMasterSecurityErr(err instanceof Error ? err.message : "Erro ao solicitar código.");
+    } finally {
+      setMasterSecurityLoading(false);
+    }
+  };
+
+  const handleResendMasterPhoneCode = async () => {
+    if (masterSecurityLoading || masterResendCooldown > 0 || !newMasterPhoneInput.trim()) return;
+    setMasterSecurityLoading(true);
+    setMasterSecurityErr("");
+    setMasterSecurityMsg("");
+    try {
+      const res = await fetch("/api/crm/admin/security/recovery-phone", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ newPhone: newMasterPhoneInput.trim() })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || data.error || "Falha ao reenviar código.");
+      setMasterChallengeId(data.challengeId);
+      setMasterResendCooldown(30);
+      setMasterSecurityMsg(data.message || "Novo código enviado para o seu WhatsApp!");
+    } catch (err) {
+      setMasterSecurityErr(err instanceof Error ? err.message : "Erro ao reenviar código.");
     } finally {
       setMasterSecurityLoading(false);
     }
@@ -625,21 +741,48 @@ export default function AdminCRM() {
     setCurrentNav("crm");
     setCrmActiveTab(tab);
     if (typeof window !== "undefined") {
+      try {
+        sessionStorage.setItem("crm_master_last_section", "crm");
+        sessionStorage.setItem("crm_master_last_crm_tab", tab);
+      } catch {}
       const url = new URL(window.location.href);
       url.searchParams.set("section", "crm");
+      url.searchParams.set("tab", tab);
       window.history.pushState(null, "", url.toString());
     }
   }, []);
 
+  const VALID_CRM_TABS = useMemo<Set<string>>(
+    () => new Set(["atendimentos", "whatsapp", "conhecimento", "artigos", "contatos", "horarios", "equipe", "relatorios", "simulador"]),
+    []
+  );
+
   useEffect(() => {
     const syncSection = () => {
-      const section = new URLSearchParams(window.location.search).get("section");
-      setCurrentNav(section && Object.hasOwn(MASTER_SECTIONS, section) ? section as MasterSection : "clients");
+      const params = new URLSearchParams(window.location.search);
+      let section = params.get("section");
+      let tab = params.get("tab");
+      if (!section) {
+        try {
+          section = sessionStorage.getItem("crm_master_last_section");
+        } catch {}
+      }
+      if (!tab) {
+        try {
+          tab = sessionStorage.getItem("crm_master_last_crm_tab");
+        } catch {}
+      }
+      const resolvedSection: MasterSection =
+        section && Object.hasOwn(MASTER_SECTIONS, section) ? (section as MasterSection) : "clients";
+      setCurrentNav(resolvedSection);
+      if (tab && VALID_CRM_TABS.has(tab)) {
+        setCrmActiveTab(tab as CrmTab);
+      }
     };
     syncSection();
     window.addEventListener("popstate", syncSection);
     return () => window.removeEventListener("popstate", syncSection);
-  }, []);
+  }, [VALID_CRM_TABS]);
 
   function navigateSection(section: MasterSection) {
     setCurrentNav(section);
@@ -647,8 +790,16 @@ export default function AdminCRM() {
       lastQualityFetchRef.current = Date.now();
       void fetchQuality(qualityPeriod);
     }
+    if (section === "security") {
+      void fetchMasterRecoverySettings();
+      void fetchClientRecoveryList();
+    }
+    try {
+      sessionStorage.setItem("crm_master_last_section", section);
+    } catch {}
     const url = new URL(window.location.href);
     url.searchParams.set("section", section);
+    if (section !== "crm") url.searchParams.delete("tab");
     window.history.pushState(null, "", url);
   }
 
@@ -966,34 +1117,69 @@ export default function AdminCRM() {
     }
   }, []);
 
-  // Check Master session on initial mount
+  // Check Master session on initial mount (resilient against transient reload/deploy 5xx glitches)
+  const sessionCheckedRef = useRef(false);
   useEffect(() => {
+    if (sessionCheckedRef.current) return;
+    sessionCheckedRef.current = true;
+    let active = true;
+
     async function checkMasterSession() {
-      try {
-        const res = await fetch("/api/crm/auth/session?scope=master", { credentials: "same-origin", cache: "no-store" });
-        if (res.ok) {
-          const data = await res.json();
-          if (data.authenticated && data.role === "master") {
-            setAuthenticated(true);
-            void fetchCustomers();
-            void fetchClients();
-            void fetchPlans();
-            void fetchUsers();
-            void fetchRecharges();
-            void fetchAiCosts();
-            void fetchMasterRecoverySettings();
-            return;
+      let confirmedUnauthorized = false;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const res = await fetch("/api/crm/auth/session?scope=master", {
+            credentials: "same-origin",
+            cache: "no-store"
+          });
+          if (res.ok) {
+            const data = await res.json();
+            if (data.authenticated && data.role === "master") {
+              if (!active) return;
+              setAuthenticated(true);
+              void fetchCustomers();
+              void fetchClients();
+              void fetchPlans();
+              void fetchUsers();
+              void fetchRecharges();
+              void fetchAiCosts();
+              void fetchMasterRecoverySettings();
+              void fetchClientRecoveryList();
+              return;
+            }
+            // Server explicitly confirmed the session cookie is absent/invalid
+            confirmedUnauthorized = true;
+            break;
           }
+          if (res.status === 401 || res.status === 403) {
+            confirmedUnauthorized = true;
+            break;
+          }
+        } catch {
+          // Transient network error — retry before deciding
         }
-      } catch {}
-      setAuthenticated(false);
-      setLoading(false);
-      if (typeof window !== "undefined") {
-        window.location.replace("/novaescrmadm?error=unauthorized_admin");
+        if (attempt < 2) {
+          await new Promise(resolve => setTimeout(resolve, (attempt + 1) * 800));
+        }
+      }
+
+      if (!active) return;
+      if (confirmedUnauthorized) {
+        setAuthenticated(false);
+        setLoading(false);
+        if (typeof window !== "undefined") {
+          window.location.replace("/novaescrmadm?error=unauthorized_admin");
+        }
+      } else {
+        // Transient server/network hiccup (e.g. Railway deploy restart) — keep user on page instead of kicking to login
+        setAuthenticated(true);
+        setLoading(false);
+        setError("Conexão temporariamente instável ao atualizar. Clique em Atualizar ou recarregue em alguns segundos.");
       }
     }
     void checkMasterSession();
-  }, [fetchCustomers, fetchClients, fetchPlans, fetchUsers, fetchMasterRecoverySettings]);
+    return () => { active = false; };
+  }, [fetchCustomers, fetchClients, fetchPlans, fetchUsers, fetchMasterRecoverySettings, fetchClientRecoveryList]);
 
   // Master Login
   const handleMasterLogin = async (e: React.FormEvent) => {
@@ -5682,6 +5868,187 @@ export default function AdminCRM() {
                 </div>
               </div>
             </div>
+
+            {/* CARD: WHATSAPP DE RECUPERAÇÃO DOS CLIENTES (EDIÇÃO PELO MASTER + CLIENTE) */}
+            <div className="op-card" style={{
+              padding: "26px",
+              borderRadius: "20px",
+              background: "linear-gradient(135deg, rgba(22, 18, 42, 0.95), rgba(15, 11, 28, 0.98))",
+              border: "1px solid rgba(236, 72, 153, 0.28)",
+              boxShadow: "0 12px 36px rgba(0,0,0,0.35)"
+            }}>
+              <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "14px", marginBottom: "18px" }}>
+                <div>
+                  <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                    <Users size={20} color="#ec4899" />
+                    <h3 style={{ margin: 0, fontSize: "18px", fontWeight: 800, color: "#fff" }}>
+                      WhatsApp de Recuperação dos Clientes
+                    </h3>
+                  </div>
+                  <p style={{ margin: "6px 0 0", fontSize: "13px", color: "#c4bed6", maxWidth: "700px", lineHeight: "1.5" }}>
+                    Cada cliente pode cadastrar e trocar seu WhatsApp na aba <strong>Segurança</strong> do painel dele, e você também pode editar ou testar o envio do código de 6 dígitos aqui.
+                  </p>
+                </div>
+                <div style={{ display: "flex", gap: "10px", alignItems: "center", flexWrap: "wrap" }}>
+                  <input
+                    type="text"
+                    value={clientRecoverySearch}
+                    onChange={e => setClientRecoverySearch(e.target.value)}
+                    placeholder="Buscar cliente, e-mail ou loja..."
+                    style={{
+                      padding: "9px 14px",
+                      borderRadius: "10px",
+                      background: "rgba(255,255,255,0.06)",
+                      border: "1px solid rgba(255,255,255,0.14)",
+                      color: "#fff",
+                      fontSize: "13px",
+                      minWidth: "220px"
+                    }}
+                  />
+                  <button
+                    type="button"
+                    disabled={loadingClientRecovery}
+                    onClick={() => void fetchClientRecoveryList()}
+                    className="op-refresh"
+                    style={{ padding: "9px 14px", borderRadius: "10px", display: "flex", alignItems: "center", gap: "6px" }}
+                  >
+                    <RefreshCw size={14} className={loadingClientRecovery ? "animate-spin" : ""} />
+                    <span>Atualizar</span>
+                  </button>
+                </div>
+              </div>
+
+              {loadingClientRecovery && clientRecoveryList.length === 0 ? (
+                <div style={{ padding: "20px", textAlign: "center", color: "#94a3b8", fontSize: "13px" }}>
+                  Carregando contas dos clientes...
+                </div>
+              ) : clientRecoveryList.length === 0 ? (
+                <div style={{ padding: "20px", textAlign: "center", color: "#94a3b8", fontSize: "13px" }}>
+                  Nenhum login de cliente cadastrado ainda.
+                </div>
+              ) : (
+                <div style={{ display: "grid", gap: "10px" }}>
+                  {clientRecoveryList
+                    .filter(item => {
+                      const q = clientRecoverySearch.trim().toLowerCase();
+                      if (!q) return true;
+                      return (
+                        item.name.toLowerCase().includes(q) ||
+                        item.email.toLowerCase().includes(q) ||
+                        item.stores.some(s => s.toLowerCase().includes(q)) ||
+                        item.phone.includes(q.replace(/\D/g, ""))
+                      );
+                    })
+                    .map(item => {
+                      const isEditing = editingClientRecoveryId === item.userId;
+                      return (
+                        <div
+                          key={item.userId}
+                          style={{
+                            padding: "14px 16px",
+                            borderRadius: "12px",
+                            background: "rgba(255, 255, 255, 0.03)",
+                            border: "1px solid rgba(255, 255, 255, 0.09)",
+                            display: "flex",
+                            justifyContent: "space-between",
+                            alignItems: "center",
+                            flexWrap: "wrap",
+                            gap: "12px"
+                          }}
+                        >
+                          <div style={{ minWidth: "220px", flex: "1 1 240px" }}>
+                            <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                              <strong style={{ color: "#fff", fontSize: "14px" }}>{item.name}</strong>
+                              <span style={{
+                                fontSize: "11px",
+                                fontWeight: 700,
+                                padding: "2px 8px",
+                                borderRadius: "999px",
+                                background: item.verified ? "rgba(16, 185, 129, 0.16)" : "rgba(245, 158, 11, 0.16)",
+                                color: item.verified ? "#34d399" : "#fbbf24"
+                              }}>
+                                {item.verified ? "Verificado ✅" : "Pendente ⚠️"}
+                              </span>
+                            </div>
+                            <div style={{ fontSize: "12px", color: "#94a3b8", marginTop: "2px" }}>
+                              {item.email}{item.stores.length > 0 ? ` · ${item.stores.join(", ")}` : ""}
+                            </div>
+                            {!isEditing && (
+                              <div style={{ fontSize: "13px", color: item.phone ? "#e2e8f0" : "#64748b", marginTop: "4px", fontWeight: 600 }}>
+                                📱 {item.phone ? `${item.maskedPhone} (${item.phone})` : "Nenhum WhatsApp cadastrado"}
+                              </div>
+                            )}
+                          </div>
+
+                          {isEditing ? (
+                            <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                              <input
+                                type="tel"
+                                value={editingClientRecoveryPhone}
+                                onChange={e => setEditingClientRecoveryPhone(e.target.value)}
+                                placeholder="(51) 99999-8888"
+                                style={{
+                                  padding: "8px 12px",
+                                  borderRadius: "8px",
+                                  background: "#120e24",
+                                  border: "1px solid #a855f7",
+                                  color: "#fff",
+                                  fontSize: "13px",
+                                  width: "180px"
+                                }}
+                              />
+                              <button
+                                type="button"
+                                disabled={savingClientRecoveryId === item.userId}
+                                onClick={() => void handleSaveClientRecoveryPhone(item.userId)}
+                                className="op-primary"
+                                style={{ padding: "8px 14px", borderRadius: "8px", fontSize: "12px", fontWeight: 700 }}
+                              >
+                                {savingClientRecoveryId === item.userId ? "Salvando..." : "Salvar"}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => { setEditingClientRecoveryId(null); setEditingClientRecoveryPhone(""); }}
+                                className="op-refresh"
+                                style={{ padding: "8px 12px", borderRadius: "8px", fontSize: "12px" }}
+                              >
+                                Cancelar
+                              </button>
+                            </div>
+                          ) : (
+                            <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setEditingClientRecoveryId(item.userId);
+                                  setEditingClientRecoveryPhone(item.phone || "");
+                                }}
+                                className="op-refresh"
+                                style={{ padding: "8px 14px", borderRadius: "8px", fontSize: "12px", fontWeight: 700, display: "flex", alignItems: "center", gap: "6px" }}
+                              >
+                                <Edit3 size={14} />
+                                <span>{item.phone ? "Editar Número" : "Cadastrar Número"}</span>
+                              </button>
+                              {item.phone && (
+                                <button
+                                  type="button"
+                                  disabled={testingClientRecoveryId === item.userId}
+                                  onClick={() => void handleTestClientRecoveryByMaster(item)}
+                                  className="op-refresh"
+                                  style={{ padding: "8px 14px", borderRadius: "8px", fontSize: "12px", fontWeight: 700, display: "flex", alignItems: "center", gap: "6px", borderColor: "rgba(16, 185, 129, 0.35)", color: "#34d399" }}
+                                >
+                                  <RefreshCw size={13} className={testingClientRecoveryId === item.userId ? "animate-spin" : ""} />
+                                  <span>{testingClientRecoveryId === item.userId ? "Enviando..." : "Testar Envio"}</span>
+                                </button>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                </div>
+              )}
+            </div>
           </section>
         )}
 
@@ -7254,17 +7621,27 @@ export default function AdminCRM() {
                     />
                   </div>
 
-                  <div style={{display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: "8px"}}>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMasterSecurityStep(1);
-                        setMasterVerificationCode("");
-                      }}
-                      style={{background: "none", border: "none", color: "#a855f7", fontSize: "12px", cursor: "pointer", textDecoration: "underline"}}
-                    >
-                      Voltar e trocar número
-                    </button>
+                  <div style={{display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "10px", marginTop: "8px"}}>
+                    <div style={{display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap"}}>
+                      <button
+                        type="button"
+                        disabled={masterSecurityLoading || masterResendCooldown > 0}
+                        onClick={() => void handleResendMasterPhoneCode()}
+                        style={{background: "none", border: "none", color: masterResendCooldown > 0 ? "#64748b" : "#ec4899", fontSize: "12px", fontWeight: 700, cursor: masterResendCooldown > 0 ? "not-allowed" : "pointer", textDecoration: "underline"}}
+                      >
+                        {masterResendCooldown > 0 ? `Reenviar (${masterResendCooldown}s)` : "Enviar novamente"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setMasterSecurityStep(1);
+                          setMasterVerificationCode("");
+                        }}
+                        style={{background: "none", border: "none", color: "#a855f7", fontSize: "12px", cursor: "pointer", textDecoration: "underline"}}
+                      >
+                        Trocar número
+                      </button>
+                    </div>
 
                     <div style={{display: "flex", gap: "10px"}}>
                       <button
