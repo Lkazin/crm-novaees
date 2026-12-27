@@ -9,17 +9,13 @@ import {
 } from "@/lib/crm/commercial-catalog";
 import { billingQuote } from "@/lib/crm/billing";
 import { formatCentsToBrl, parseBrlToCents } from "@/lib/crm/checkout-provider";
+import { resolveCommercialWhatsappDigits } from "@/lib/crm/support-contact";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 function resolveCommercialWhatsapp(): string {
-  const raw =
-    process.env.NEXT_PUBLIC_COMMERCIAL_WHATSAPP ||
-    process.env.MASTER_NOTIFICATION_PHONE ||
-    process.env.CRM_MASTER_RECOVERY_WHATSAPP ||
-    "";
-  return raw.replace(/\D/g, "");
+  return resolveCommercialWhatsappDigits();
 }
 
 export async function GET() {

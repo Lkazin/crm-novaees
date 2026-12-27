@@ -1,7 +1,11 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
-import { Check, Copy, Globe, Link2, LockKeyhole, RefreshCw, Users, X } from "lucide-react";
+import { Check, Copy, Globe, Headphones, Link2, LockKeyhole, MessageCircle, RefreshCw, Users, X } from "lucide-react";
+import {
+  buildNovaesSupportWhatsappUrl,
+  NOVAESWEB_SUPPORT_WHATSAPP_DISPLAY,
+} from "@/lib/crm/support-contact";
 
 const DISMISS_KEY = "nw_private_panel_url_saved_v1";
 const PUBLIC_CLIENT_BASE = "/acesso-9f4k2m8x7q3p6v1z5n0w4r2b9d6c";
@@ -87,7 +91,16 @@ export function PrivateUrlBanner() {
             Copie e guarde o link exclusivo do seu painel
           </strong>
           <span style={{ fontSize: "12.5px", color: "#475569", lineHeight: 1.45 }}>
-            Por segurança, este endereço é aleatório e não pode ser adivinhado. Salve nos favoritos ou no seu WhatsApp — se perder, só entrando em contato com o suporte da NovaesWeb para receber novamente.
+            Por segurança, este endereço é aleatório e não pode ser adivinhado. Salve nos favoritos ou no seu WhatsApp — se perder, fale com o{" "}
+            <a
+              href={buildNovaesSupportWhatsappUrl("Olá! Preciso receber novamente o link exclusivo de acesso ao meu painel Novaes CRM IA.")}
+              target="_blank"
+              rel="noopener noreferrer"
+              style={{ color: "#6d28d9", fontWeight: 700, textDecoration: "underline" }}
+            >
+              suporte da NovaesWeb ({NOVAESWEB_SUPPORT_WHATSAPP_DISPLAY})
+            </a>{" "}
+            para receber novamente.
           </span>
           <code
             style={{
@@ -386,6 +399,87 @@ export function ClientAccessUrlsCard({ tenantId }: { tenantId?: string }) {
             </div>
           );
         })}
+      </div>
+
+      {/* SUPORTE OFICIAL NOVAESWEB NO WHATSAPP */}
+      <div
+        style={{
+          padding: "16px 18px",
+          borderRadius: "13px",
+          background: "linear-gradient(135deg, rgba(22, 163, 74, 0.08), rgba(124, 58, 237, 0.06))",
+          border: "1px solid rgba(22, 163, 74, 0.28)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          flexWrap: "wrap",
+          gap: "12px",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: "12px", flex: "1 1 260px" }}>
+          <div
+            style={{
+              width: "40px",
+              height: "40px",
+              borderRadius: "11px",
+              background: "#dcfce7",
+              border: "1px solid #86efac",
+              display: "grid",
+              placeItems: "center",
+              flexShrink: 0,
+            }}
+          >
+            <Headphones size={20} color="#15803d" />
+          </div>
+          <div>
+            <strong style={{ display: "block", fontSize: "14.5px", color: "#0f172a" }}>
+              Suporte Oficial NovaesWeb — WhatsApp {NOVAESWEB_SUPPORT_WHATSAPP_DISPLAY}
+            </strong>
+            <span style={{ fontSize: "12.5px", color: "#475569" }}>
+              Precisa de ajuda com conexão do WhatsApp, IA, planos ou recuperação de link? Fale direto com nossa equipe.
+            </span>
+          </div>
+        </div>
+        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap" }}>
+          <button
+            type="button"
+            onClick={() => void copyLink("support_phone", NOVAESWEB_SUPPORT_WHATSAPP_DISPLAY)}
+            style={{
+              padding: "9px 12px",
+              borderRadius: "10px",
+              border: "1px solid #cbd5e1",
+              background: "#ffffff",
+              color: "#334155",
+              fontWeight: 700,
+              fontSize: "12px",
+              cursor: "pointer",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "5px",
+            }}
+          >
+            {copiedId === "support_phone" ? <Check size={14} /> : <Copy size={14} />}
+            {copiedId === "support_phone" ? "Número copiado!" : NOVAESWEB_SUPPORT_WHATSAPP_DISPLAY}
+          </button>
+          <a
+            href={buildNovaesSupportWhatsappUrl("Olá! Sou cliente do NovaesWeb CRM IA e preciso de suporte.")}
+            target="_blank"
+            rel="noopener noreferrer"
+            style={{
+              padding: "9px 15px",
+              borderRadius: "10px",
+              background: "#16a34a",
+              color: "#ffffff",
+              fontWeight: 800,
+              fontSize: "12.5px",
+              textDecoration: "none",
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
+            }}
+          >
+            <MessageCircle size={15} /> Chamar Suporte no WhatsApp
+          </a>
+        </div>
       </div>
     </div>
   );

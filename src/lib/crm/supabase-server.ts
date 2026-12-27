@@ -41,27 +41,48 @@ export async function supabaseRows<T>(path: string, token: string): Promise<T> {
 export function privateJson(value: unknown, status = 200) {
   return Response.json(value,{status,headers:{"Cache-Control":"private, no-store","X-Content-Type-Options":"nosniff"}});
 }
+function parseAllowedHosts(raw: string | undefined): string[] {
+  if (!raw) return [];
+  return raw
+    .split(/[\s,;]+/)
+    .map((item) => item.trim().toLowerCase().replace(/^https?:\/\//, "").replace(/\/.*$/, "").replace(/:\d+$/, ""))
+    .filter(Boolean);
+}
+
 export function isAllowedOrigin(origin: string | null, requestUrl: string): boolean {
   if (!origin) return true;
   try {
     const o = new URL(origin);
     const u = new URL(requestUrl);
+    const oHost = o.hostname.toLowerCase();
+    const uHost = u.hostname.toLowerCase();
     if (o.origin === u.origin) return true;
     // Behind reverse proxies (Railway, Vercel, Nginx), TLS terminates at the edge
     // so requestUrl can be http://<host> while Origin is https://<host>.
-    if (o.hostname === u.hostname && (o.protocol === "https:" || o.protocol === "http:")) return true;
-    const railwayDomain = (process.env.RAILWAY_PUBLIC_DOMAIN ?? "").trim().toLowerCase();
-    if (railwayDomain && o.protocol === "https:" && o.hostname.toLowerCase() === railwayDomain) return true;
-    const customDomain = (process.env.CRM_CUSTOM_DOMAIN ?? "crm.novaesweb.site").trim().toLowerCase();
-    if (customDomain && o.protocol === "https:" && o.hostname.toLowerCase() === customDomain) return true;
-    const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL ?? "").trim();
-    if (siteUrl) {
-      try {
-        if (o.origin === new URL(siteUrl).origin) return true;
-      } catch {}
+    if (oHost === uHost && (o.protocol === "https:" || o.protocol === "http:")) return true;
+
+    if (o.protocol === "https:") {
+      // Railway switches RAILWAY_PUBLIC_DOMAIN to the custom domain once attached,
+      // while the Master panel can still be accessed via the service's Railway URL
+      // (RAILWAY_STATIC_URL / RAILWAY_SERVICE_CRM_AI_APP_URL). Allow all configured
+      // first-party hosts while keeping strict CSRF protection against third-party origins.
+      const allowedHosts = new Set<string>([
+        ...parseAllowedHosts(process.env.RAILWAY_PUBLIC_DOMAIN),
+        ...parseAllowedHosts(process.env.RAILWAY_STATIC_URL),
+        ...parseAllowedHosts(process.env.RAILWAY_SERVICE_CRM_AI_APP_URL),
+        ...parseAllowedHosts(process.env.CRM_CUSTOM_DOMAIN ?? "crm.novaesweb.site"),
+        ...parseAllowedHosts(process.env.APP_PUBLIC_HOSTS),
+        ...parseAllowedHosts(process.env.APP_ADMIN_HOSTS),
+        ...parseAllowedHosts(process.env.APP_SITE_HOSTS),
+        ...parseAllowedHosts(process.env.APP_CLIENT_HOSTS),
+        ...parseAllowedHosts(process.env.NEXT_PUBLIC_SITE_URL),
+        "crm-ai-app-production.up.railway.app",
+      ]);
+      if (allowedHosts.has(oHost)) return true;
     }
+
     const localHosts = ["localhost", "127.0.0.1", "host.docker.internal", "0.0.0.0"];
-    if (localHosts.includes(o.hostname) && localHosts.includes(u.hostname)) return true;
+    if (localHosts.includes(oHost) && localHosts.includes(uHost)) return true;
     return false;
   } catch {
     return false;

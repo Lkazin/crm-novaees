@@ -148,7 +148,7 @@ const prices = {
 let currentPeriod = "monthly";
 let selectedInterestPlan = "";
 let directCheckoutMode = false;
-let commercialWhatsappDigits = "";
+let commercialWhatsappDigits = "5521981309575";
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
@@ -262,7 +262,8 @@ async function syncLiveMasterPlans() {
     const data = await res.json();
 
     if (typeof data.commercialWhatsapp === "string") {
-      commercialWhatsappDigits = data.commercialWhatsapp.replace(/\D/g, "");
+      const cleaned = data.commercialWhatsapp.replace(/\D/g, "");
+      if (cleaned.length >= 10) commercialWhatsappDigits = cleaned;
     }
 
     if (Array.isArray(data.plans)) {

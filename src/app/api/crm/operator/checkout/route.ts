@@ -35,17 +35,13 @@ import {
   type StoredAsaasBilling,
   type StoredAsaasInvoice,
 } from "@/lib/crm/asaas-activation";
+import { resolveCommercialWhatsappDigits } from "@/lib/crm/support-contact";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 function resolveCommercialWhatsapp(): string {
-  const raw =
-    process.env.NEXT_PUBLIC_COMMERCIAL_WHATSAPP ||
-    process.env.MASTER_NOTIFICATION_PHONE ||
-    process.env.CRM_MASTER_RECOVERY_WHATSAPP ||
-    "";
-  return raw.replace(/\D/g, "");
+  return resolveCommercialWhatsappDigits();
 }
 
 /**

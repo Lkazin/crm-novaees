@@ -24,6 +24,7 @@ import {
   Zap
 } from "lucide-react";
 import styles from "./PortalLogin.module.css";
+import { buildNovaesSupportWhatsappUrl, NOVAESWEB_SUPPORT_WHATSAPP_DISPLAY } from "@/lib/crm/support-contact";
 import LightningBackground from "./LightningBackground";
 
 export default function PortalLogin({ scope }: { scope: "master" | "client" }) {
@@ -1030,14 +1031,14 @@ export default function PortalLogin({ scope }: { scope: "master" | "client" }) {
 
           <div className={styles.footerLinks}>
             <a
-              href="https://wa.me/5551981964238?text=Ol%C3%A1%2C%20preciso%20de%20ajuda%20com%20o%20acesso%20ao%20NovaesWeb%20CRM%20IA"
+              href={buildNovaesSupportWhatsappUrl("Olá, preciso de ajuda com o acesso ao NovaesWeb CRM IA")}
               target="_blank"
               rel="noopener noreferrer"
               className={styles.footerHelpLink}
-              title="Falar com o suporte NovaesWeb pelo WhatsApp"
+              title={`Falar com o suporte NovaesWeb pelo WhatsApp ${NOVAESWEB_SUPPORT_WHATSAPP_DISPLAY}`}
             >
               <Headphones size={13} />
-              <span>Dúvidas com o acesso? Fale no WhatsApp</span>
+              <span>Suporte WhatsApp: {NOVAESWEB_SUPPORT_WHATSAPP_DISPLAY}</span>
             </a>
             <span className={styles.footerDot}>•</span>
             <span className={styles.footerCopyright}>

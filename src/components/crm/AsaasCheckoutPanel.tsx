@@ -18,6 +18,10 @@ import {
   AlertCircle,
   X,
 } from "lucide-react";
+import {
+  buildNovaesSupportWhatsappUrl,
+  NOVAESWEB_SUPPORT_WHATSAPP_DIGITS,
+} from "@/lib/crm/support-contact";
 
 type CheckoutBreakdown = {
   planId: string;
@@ -402,12 +406,11 @@ export function AsaasCheckoutPanel({
 
   const selectedPlan = payload.plans.find((p) => p.id === selectedPlanId) || payload.plans[0];
   const breakdown = billingCycle === "annual" ? selectedPlan.annual : selectedPlan.monthly;
-  const whatsappDigits = payload.commercialWhatsapp || "";
-  const enterpriseWhatsappHref = whatsappDigits
-    ? `https://wa.me/${whatsappDigits.startsWith("55") ? whatsappDigits : `55${whatsappDigits}`}?text=${encodeURIComponent(
-        `Olá! Quero contratar o plano Empresarial do Novaes CRM IA para minha empresa (${customerName || ""}).`
-      )}`
-    : "";
+  const whatsappDigits = payload.commercialWhatsapp || NOVAESWEB_SUPPORT_WHATSAPP_DIGITS;
+  const enterpriseWhatsappHref = buildNovaesSupportWhatsappUrl(
+    `Olá! Quero contratar o plano Empresarial do Novaes CRM IA para minha empresa (${customerName || ""}).`,
+    whatsappDigits
+  );
 
   return (
     <section

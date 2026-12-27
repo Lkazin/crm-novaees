@@ -25,6 +25,10 @@ import {
   Layers,
 } from "lucide-react";
 import styles from "./ClientSidebar.module.css";
+import {
+  buildNovaesSupportWhatsappUrl,
+  NOVAESWEB_SUPPORT_WHATSAPP_DISPLAY,
+} from "@/lib/crm/support-contact";
 
 function searchable(value: string) {
   return value.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLocaleLowerCase("pt-BR").trim();
@@ -460,6 +464,30 @@ export const ClientSidebar: React.FC<ClientSidebarProps> = ({
             <ChevronRight size={14} className={styles.neonNavArrow} />
           </button>
           )}
+
+          {/* Suporte Oficial NovaesWeb via WhatsApp */}
+          <a
+            href={buildNovaesSupportWhatsappUrl("Olá! Sou cliente do NovaesWeb CRM IA e preciso de suporte.")}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={styles.neonNavItem}
+            title={`Suporte NovaesWeb no WhatsApp: ${NOVAESWEB_SUPPORT_WHATSAPP_DISPLAY}`}
+            aria-label={`Suporte NovaesWeb no WhatsApp ${NOVAESWEB_SUPPORT_WHATSAPP_DISPLAY}`}
+            style={{ textDecoration: "none" }}
+          >
+            <span className={`${styles.neonNavIcon} ${styles.neonIconGreen}`}>
+              <Headphones size={17} />
+            </span>
+            <span className={styles.neonNavLabel}>
+              Suporte NovaesWeb
+              {!isCollapsed && (
+                <small style={{ display: "block", fontSize: "10.5px", opacity: 0.85, fontWeight: 600 }}>
+                  {NOVAESWEB_SUPPORT_WHATSAPP_DISPLAY}
+                </small>
+              )}
+            </span>
+            <ChevronRight size={14} className={styles.neonNavArrow} />
+          </a>
         </div>
       </div>
       )}
