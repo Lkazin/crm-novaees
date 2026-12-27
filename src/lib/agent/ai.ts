@@ -329,7 +329,9 @@ export async function generateAnswer(
 ): Promise<string> {
   const url = cfg.aiUrl.replace(/\/$/, "") + "/chat/completions";
   const rawPrimary = storeContext?.primaryModel || cfg.aiModel || "auto/gpt";
-  const primary = rawPrimary === "auto" ? "auto/gpt" : rawPrimary;
+  const primary = rawPrimary === "auto"
+    ? (cfg.aiModel && cfg.aiModel !== "auto" ? cfg.aiModel : "auto/gpt")
+    : rawPrimary;
   const fallback = storeContext?.fallbackModel;
   const models = storeContext?.allowFallback === true ? approvedModels(primary, fallback) : (/^[a-zA-Z0-9_.:/-]{1,140}$/.test(primary) ? [primary] : []);
   if (!models.length) throw new Error("Modelo de IA nao autorizado");
