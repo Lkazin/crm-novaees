@@ -102,7 +102,7 @@ export function CommercialPlansComparison({plans,featureStates,currentPlanId,onR
           <p style={{margin:0,fontSize:13}}>{plan.quotaLimit.toLocaleString("pt-BR")} respostas da IA {plan.isTrial ? "no teste" : "por mês"}<br />{plan.maxWhatsappConnections} WhatsApp(s) · {plan.maxOperators} acesso(s), incluindo o titular</p>
           <ul style={{paddingLeft:18,fontSize:12,lineHeight:1.8}}>{Object.values(featureStates).map(feature => <li key={feature.id} style={{color:plan.features.includes(feature.id)?"#e9dcf7":"#8e87a2"}}>{plan.features.includes(feature.id) ? "✓ " : "— "}{feature.name}</li>)}</ul>
           <p style={{fontSize:12}}>{plan.id === "crm-enterprise" ? "Suporte prioritário + auxílio na configuração" : plan.id === "crm-professional" ? "Suporte prioritário" : "Suporte padrão"}</p>
-          {currentPlanId === plan.id ? <strong style={{marginTop:"auto",color:"#85e6b5"}}>Seu plano atual</strong> : plan.isTrial ? <p style={{fontSize:12,marginTop:"auto"}}>Teste inicial de 7 dias, sem cartão de crédito.</p> : <button type="button" className="op-primary" style={{marginTop:"auto",...(plan.id === "crm-professional" ? {background:"linear-gradient(110deg,#7c3aed,#2563eb)"} : {})}} onClick={()=>onRequestUpgrade(plan.id,`Interesse no plano ${plan.name}`)}>Escolher {plan.name}</button>}
+          {currentPlanId === plan.id ? <strong style={{marginTop:"auto",color:"var(--crm-success)"}}>Seu plano atual</strong> : plan.isTrial ? <p style={{fontSize:12,marginTop:"auto"}}>Teste inicial de 7 dias, sem cartão de crédito.</p> : <button type="button" className="op-primary" style={{marginTop:"auto",...(plan.id === "crm-professional" ? {background:"linear-gradient(110deg,#7c3aed,#2563eb)"} : {})}} onClick={()=>onRequestUpgrade(plan.id,`Interesse no plano ${plan.name}`)}>Escolher {plan.name}</button>}
         </article>)}
       </div>}
     <p style={{marginTop:20}}><strong>{RECHARGE_DESCRIPTION}</strong></p>
@@ -1837,7 +1837,7 @@ export function UpgradeRequestModal({
               <select
                 value={selectedPlan}
                 onChange={e => setSelectedPlan(e.target.value)}
-                style={{ width: "100%", marginTop: "6px", padding: "11px 12px", borderRadius: "10px", background: "#141124", border: "1px solid var(--crm-border)", color: "var(--crm-ink)", fontSize: "14px" }}
+                style={{ width: "100%", marginTop: "6px", padding: "11px 12px", borderRadius: "10px", background: "var(--crm-field)", border: "1px solid var(--crm-border)", color: "var(--crm-ink)", fontSize: "14px" }}
               >
                 <option value="" disabled>Selecione um plano publicado</option>
                 {plans.filter(plan => !plan.isTrial && plan.name !== currentPlanName).map(plan => <option key={plan.id} value={plan.id}>{plan.name} — R$ {plan.price}/mês ({plan.quotaLimit.toLocaleString("pt-BR")} mensagens IA · {plan.maxWhatsappConnections} WhatsApp(s) · {plan.maxOperators} operador(es))</option>)}
@@ -1937,7 +1937,7 @@ export function UpgradeRequestModal({
                 value={notes}
                 onChange={e => setNotes(e.target.value)}
                 placeholder="Ex.: PIX realizado por João Silva / Comprovante enviado via WhatsApp"
-                style={{ width: "100%", marginTop: "6px", padding: "10px 12px", borderRadius: "10px", background: "#141124", border: "1px solid var(--crm-border)", color: "var(--crm-ink)", fontSize: "13px" }}
+                style={{ width: "100%", marginTop: "6px", padding: "10px 12px", borderRadius: "10px", background: "var(--crm-field)", border: "1px solid var(--crm-border)", color: "var(--crm-ink)", fontSize: "13px" }}
               />
             </label>
 
@@ -2331,7 +2331,7 @@ export function RechargeMessagesModal({
 
               {/* Chave PIX com botão Copiar */}
               <div style={{
-                background: "rgba(0, 0, 0, 0.45)",
+                background: "var(--crm-card-soft)",
                 border: "1px solid var(--crm-border)",
                 borderRadius: "10px",
                 padding: "10px 14px",

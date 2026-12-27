@@ -95,6 +95,43 @@ export async function GET(req: NextRequest) {
     const tenants = await rTenant.json();
     const channels = await rCh.json();
     if (!Array.isArray(tenants) || tenants.length !== 1 || !Array.isArray(channels)) return NextResponse.json({ error: "channel_verification_unavailable" }, { status: 503 });
+
+    // Quando allSlots=1, valida tambem na Evolution API qualquer outro espaco que ainda esteja
+    // marcado como "connected" no banco (evita fantasma de instancia antiga ja desconectada).
+    if (includeAllSlots && key) {
+      const staleConnected = channels.filter(
+        (c: { instance_name: string; status: string }) =>
+          (c.status === "connected" || c.status === "open") && c.instance_name !== instanceName
+      );
+      if (staleConnected.length > 0) {
+        await Promise.all(
+          staleConnected.map(async (c: { instance_name: string; status: string }) => {
+            try {
+              const stRes = await fetch(`${url}/instance/connectionState/${encodeURIComponent(c.instance_name)}`, {
+                headers: { apikey: key },
+                cache: "no-store",
+                signal: AbortSignal.timeout(4000)
+              });
+              let liveOpen = false;
+              if (stRes.ok) {
+                const stJson = await stRes.json().catch(() => null);
+                const liveState = stJson?.instance?.state ?? stJson?.state ?? "close";
+                liveOpen = liveState === "open";
+              }
+              if (!liveOpen && (stRes.status === 404 || stRes.ok)) {
+                c.status = "disconnected";
+                await fetch(`${supaUrl}/rest/v1/crm_channels?instance_name=eq.${encodeURIComponent(c.instance_name)}&tenant_id=eq.${tenantId}`, {
+                  method: "PATCH",
+                  headers: { apikey: supaKey, Authorization: "Bearer " + supaKey, "Content-Type": "application/json" },
+                  body: JSON.stringify({ status: "disconnected" })
+                }).catch(() => {});
+              }
+            } catch {}
+          })
+        );
+      }
+    }
+
     const slots = buildTenantWhatsappSlots(tenants[0].name, channels, masterAuth.authorized ? { maxWhatsappConnections: 5, isSuspended: false } : effectivePlan);
     if (includeAllSlots) whatsappSlots = slots;
     const isChannelPausedByDowngrade = channels.some((c: { instance_name: string; status: string }) => c.instance_name === instanceName && c.status === "paused");

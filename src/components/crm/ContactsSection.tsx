@@ -197,7 +197,7 @@ export default function ContactsSection(props: ContactsSectionProps) {
                 )}
 
                 {contactNotice && (
-                  <div style={{padding: "12px 16px", borderRadius: "10px", background: "rgba(10, 46, 32, 0.8)", border: "1px solid #00db8c", color: "var(--crm-success)", marginBottom: "16px", display: "flex", alignItems: "center", gap: "8px"}}>
+                  <div style={{padding: "12px 16px", borderRadius: "10px", background: "var(--crm-success-soft)", border: "1px solid var(--crm-success-border)", color: "var(--crm-success)", marginBottom: "16px", display: "flex", alignItems: "center", gap: "8px"}}>
                     <CheckCircle2 size={16} color="var(--crm-success)"/>
                     <span>{contactNotice}</span>
                   </div>

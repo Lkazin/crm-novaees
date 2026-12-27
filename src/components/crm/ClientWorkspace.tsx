@@ -1373,6 +1373,8 @@ export default function ClientWorkspace({
         setConnectedPhone(null);
         setConnectedProfile(null);
         setQrExpiresIn(0);
+        setSelected("");
+        setMobileChatOpen(false);
         setWhatsappSlots(prev => prev.map(s => s.slot === selectedWhatsappSlot ? { ...s, status: "disconnected", phoneNumber: undefined, profileName: undefined } : s));
         setActiveTab("whatsapp");
         setQrNotice(data.message || "Instância apagada com sucesso! O WhatsApp foi desconectado.");
@@ -3139,7 +3141,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
             {activeTab !== "plano" && activeFeatureBlocked && <FeatureUnavailable feature={isSuspended && activeFeatureState ? {...activeFeatureState,state:"suspended"} : activeFeatureState} onUpgrade={openUpgradeRequest}/>}
             <fieldset disabled={activeFeatureBlocked} style={{border:0,padding:0,margin:0,minWidth:0}}>
 
-            {["atendimentos","plano"].includes(activeTab) && (
+            {(activeTab === "plano" || (activeTab === "atendimentos" && hasConnectedWhatsapp)) && (
               <section className={styles.metrics} aria-label="Resumo da operação">
                 <button type="button" className={styles.metric} onClick={()=>{ if (canAccessTab("whatsapp")) setActiveTab("whatsapp"); }}>
                   <span className={styles.metricIcon}><Smartphone size={21}/></span><span className={styles.metricLabel}>WhatsApp da empresa</span>
@@ -3477,12 +3479,12 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                 {/* 4. CENTRAL DE ATENDIMENTO - RESUMO COMPACTO NA TELA INICIAL */}
                 <section
                   style={{
-                    background: "linear-gradient(145deg, #181024 0%, #130c1d 100%)",
-                    border: "1px solid #38254a",
+                    background: "var(--crm-card)",
+                    border: "1px solid var(--crm-border)",
                     borderRadius: "16px",
                     padding: "22px 24px",
                     marginBottom: "22px",
-                    boxShadow: "0 6px 22px rgba(0, 0, 0, 0.28)",
+                    boxShadow: "0 1px 3px rgba(15, 23, 42, 0.05), 0 4px 14px rgba(15, 23, 42, 0.03)",
                     position: "relative",
                     overflow: "hidden"
                   }}
@@ -3493,18 +3495,18 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                         width: "44px",
                         height: "44px",
                         borderRadius: "12px",
-                        background: "#2a172b",
-                        border: "1px solid #593556",
+                        background: "var(--crm-accent-soft)",
+                        border: "1px solid var(--crm-accent-border)",
                         display: "grid",
                         placeItems: "center"
                       }}>
-                        <Sparkles size={20} color="#e6a8cb" />
+                        <Sparkles size={20} color="var(--crm-accent)" />
                       </div>
                       <div>
                         <h2 style={{margin: 0, fontSize: "19px", fontWeight: 800, color: "var(--crm-ink)", letterSpacing: "-0.3px"}}>
                           Status Operacional da Empresa
                         </h2>
-                        <p style={{margin: "2px 0 0", color: "#c0b2cc", fontSize: "13px"}}>
+                        <p style={{margin: "2px 0 0", color: "var(--crm-muted)", fontSize: "13px"}}>
                           Acompanhe em tempo real o que está ativo e funcionando no seu atendimento
                         </p>
                       </div>
@@ -3515,9 +3517,9 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                         borderRadius: "999px",
                         fontSize: "12px",
                         fontWeight: 700,
-                        background: "rgba(139, 92, 246, 0.15)",
-                        color: "var(--crm-muted)",
-                        border: "1px solid rgba(139, 92, 246, 0.3)"
+                        background: "var(--crm-accent-soft)",
+                        color: "var(--crm-accent)",
+                        border: "1px solid var(--crm-accent-border)"
                       }}>
                         Plano: {data?.plan?.name || (data?.plan?.isTrial ? "Teste Grátis" : "Plano não confirmado")}
                       </span>
@@ -3533,7 +3535,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                   }}>
                     {/* 1. WhatsApps Conectados */}
                     <div style={{
-                      background: "var(--crm-card-soft)",
+                      background: "var(--crm-card)",
                       border: "1px solid var(--crm-border)",
                       borderRadius: "14px",
                       padding: "16px",
@@ -3551,7 +3553,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                       <span style={{
                         fontSize: "11px",
                         fontWeight: 700,
-                        color: (whatsappSlots.filter(s => s.status === "connected" && s.unlocked).length > 0 || qrState === "open") ? "#00db8c" : "#f59e0b",
+                        color: (whatsappSlots.filter(s => s.status === "connected" && s.unlocked).length > 0 || qrState === "open") ? "var(--crm-success)" : "var(--crm-warn)",
                         display: "flex",
                         alignItems: "center",
                         gap: "4px"
@@ -3562,7 +3564,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
 
                     {/* 2. Equipe Cadastrada */}
                     <div style={{
-                      background: "var(--crm-card-soft)",
+                      background: "var(--crm-card)",
                       border: "1px solid var(--crm-border)",
                       borderRadius: "14px",
                       padding: "16px",
@@ -3572,7 +3574,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                     }}>
                       <div style={{display: "flex", justifyContent: "space-between", alignItems: "center"}}>
                         <span style={{fontSize: "12px", color: "var(--crm-muted)", fontWeight: 600}}>Equipe cadastrada</span>
-                        <Users size={16} color="#8b5cf6" />
+                        <Users size={16} color="var(--crm-accent)" />
                       </div>
                       <div style={{fontSize: "22px", fontWeight: 800, color: "var(--crm-ink)"}}>
                         {Math.min(data?.plan?.maxOperators ?? 1, teamOperators.filter(o => o.status === "active").length + 1)} de {data?.plan?.maxOperators ?? 1}
@@ -3580,7 +3582,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                       <span style={{
                         fontSize: "11px",
                         fontWeight: 700,
-                        color: (teamOperators.filter(o => o.status === "active").length + 1) >= (data?.plan?.maxOperators ?? 1) ? "#f59e0b" : "#c4b5fd",
+                        color: (teamOperators.filter(o => o.status === "active").length + 1) >= (data?.plan?.maxOperators ?? 1) ? "var(--crm-warn)" : "var(--crm-accent)",
                         display: "flex",
                         alignItems: "center",
                         gap: "4px"
@@ -3591,7 +3593,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
 
                     {/* 3. IA da NovaesWeb */}
                     <div style={{
-                      background: "var(--crm-card-soft)",
+                      background: "var(--crm-card)",
                       border: "1px solid var(--crm-border)",
                       borderRadius: "14px",
                       padding: "16px",
@@ -3613,7 +3615,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                       <span style={{
                         fontSize: "11px",
                         fontWeight: 700,
-                        color: isSuspended ? "#f43f5e" : (whatsappSlots.filter(s => s.status === "connected" && s.unlocked).length > 0 || qrState === "open") ? "#00db8c" : "#f59e0b",
+                        color: isSuspended ? "var(--crm-danger)" : (whatsappSlots.filter(s => s.status === "connected" && s.unlocked).length > 0 || qrState === "open") ? "var(--crm-success)" : "var(--crm-warn)",
                         display: "flex",
                         alignItems: "center",
                         gap: "4px"
@@ -3624,8 +3626,8 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
 
                     {/* 4. Conversas Aguardando Humano */}
                     <div style={{
-                      background: pendingHumanList.length > 0 ? "rgba(239, 68, 68, 0.08)" : "rgba(255, 255, 255, 0.03)",
-                      border: `1px solid ${pendingHumanList.length > 0 ? "rgba(239, 68, 68, 0.35)" : "var(--crm-border)"}`,
+                      background: pendingHumanList.length > 0 ? "var(--crm-danger-soft)" : "var(--crm-card)",
+                      border: `1px solid ${pendingHumanList.length > 0 ? "var(--crm-danger-border)" : "var(--crm-border)"}`,
                       borderRadius: "14px",
                       padding: "16px",
                       display: "flex",
@@ -3634,15 +3636,15 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                     }}>
                       <div style={{display: "flex", justifyContent: "space-between", alignItems: "center"}}>
                         <span style={{fontSize: "12px", color: "var(--crm-muted)", fontWeight: 600}}>Aguardando humano</span>
-                        <Inbox size={16} color={pendingHumanList.length > 0 ? "#ef4444" : "#aba8bf"} />
+                        <Inbox size={16} color={pendingHumanList.length > 0 ? "var(--crm-danger)" : "var(--crm-muted)"} />
                       </div>
-                      <div style={{fontSize: "22px", fontWeight: 800, color: pendingHumanList.length > 0 ? "#fca5a5" : "#fff"}}>
+                      <div style={{fontSize: "22px", fontWeight: 800, color: pendingHumanList.length > 0 ? "var(--crm-danger)" : "var(--crm-ink)"}}>
                         {pendingHumanList.length}
                       </div>
                       <span style={{
                         fontSize: "11px",
                         fontWeight: 700,
-                        color: pendingHumanList.length > 0 ? "#ef4444" : "#00db8c",
+                        color: pendingHumanList.length > 0 ? "var(--crm-danger)" : "var(--crm-success)",
                         display: "flex",
                         alignItems: "center",
                         gap: "4px"
@@ -3678,7 +3680,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                         fontSize: "14px",
                         border: "none",
                         cursor: "pointer",
-                        boxShadow: "0 4px 16px rgba(16, 185, 129, 0.35)",
+                        boxShadow: "0 2px 8px rgba(16, 185, 129, 0.25)",
                         transition: "all 0.2s"
                       }}
                     >
@@ -3695,13 +3697,13 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                         gap: "8px",
                         padding: "12px 20px",
                         borderRadius: "12px",
-                        background: "linear-gradient(135deg, #7c3aed, #ec4899)",
+                        background: "var(--grad-primary)",
                         color: "#ffffff",
                         fontWeight: 700,
                         fontSize: "14px",
                         border: "none",
                         cursor: "pointer",
-                        boxShadow: "0 4px 16px rgba(124, 58, 237, 0.35)",
+                        boxShadow: "0 2px 8px rgba(109, 40, 217, 0.25)",
                         transition: "all 0.2s"
                       }}
                     >
@@ -3718,16 +3720,17 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                         gap: "8px",
                         padding: "12px 20px",
                         borderRadius: "12px",
-                        background: "rgba(236, 72, 153, 0.12)",
-                        border: "1px solid rgba(236, 72, 153, 0.4)",
-                        color: "var(--crm-accent)",
+                        background: "#ffffff",
+                        border: "1px solid #cbd5e1",
+                        color: "#0f172a",
                         fontWeight: 700,
                         fontSize: "14px",
                         cursor: "pointer",
+                        boxShadow: "0 1px 2px rgba(15, 23, 42, 0.06)",
                         transition: "all 0.2s"
                       }}
                     >
-                      <Sparkles size={17} />
+                      <Sparkles size={17} color="#0f172a" />
                       Comprar mais mensagens (R$ 20 = 100)
                     </button>
                   </div>
@@ -4297,7 +4300,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                 </details>
 
                 {aiNotice && (
-                  <div style={{padding: "14px 18px", borderRadius: "12px", background: "rgba(10, 46, 32, 0.8)", border: "1px solid #00db8c", color: "var(--crm-success)", display: "flex", alignItems: "center", gap: "10px"}}>
+                  <div style={{padding: "14px 18px", borderRadius: "12px", background: "var(--crm-success-soft)", border: "1px solid var(--crm-success-border)", color: "var(--crm-success)", display: "flex", alignItems: "center", gap: "10px"}}>
                     <CheckCircle2 size={20} color="var(--crm-success)" style={{flexShrink: 0}}/>
                     <span style={{fontSize: "14px"}} role="status">{aiNotice}</span>
                   </div>
@@ -4661,7 +4664,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                         alignSelf: m.role === "user" ? "flex-end" : "flex-start",
                         padding: "12px 16px",
                         borderRadius: "14px",
-                        background: m.role === "user" ? "var(--grad-primary)" : m.isEscalation ? "linear-gradient(135deg, #2b141e, #1a0f18)" : "#221c38",
+                        background: m.role === "user" ? "var(--grad-primary)" : m.isEscalation ? "var(--crm-danger-soft)" : "var(--crm-card)",
                         border: "1px solid",
                         borderColor: m.role === "user" ? "#ec4899" : m.isEscalation ? "#ef4444" : "#443963",
                         color: "white"
@@ -4772,7 +4775,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                 </div>
 
                 {hoursNotice && (
-                  <div style={{padding: "14px 18px", borderRadius: "12px", background: "rgba(10, 46, 32, 0.85)", border: "1px solid #00db8c", color: "var(--crm-success)", display: "flex", alignItems: "center", gap: "10px"}}>
+                  <div style={{padding: "14px 18px", borderRadius: "12px", background: "var(--crm-success-soft)", border: "1px solid var(--crm-success-border)", color: "var(--crm-success)", display: "flex", alignItems: "center", gap: "10px"}}>
                     <CheckCircle2 size={20} color="var(--crm-success)" style={{flexShrink: 0}}/>
                     <span style={{fontSize: "14px", fontWeight: 600}}>{hoursNotice}</span>
                   </div>
@@ -5273,33 +5276,68 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
 
             {/* SEÇÃO 3: ATENDIMENTOS E CONVERSAS */}
             {activeTab === "atendimentos" && (!viewerAllowedTabs || viewerAllowedTabs.includes("atendimentos")) && (
-              <>
-                {!hasConnectedWhatsapp && (
+              !hasConnectedWhatsapp ? (
+                <section
+                  className="op-card"
+                  role="status"
+                  aria-live="polite"
+                  style={{
+                    background: "var(--crm-card)",
+                    border: "1px solid var(--crm-border)",
+                    borderRadius: "16px",
+                    padding: "48px 28px",
+                    textAlign: "center",
+                    display: "flex",
+                    flexDirection: "column",
+                    alignItems: "center",
+                    gap: "14px",
+                    maxWidth: "620px",
+                    margin: "24px auto"
+                  }}
+                >
                   <div
-                    role="status"
-                    aria-live="polite"
                     style={{
-                      display: "flex",
-                      alignItems: "flex-start",
-                      gap: "10px",
-                      padding: "12px 14px",
-                      marginBottom: "14px",
-                      borderRadius: "10px",
-                      border: "1px solid rgba(245, 158, 11, 0.45)",
-                      background: "rgba(245, 158, 11, 0.10)",
-                      color: "var(--crm-warn)",
-                      fontSize: "13px",
-                      lineHeight: 1.5,
+                      width: "60px",
+                      height: "60px",
+                      borderRadius: "16px",
+                      background: "var(--crm-danger-soft)",
+                      border: "1px solid var(--crm-danger-border)",
+                      display: "grid",
+                      placeItems: "center",
+                      color: "var(--crm-danger)"
                     }}
                   >
-                    <span aria-hidden="true" style={{ fontSize: "15px", lineHeight: 1.2 }}>⚠</span>
-                    <span>
-                      <strong style={{ color: "var(--crm-warn)" }}>WhatsApp desconectado.</strong>{" "}
-                      O histórico continua disponível para consulta, mas não é possível enviar
-                      mensagens até reconectar na aba WhatsApp.
-                    </span>
+                    <Smartphone size={28} />
                   </div>
-                )}
+                  <h2 style={{ margin: 0, fontSize: "20px", fontWeight: 800, color: "var(--crm-ink)" }}>
+                    Atendimento ao Vivo desconectado
+                  </h2>
+                  <p style={{ margin: 0, fontSize: "14px", lineHeight: 1.6, color: "var(--crm-muted)", maxWidth: "460px" }}>
+                    O WhatsApp da empresa foi desconectado. Para usar o Atendimento ao Vivo e conversar com seus clientes em tempo real, conecte um número de WhatsApp primeiro.
+                  </p>
+                  {canAccessTab("whatsapp") && (
+                    <button
+                      type="button"
+                      className="op-primary"
+                      onClick={() => setActiveTab("whatsapp")}
+                      style={{
+                        marginTop: "6px",
+                        padding: "12px 22px",
+                        borderRadius: "10px",
+                        fontWeight: 700,
+                        fontSize: "14px",
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "8px",
+                        cursor: "pointer"
+                      }}
+                    >
+                      <QrCode size={16} /> Conectar WhatsApp agora
+                    </button>
+                  )}
+                </section>
+              ) : (
+              <>
                 {/* Alerta Inteligente de Franquia (se >= 80% consumida) */}
                 <ConsumptionAlertBanner
                   quotaUsed={quotaData.quotaUsed}
@@ -5389,7 +5427,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                         <div
                           key={col.id}
                           style={{
-                            background: "rgba(22, 18, 38, 0.85)",
+                            background: "var(--crm-card-soft)",
                             border: `1px solid ${col.border}40`,
                             borderRadius: "14px",
                             padding: "14px",
@@ -5440,7 +5478,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                   <div
                                     key={c.id}
                                     style={{
-                                      background: "rgba(10, 8, 20, 0.9)",
+                                      background: "var(--crm-card)",
                                       border: "1px solid var(--crm-border)",
                                       borderRadius: "10px",
                                       padding: "12px",
@@ -6715,7 +6753,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                               padding: "8px 12px",
                               marginTop: "10px",
                               borderRadius: "10px",
-                              background: "rgba(20, 16, 36, 0.96)",
+                              background: "var(--crm-card)",
                               border: "1px solid rgba(236, 72, 153, 0.4)"
                             }}
                           >
@@ -7289,8 +7327,8 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                 flex: 1,
                                 padding: "10px 14px",
                                 borderRadius: "10px",
-                                background: composerMode === "note" ? "rgba(245, 158, 11, 0.1)" : "#141124",
-                                border: composerMode === "note" ? "1px solid rgba(251, 191, 36, 0.55)" : "1px solid rgba(236, 72, 153, 0.35)",
+                                background: composerMode === "note" ? "var(--crm-warn-soft)" : "var(--crm-field)",
+                                border: composerMode === "note" ? "1px solid var(--crm-warn-border)" : "1px solid var(--crm-border-strong)",
                                 color: composerMode === "note" ? "#fef3c7" : "#fff",
                                 fontSize: "14px",
                                 lineHeight: "1.4",
@@ -7346,6 +7384,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                 </section>
                 )}
               </>
+              )
             )}
 
             {/* SEÇÃO EQUIPE & OPERADORES (ETAPA 7) */}
@@ -7972,19 +8011,19 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                     gap: "14px",
                     padding: "18px",
                     borderRadius: "14px",
-                    background: "rgba(15, 11, 28, 0.6)",
+                    background: "var(--crm-card-soft)",
                     border: "1px solid var(--crm-border)"
                   }}>
                     <div>
-                      <strong style={{ fontSize: "13px", color: "var(--crm-ink-2)", display: "flex", alignItems: "center", gap: "6px" }}>
-                        <ShieldCheck size={15} color="#c084fc" /> Isolamento Multi-Empresa
+                      <strong style={{ fontSize: "13px", color: "var(--crm-ink)", display: "flex", alignItems: "center", gap: "6px" }}>
+                        <ShieldCheck size={15} color="var(--crm-accent)" /> Isolamento Multi-Empresa
                       </strong>
                       <p style={{ margin: "4px 0 0", fontSize: "12px", color: "var(--crm-muted)", lineHeight: "1.4" }}>
                         Seu WhatsApp fica vinculado estritamente à sua conta autorizada. Nenhuma outra empresa tem acesso ao seu número.
                       </p>
                     </div>
                     <div>
-                      <strong style={{ fontSize: "13px", color: "var(--crm-ink-2)", display: "flex", alignItems: "center", gap: "6px" }}>
+                      <strong style={{ fontSize: "13px", color: "var(--crm-ink)", display: "flex", alignItems: "center", gap: "6px" }}>
                         <Lock size={15} color="var(--crm-accent)" /> Validade &amp; Uso Único
                       </strong>
                       <p style={{ margin: "4px 0 0", fontSize: "12px", color: "var(--crm-muted)", lineHeight: "1.4" }}>
@@ -7992,8 +8031,8 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                       </p>
                     </div>
                     <div>
-                      <strong style={{ fontSize: "13px", color: "var(--crm-ink-2)", display: "flex", alignItems: "center", gap: "6px" }}>
-                        <Check size={15} color="#34d399" /> Nova Senha Definitiva
+                      <strong style={{ fontSize: "13px", color: "var(--crm-ink)", display: "flex", alignItems: "center", gap: "6px" }}>
+                        <Check size={15} color="var(--crm-success)" /> Nova Senha Definitiva
                       </strong>
                       <p style={{ margin: "4px 0 0", fontSize: "12px", color: "var(--crm-muted)", lineHeight: "1.4" }}>
                         A nova senha cadastrada é definitiva e permanente, gravada com segurança no Supabase.
