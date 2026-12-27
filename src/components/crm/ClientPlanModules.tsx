@@ -92,11 +92,11 @@ export function CommercialPlansComparison({plans,featureStates,currentPlanId,onR
 }) {
   return <section className="op-card" aria-labelledby="commercial-plans-heading">
     <h3 id="commercial-plans-heading">Escolha seu plano</h3>
-    <p style={{color:"#aba8bf"}}>Grátis 7 dias, Essencial, Profissional e Empresarial. Cobrança mensal, com limites claros.</p>
+    <p style={{color: "var(--crm-muted)"}}>Grátis 7 dias, Essencial, Profissional e Empresarial. Cobrança mensal, com limites claros.</p>
     {!plans.length ? <p role="status">O catálogo está indisponível. Tente novamente antes de solicitar uma mudança.</p> :
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,235px),1fr))",gap:16}}>
         {plans.map(plan => <article key={plan.id} data-testid={`commercial-plan-${plan.id}`} style={{padding:20,border:plan.id === "crm-professional" ? "2px solid #8b5cf6" : "1px solid #514163",borderRadius:14,display:"flex",flexDirection:"column",gap:12,background:plan.id === "crm-professional" ? "rgba(139,92,246,0.07)" : "transparent"}}>
-          {plan.id === "crm-professional" && <span style={{color:"#c4b5fd",fontWeight:800,fontSize:12}}>MAIS POPULAR</span>}
+          {plan.id === "crm-professional" && <span style={{color: "var(--crm-muted)",fontWeight:800,fontSize:12}}>MAIS POPULAR</span>}
           <h4 style={{fontSize:19,margin:0}}>{plan.name}</h4>
           <strong style={{fontSize:28}}>R$ {plan.price}<small style={{fontSize:12,fontWeight:400}}>{plan.isTrial ? " /7 dias" : "/mês"}</small></strong>
           <p style={{margin:0,fontSize:13}}>{plan.quotaLimit.toLocaleString("pt-BR")} respostas da IA {plan.isTrial ? "no teste" : "por mês"}<br />{plan.maxWhatsappConnections} WhatsApp(s) · {plan.maxOperators} acesso(s), incluindo o titular</p>
@@ -106,7 +106,7 @@ export function CommercialPlansComparison({plans,featureStates,currentPlanId,onR
         </article>)}
       </div>}
     <p style={{marginTop:20}}><strong>{RECHARGE_DESCRIPTION}</strong></p>
-    <p style={{fontSize:12,color:"#aba8bf"}}>{AI_USAGE_DESCRIPTION} Os limites de operadores incluem o titular.</p>
+    <p style={{fontSize:12,color: "var(--crm-muted)"}}>{AI_USAGE_DESCRIPTION} Os limites de operadores incluem o titular.</p>
   </section>;
 }
 
@@ -177,12 +177,12 @@ export function WhatsappFiveSlotsGrid({
 
   return (
     <div className="op-card" style={{ marginBottom: "20px", display: "flex", flexDirection: "column", gap: "16px" }}>
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px", borderBottom: "1px solid #372f4d", paddingBottom: "12px" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px", borderBottom: "1px solid var(--crm-border)", paddingBottom: "12px" }}>
         <div>
-          <h3 style={{ margin: 0, fontSize: "18px", fontWeight: 800, color: "#fff", display: "flex", alignItems: "center", gap: "8px" }}>
-            <Smartphone size={20} color="#ec4899" /> Meus WhatsApps — Números Comerciais da Empresa
+          <h3 style={{ margin: 0, fontSize: "18px", fontWeight: 800, color: "var(--crm-ink)", display: "flex", alignItems: "center", gap: "8px" }}>
+            <Smartphone size={20} color="var(--crm-accent)" /> Meus WhatsApps — Números Comerciais da Empresa
           </h3>
-          <small style={{ color: "#c2bed4", fontSize: "13px", marginTop: "2px", display: "block" }}>
+          <small style={{ color: "var(--crm-ink-2)", fontSize: "13px", marginTop: "2px", display: "block" }}>
             Aqui ficam os números oficiais por onde seus clientes enviam mensagens. Seu plano libera <strong>{maxConnections} número(s) de WhatsApp</strong>.
           </small>
         </div>
@@ -194,7 +194,7 @@ export function WhatsappFiveSlotsGrid({
             fontWeight: 800,
             background: "rgba(236, 72, 153, 0.16)",
             border: "1px solid rgba(236, 72, 153, 0.45)",
-            color: "#f472b6"
+            color: "var(--crm-accent)"
           }}>
             {connectedCount} de {maxConnections} conectado(s) · {maxConnections} liberado(s)
           </span>
@@ -254,7 +254,7 @@ export function WhatsappFiveSlotsGrid({
                   ? "1px dashed rgba(107, 114, 128, 0.45)"
                   : (s.status === "connected")
                   ? "1px solid rgba(0, 219, 140, 0.45)"
-                  : "1px solid rgba(255, 255, 255, 0.08)",
+                  : "1px solid var(--crm-border)",
                 cursor: isLocked ? "default" : "pointer",
                 display: "flex",
                 flexDirection: "column",
@@ -281,7 +281,7 @@ export function WhatsappFiveSlotsGrid({
                   {isLocked ? (
                     <LockKeyhole size={16} color="#f59e0b" />
                   ) : (s.status === "connected") ? (
-                    <CheckCircle2 size={17} color="#00db8c" />
+                    <CheckCircle2 size={17} color="var(--crm-success)" />
                   ) : (
                     <Smartphone size={16} color="#aba8bf" />
                   )}
@@ -300,9 +300,9 @@ export function WhatsappFiveSlotsGrid({
                       style={{
                         padding: "4px 8px",
                         borderRadius: "6px",
-                        background: "#161325",
+                        background: "var(--crm-card)",
                         border: "1px solid #8b5cf6",
-                        color: "#fff",
+                        color: "var(--crm-ink)",
                         fontSize: "13px",
                         width: "100%"
                       }}
@@ -326,7 +326,7 @@ export function WhatsappFiveSlotsGrid({
                   </div>
                 ) : (
                   <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "4px", marginBottom: "2px" }}>
-                    <strong style={{ color: "#fff", fontSize: "15px", display: "block" }}>
+                    <strong style={{ color: "var(--crm-ink)", fontSize: "15px", display: "block" }}>
                       {displayName}
                     </strong>
                     {!isLocked && onSaveSlotLabel && (
@@ -340,7 +340,7 @@ export function WhatsappFiveSlotsGrid({
                         style={{
                           background: "none",
                           border: "none",
-                          color: "#8e87a2",
+                          color: "var(--crm-muted)",
                           cursor: "pointer",
                           padding: "2px"
                         }}
@@ -355,15 +355,15 @@ export function WhatsappFiveSlotsGrid({
                 <div style={{ marginTop: "4px" }}>
                   {s.phoneNumber ? (
                     <span style={{ color: "#a7f3d0", fontSize: "12px", fontWeight: 700, display: "flex", alignItems: "center", gap: "4px" }}>
-                      <Smartphone size={13} color="#00db8c" /> +{s.phoneNumber}
+                      <Smartphone size={13} color="var(--crm-success)" /> +{s.phoneNumber}
                     </span>
                   ) : (
-                    <small style={{ color: "#8e87a2", fontSize: "12px", display: "block" }}>
+                    <small style={{ color: "var(--crm-muted)", fontSize: "12px", display: "block" }}>
                       Nenhum número conectado
                     </small>
                   )}
                   {s.profileName && (
-                    <small style={{ color: "#c2bed4", fontSize: "11px", display: "block", marginTop: "1px" }}>
+                    <small style={{ color: "var(--crm-ink-2)", fontSize: "11px", display: "block", marginTop: "1px" }}>
                       {s.profileName}
                     </small>
                   )}
@@ -377,7 +377,7 @@ export function WhatsappFiveSlotsGrid({
                 </span>
 
                 {isPausedDowngrade && (
-                  <small style={{ fontSize: "11px", color: "#fde68a", lineHeight: 1.3 }}>
+                  <small style={{ fontSize: "11px", color: "var(--crm-warn)", lineHeight: 1.3 }}>
                     Histórico 100% preservado. Faça upgrade para reativar este número.
                   </small>
                 )}
@@ -394,7 +394,7 @@ export function WhatsappFiveSlotsGrid({
                     </button>
                     {planLocked && (
                       maxConnections >= 5 ? (
-                        <span style={{ fontSize: "11px", color: "#a59cb8", textAlign: "center", padding: "4px" }}>
+                        <span style={{ fontSize: "11px", color: "var(--crm-muted)", textAlign: "center", padding: "4px" }}>
                           Seu plano inclui até 5 WhatsApps simultâneos ativos.
                         </span>
                       ) : (
@@ -484,11 +484,11 @@ export function QuickRepliesSection({
 
   if (!allowed) {
     return (
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "rgba(255,255,255,0.03)", border: "1px dashed rgba(245,158,11,0.4)", padding: "8px 12px", borderRadius: "10px", fontSize: "12px" }}>
-        <span style={{ color: "#fde68a", display: "flex", alignItems: "center", gap: "6px" }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", background: "var(--crm-card-soft)", border: "1px dashed rgba(245,158,11,0.4)", padding: "8px 12px", borderRadius: "10px", fontSize: "12px" }}>
+        <span style={{ color: "var(--crm-warn)", display: "flex", alignItems: "center", gap: "6px" }}>
           <LockKeyhole size={14} color="#f59e0b" /> Respostas Rápidas bloqueadas no plano atual.
         </span>
-        <button type="button" onClick={onRequestUpgrade} style={{ background: "none", border: "none", color: "#ec4899", fontWeight: 800, cursor: "pointer", fontSize: "12px" }}>
+        <button type="button" onClick={onRequestUpgrade} style={{ background: "none", border: "none", color: "var(--crm-accent)", fontWeight: 800, cursor: "pointer", fontSize: "12px" }}>
           Solicitar Upgrade
         </button>
       </div>
@@ -512,8 +512,8 @@ export function QuickRepliesSection({
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
       <div style={{ display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap" }}>
-        <span style={{ fontSize: "11px", color: "#c084fc", fontWeight: 800, display: "inline-flex", alignItems: "center", gap: "4px" }}>
-          <Zap size={12} color="#ec4899" /> Respostas Rápidas:
+        <span style={{ fontSize: "11px", color: "var(--crm-accent)", fontWeight: 800, display: "inline-flex", alignItems: "center", gap: "4px" }}>
+          <Zap size={12} color="var(--crm-accent)" /> Respostas Rápidas:
         </span>
         {quickReplies.map(qr => (
           <button
@@ -526,7 +526,7 @@ export function QuickRepliesSection({
               borderRadius: "999px",
               background: "rgba(139, 92, 246, 0.16)",
               border: "1px solid rgba(139, 92, 246, 0.4)",
-              color: "#e9d5ff",
+              color: "var(--crm-ink-2)",
               fontSize: "11px",
               fontWeight: 700,
               cursor: "pointer"
@@ -543,7 +543,7 @@ export function QuickRepliesSection({
             borderRadius: "999px",
             background: "rgba(236, 72, 153, 0.14)",
             border: "1px solid rgba(236, 72, 153, 0.4)",
-            color: "#f472b6",
+            color: "var(--crm-accent)",
             fontSize: "11px",
             fontWeight: 700,
             cursor: "pointer"
@@ -555,28 +555,28 @@ export function QuickRepliesSection({
 
       {manageOpen && (
         <div style={{ background: "#161226", border: "1px solid #3d345c", borderRadius: "12px", padding: "12px", display: "flex", flexDirection: "column", gap: "10px" }}>
-          <strong style={{ fontSize: "12px", color: "#fff" }}>Gerenciar Respostas Rápidas da Loja</strong>
+          <strong style={{ fontSize: "12px", color: "var(--crm-ink)" }}>Gerenciar Respostas Rápidas da Loja</strong>
           <div style={{ display: "grid", gridTemplateColumns: "110px 160px 1fr auto", gap: "8px", alignItems: "center" }}>
             <input
               type="text"
               placeholder="/pix"
               value={shortcut}
               onChange={e => setShortcut(e.target.value)}
-              style={{ padding: "7px 10px", borderRadius: "8px", background: "#12101e", border: "1px solid #443c5e", color: "#fff", fontSize: "12px" }}
+              style={{ padding: "7px 10px", borderRadius: "8px", background: "var(--crm-card)", border: "1px solid var(--crm-border)", color: "var(--crm-ink)", fontSize: "12px" }}
             />
             <input
               type="text"
               placeholder="Título (ex: Chave Pix)"
               value={title}
               onChange={e => setTitle(e.target.value)}
-              style={{ padding: "7px 10px", borderRadius: "8px", background: "#12101e", border: "1px solid #443c5e", color: "#fff", fontSize: "12px" }}
+              style={{ padding: "7px 10px", borderRadius: "8px", background: "var(--crm-card)", border: "1px solid var(--crm-border)", color: "var(--crm-ink)", fontSize: "12px" }}
             />
             <input
               type="text"
               placeholder="Texto completo da resposta rápida..."
               value={body}
               onChange={e => setBody(e.target.value)}
-              style={{ padding: "7px 10px", borderRadius: "8px", background: "#12101e", border: "1px solid #443c5e", color: "#fff", fontSize: "12px" }}
+              style={{ padding: "7px 10px", borderRadius: "8px", background: "var(--crm-card)", border: "1px solid var(--crm-border)", color: "var(--crm-ink)", fontSize: "12px" }}
             />
             <button
               type="button"
@@ -591,15 +591,15 @@ export function QuickRepliesSection({
 
           <div style={{ display: "flex", flexDirection: "column", gap: "6px", maxHeight: "150px", overflowY: "auto" }}>
             {quickReplies.map(qr => (
-              <div key={qr.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", background: "rgba(255,255,255,0.03)", padding: "6px 10px", borderRadius: "8px", fontSize: "12px" }}>
+              <div key={qr.id} style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", background: "var(--crm-card-soft)", padding: "6px 10px", borderRadius: "8px", fontSize: "12px" }}>
                 <div style={{ minWidth: 0, flex: 1 }}>
-                  <strong style={{ color: "#f472b6" }}>{qr.shortcut}</strong> — <strong style={{ color: "#fff" }}>{qr.title}:</strong>{" "}
-                  <span style={{ color: "#aba8bf" }}>{qr.body}</span>
+                  <strong style={{ color: "var(--crm-accent)" }}>{qr.shortcut}</strong> — <strong style={{ color: "var(--crm-ink)" }}>{qr.title}:</strong>{" "}
+                  <span style={{ color: "var(--crm-muted)" }}>{qr.body}</span>
                 </div>
                 <button
                   type="button"
                   onClick={() => void onDeleteReply(qr.id)}
-                  style={{ background: "none", border: "none", color: "#f43f5e", cursor: "pointer", padding: "2px 6px" }}
+                  style={{ background: "none", border: "none", color: "var(--crm-danger)", cursor: "pointer", padding: "2px 6px" }}
                   title="Excluir resposta rápida"
                 >
                   <Trash2 size={14} />
@@ -747,16 +747,16 @@ export function TeamOperatorsSection({
   return (
     <section className="op-card" style={{ display: "flex", flexDirection: "column", gap: "22px" }}>
       {/* Cabeçalho Minha Equipe */}
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px", borderBottom: "1px solid #372f4d", paddingBottom: "16px" }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "12px", borderBottom: "1px solid var(--crm-border)", paddingBottom: "16px" }}>
         <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
           <div style={{ width: "46px", height: "46px", borderRadius: "14px", background: "var(--grad-primary)", display: "grid", placeItems: "center", boxShadow: "0 0 16px rgba(236, 72, 153, 0.35)" }}>
             <Users size={24} color="#fff" />
           </div>
           <div>
-            <h2 style={{ margin: 0, fontSize: "20px", fontWeight: 800, color: "#fff" }}>
+            <h2 style={{ margin: 0, fontSize: "20px", fontWeight: 800, color: "var(--crm-ink)" }}>
               Minha Equipe — {totalUsed} de {teamLimit} operadores utilizados
             </h2>
-            <small style={{ color: "#c2bed4", fontSize: "13px", display: "block", marginTop: "2px" }}>
+            <small style={{ color: "var(--crm-ink-2)", fontSize: "13px", display: "block", marginTop: "2px" }}>
               Gerencie quem pode atender clientes e assumir conversas na sua empresa.
             </small>
           </div>
@@ -812,18 +812,18 @@ export function TeamOperatorsSection({
         gap: "12px"
       }}>
         <HelpCircle size={22} color="#c084fc" style={{ flexShrink: 0 }} />
-        <span style={{ fontSize: "13px", color: "#e9d5ff", lineHeight: 1.5 }}>
+        <span style={{ fontSize: "13px", color: "var(--crm-ink-2)", lineHeight: 1.5 }}>
           <strong>O que são operadores?</strong> Os operadores são pessoas da sua empresa que podem acessar o painel e atender clientes. <strong>Eles não precisam conectar o WhatsApp pessoal.</strong> Todas as respostas são enviadas pelo WhatsApp comercial da sua empresa de forma centralizada.
         </span>
       </div>
 
       {notice && (
-        <div style={{ padding: "12px 16px", borderRadius: "10px", background: "rgba(0, 219, 140, 0.14)", border: "1px solid #00db8c", color: "#d1fae5", fontSize: "13px" }}>
+        <div style={{ padding: "12px 16px", borderRadius: "10px", background: "rgba(0, 219, 140, 0.14)", border: "1px solid #00db8c", color: "var(--crm-success)", fontSize: "13px" }}>
           {notice}
         </div>
       )}
       {err && (
-        <div style={{ padding: "12px 16px", borderRadius: "10px", background: "rgba(244, 63, 94, 0.16)", border: "1px solid #f43f5e", color: "#fecdd3", fontSize: "13px" }}>
+        <div style={{ padding: "12px 16px", borderRadius: "10px", background: "rgba(244, 63, 94, 0.16)", border: "1px solid #f43f5e", color: "var(--crm-danger)", fontSize: "13px" }}>
           {err}
         </div>
       )}
@@ -842,9 +842,9 @@ export function TeamOperatorsSection({
           gap: "14px"
         }}>
           <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
-            <LockKeyhole size={26} color="#ec4899" style={{ flexShrink: 0 }} />
+            <LockKeyhole size={26} color="var(--crm-accent)" style={{ flexShrink: 0 }} />
             <div>
-              <strong style={{ color: "#fff", fontSize: "15px", display: "block" }}>
+              <strong style={{ color: "var(--crm-ink)", fontSize: "15px", display: "block" }}>
                 Limite de {teamLimit} operador(es) da equipe atingido ({planName})
               </strong>
               <span style={{ color: "#d1c8e6", fontSize: "13px" }}>
@@ -867,8 +867,8 @@ export function TeamOperatorsSection({
 
       {/* Grid de Membros da Equipe */}
       <div style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-        <h4 style={{ margin: "4px 0 0", fontSize: "15px", color: "#fff", display: "flex", alignItems: "center", gap: "8px" }}>
-          <Users size={16} color="#ec4899" /> Membros com Acesso ({totalUsed})
+        <h4 style={{ margin: "4px 0 0", fontSize: "15px", color: "var(--crm-ink)", display: "flex", alignItems: "center", gap: "8px" }}>
+          <Users size={16} color="var(--crm-accent)" /> Membros com Acesso ({totalUsed})
         </h4>
 
         {/* 1. CARTÃO DO ADMINISTRADOR PRINCIPAL (PROPRIETÁRIO) */}
@@ -878,7 +878,7 @@ export function TeamOperatorsSection({
           alignItems: "center",
           padding: "16px 20px",
           borderRadius: "14px",
-          background: "linear-gradient(135deg, rgba(236, 72, 153, 0.12), rgba(139, 92, 246, 0.1))",
+          background: "var(--crm-accent-soft)",
           border: "1px solid rgba(236, 72, 153, 0.4)",
           flexWrap: "wrap",
           gap: "12px"
@@ -886,18 +886,18 @@ export function TeamOperatorsSection({
           <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
             <div style={{
               width: "42px", height: "42px", borderRadius: "50%",
-              background: "linear-gradient(135deg, #ec4899, #8b5cf6)",
+              background: "var(--grad-primary)",
               display: "grid", placeItems: "center", color: "#fff", fontWeight: 800, fontSize: "15px"
             }}>
               👑
             </div>
             <div>
               <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                <strong style={{ color: "#fff", fontSize: "15px" }}>
+                <strong style={{ color: "var(--crm-ink)", fontSize: "15px" }}>
                   {ownerName || "Administrador Principal"}
                 </strong>
                 <span style={{
-                  background: "linear-gradient(90deg, #ec4899, #8b5cf6)",
+                  background: "var(--grad-primary)",
                   color: "#fff",
                   fontSize: "11px",
                   fontWeight: 800,
@@ -907,7 +907,7 @@ export function TeamOperatorsSection({
                   👑 Administrador Principal / Titular
                 </span>
               </div>
-              <small style={{ color: "#c2bed4", fontSize: "12px", display: "block", marginTop: "2px" }}>
+              <small style={{ color: "var(--crm-ink-2)", fontSize: "12px", display: "block", marginTop: "2px" }}>
                 {ownerEmail || "Acesso titular com gerenciamento total de WhatsApps, equipe e cobrança"}
               </small>
             </div>
@@ -920,7 +920,7 @@ export function TeamOperatorsSection({
               borderRadius: "999px",
               fontWeight: 800,
               background: "rgba(0, 219, 140, 0.15)",
-              color: "#00db8c",
+              color: "var(--crm-success)",
               border: "1px solid rgba(0, 219, 140, 0.3)"
             }}>
               ● Acesso Total (Ativo)
@@ -933,10 +933,10 @@ export function TeamOperatorsSection({
           <div style={{
             padding: "30px 20px",
             textAlign: "center",
-            background: "rgba(255,255,255,0.02)",
+            background: "var(--crm-card-soft)",
             borderRadius: "14px",
-            border: "1px dashed #372f4d",
-            color: "#8e87a2",
+            border: "1px dashed var(--crm-border)",
+            color: "var(--crm-muted)",
             fontSize: "13px"
           }}>
             Nenhum atendente adicional convidado. Você opera atualmente com o acesso titular ({teamLimit - totalUsed} vaga(s) disponível(eis) no plano {planName}).
@@ -971,7 +971,7 @@ export function TeamOperatorsSection({
                   padding: "14px 18px",
                   borderRadius: "14px",
                   background: op.status === "active" ? "rgba(255,255,255,0.03)" : "rgba(0,0,0,0.3)",
-                  border: `1px solid ${op.status === "active" ? "#372f4d" : "#262138"}`,
+                  border: `1px solid ${op.status === "active" ? "var(--crm-border)" : "#262138"}`,
                   opacity: op.status === "active" ? 1 : 0.65,
                   flexWrap: "wrap",
                   gap: "12px",
@@ -989,13 +989,13 @@ export function TeamOperatorsSection({
                   </div>
                   <div>
                     <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                      <strong style={{ color: "#fff", fontSize: "15px" }}>
+                      <strong style={{ color: "var(--crm-ink)", fontSize: "15px" }}>
                         {op.name}
                       </strong>
                       <span style={{
                         fontSize: "11px",
                         color: op.role === "admin" ? "#f472b6" : op.role === "viewer" ? "#9ca3af" : "#c084fc",
-                        background: "rgba(255,255,255,0.06)",
+                        background: "var(--crm-card-soft)",
                         padding: "2px 8px",
                         borderRadius: "6px",
                         fontWeight: 700
@@ -1003,10 +1003,10 @@ export function TeamOperatorsSection({
                         {roleLabel}
                       </span>
                     </div>
-                    <small style={{ color: "#9ca3af", fontSize: "12px", display: "block", marginTop: "2px" }}>
+                    <small style={{ color: "var(--crm-muted)", fontSize: "12px", display: "block", marginTop: "2px" }}>
                       {op.email}
                     </small>
-                    <small style={{ color: "#c4b5fd", fontSize: "11px", display: "block", marginTop: "4px" }}>
+                    <small style={{ color: "var(--crm-muted)", fontSize: "11px", display: "block", marginTop: "4px" }}>
                       Áreas: {accessSummary}
                     </small>
                   </div>
@@ -1054,7 +1054,7 @@ export function TeamOperatorsSection({
                       type="button"
                       onClick={() => void onRevokeOperator(op.id)}
                       className="op-refresh"
-                      style={{ padding: "6px 12px", fontSize: "12px", color: "#fca5a5", borderColor: "#ef4444" }}
+                      style={{ padding: "6px 12px", fontSize: "12px", color: "var(--crm-danger)", borderColor: "#ef4444" }}
                     >
                       Revogar Acesso
                     </button>
@@ -1072,14 +1072,14 @@ export function TeamOperatorsSection({
           position: "fixed", inset: 0, background: "rgba(8, 6, 18, 0.82)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)",
           display: "grid", placeItems: "center", zIndex: 9999, padding: "20px"
         }}>
-          <div className="op-card" style={{ maxWidth: "540px", width: "100%", maxHeight: "90vh", overflowY: "auto", background: "#161327", border: "1px solid rgba(139, 92, 246, 0.35)", borderRadius: "20px", padding: "26px", display: "flex", flexDirection: "column", gap: "18px", boxShadow: "0 20px 50px rgba(0, 0, 0, 0.7)" }}>
-            <div style={{ display: "flex", alignItems: "center", gap: "12px", borderBottom: "1px solid #372f4d", paddingBottom: "14px" }}>
+          <div className="op-card" style={{ maxWidth: "540px", width: "100%", maxHeight: "90vh", overflowY: "auto", background: "var(--crm-card)", border: "1px solid rgba(139, 92, 246, 0.35)", borderRadius: "20px", padding: "26px", display: "flex", flexDirection: "column", gap: "18px", boxShadow: "0 20px 50px rgba(0, 0, 0, 0.7)" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "12px", borderBottom: "1px solid var(--crm-border)", paddingBottom: "14px" }}>
               <div style={{ width: "40px", height: "40px", borderRadius: "10px", background: "var(--grad-primary)", display: "grid", placeItems: "center" }}>
                 <UserPlus size={20} color="#fff" />
               </div>
               <div>
-                <h3 style={{ margin: 0, fontSize: "18px", color: "#fff" }}>Convidar Atendente para a Equipe</h3>
-                <small style={{ color: "#c2bed4" }}>Crie um login seguro para o funcionário acessar o CRM.</small>
+                <h3 style={{ margin: 0, fontSize: "18px", color: "var(--crm-ink)" }}>Convidar Atendente para a Equipe</h3>
+                <small style={{ color: "var(--crm-ink-2)" }}>Crie um login seguro para o funcionário acessar o CRM.</small>
               </div>
             </div>
 
@@ -1089,7 +1089,7 @@ export function TeamOperatorsSection({
               background: "rgba(139, 92, 246, 0.12)",
               border: "1px solid rgba(139, 92, 246, 0.3)",
               fontSize: "12px",
-              color: "#e9d5ff",
+              color: "var(--crm-ink-2)",
               lineHeight: 1.4
             }}>
               🔒 <strong>Segurança do Acesso:</strong> O funcionário terá seu próprio login autenticado para atender no CRM da sua empresa. Ele não terá acesso à sua conta de administrador nem precisará de WhatsApp pessoal.
@@ -1097,7 +1097,7 @@ export function TeamOperatorsSection({
 
             <form onSubmit={e => void handleSubmit(e)} style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
               <div>
-                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#c2bed4", marginBottom: "4px" }}>
+                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "var(--crm-ink-2)", marginBottom: "4px" }}>
                   Nome Completo do Atendente
                 </label>
                 <input
@@ -1106,12 +1106,12 @@ export function TeamOperatorsSection({
                   placeholder="Ex: João da Silva"
                   value={name}
                   onChange={e => setName(e.target.value)}
-                  style={{ width: "100%", padding: "10px 14px", borderRadius: "10px", background: "#120e20", border: "1px solid #443c5e", color: "#fff", fontSize: "13px" }}
+                  style={{ width: "100%", padding: "10px 14px", borderRadius: "10px", background: "var(--crm-card)", border: "1px solid var(--crm-border)", color: "var(--crm-ink)", fontSize: "13px" }}
                 />
               </div>
 
               <div>
-                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#c2bed4", marginBottom: "4px" }}>
+                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "var(--crm-ink-2)", marginBottom: "4px" }}>
                   E-mail de Acesso do Atendente
                 </label>
                 <input
@@ -1120,19 +1120,19 @@ export function TeamOperatorsSection({
                   placeholder="joao@suaempresa.com"
                   value={email}
                   onChange={e => setEmail(e.target.value)}
-                  style={{ width: "100%", padding: "10px 14px", borderRadius: "10px", background: "#120e20", border: "1px solid #443c5e", color: "#fff", fontSize: "13px" }}
+                  style={{ width: "100%", padding: "10px 14px", borderRadius: "10px", background: "var(--crm-card)", border: "1px solid var(--crm-border)", color: "var(--crm-ink)", fontSize: "13px" }}
                 />
               </div>
 
               <div>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "4px" }}>
-                  <label style={{ fontSize: "12px", fontWeight: 700, color: "#c2bed4" }}>
+                  <label style={{ fontSize: "12px", fontWeight: 700, color: "var(--crm-ink-2)" }}>
                     Senha Inicial de Acesso
                   </label>
                   <button
                     type="button"
                     onClick={handleGeneratePassword}
-                    style={{ background: "none", border: "none", color: "#ec4899", fontSize: "11px", fontWeight: 700, cursor: "pointer", textDecoration: "underline" }}
+                    style={{ background: "none", border: "none", color: "var(--crm-accent)", fontSize: "11px", fontWeight: 700, cursor: "pointer", textDecoration: "underline" }}
                   >
                     ⚡ Gerar Senha Segura
                   </button>
@@ -1145,29 +1145,29 @@ export function TeamOperatorsSection({
                     placeholder="Mínimo 6 caracteres"
                     value={password}
                     onChange={e => setPassword(e.target.value)}
-                    style={{ width: "100%", padding: "10px 40px 10px 14px", borderRadius: "10px", background: "#120e20", border: "1px solid #443c5e", color: "#fff", fontSize: "13px" }}
+                    style={{ width: "100%", padding: "10px 40px 10px 14px", borderRadius: "10px", background: "var(--crm-card)", border: "1px solid var(--crm-border)", color: "var(--crm-ink)", fontSize: "13px" }}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    style={{ position: "absolute", right: "12px", top: "50%", transform: "translateY(-50%)", background: "none", border: "none", color: "#8e87a2", cursor: "pointer" }}
+                    style={{ position: "absolute", right: "12px", top: "50%", transform: "translateY(-50%)", background: "none", border: "none", color: "var(--crm-muted)", cursor: "pointer" }}
                   >
                     {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                   </button>
                 </div>
-                <small style={{ color: "#8e87a2", fontSize: "11px", marginTop: "4px", display: "block" }}>
+                <small style={{ color: "var(--crm-muted)", fontSize: "11px", marginTop: "4px", display: "block" }}>
                   O atendente poderá alterar esta senha posteriormente no painel dele.
                 </small>
               </div>
 
               <div>
-                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "#c2bed4", marginBottom: "4px" }}>
+                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "var(--crm-ink-2)", marginBottom: "4px" }}>
                   Função no Atendimento
                 </label>
                 <select
                   value={role}
                   onChange={e => setRole(e.target.value)}
-                  style={{ width: "100%", padding: "10px 14px", borderRadius: "10px", background: "#120e20", border: "1px solid #443c5e", color: "#fff", fontSize: "13px" }}
+                  style={{ width: "100%", padding: "10px 14px", borderRadius: "10px", background: "var(--crm-card)", border: "1px solid var(--crm-border)", color: "var(--crm-ink)", fontSize: "13px" }}
                 >
                   <option value="agent">Atendente Comercial (Atende conversas e assume clientes)</option>
                   <option value="admin">Supervisor (Pode visualizar todas as conversas e relatórios)</option>
@@ -1175,8 +1175,8 @@ export function TeamOperatorsSection({
                 </select>
               </div>
 
-              <div style={{ display: "flex", flexDirection: "column", gap: "8px", padding: "12px", borderRadius: "12px", background: "rgba(255,255,255,0.03)", border: "1px solid #372f4d" }}>
-                <label style={{ fontSize: "12px", fontWeight: 700, color: "#c2bed4" }}>
+              <div style={{ display: "flex", flexDirection: "column", gap: "8px", padding: "12px", borderRadius: "12px", background: "var(--crm-card-soft)", border: "1px solid var(--crm-border)" }}>
+                <label style={{ fontSize: "12px", fontWeight: 700, color: "var(--crm-ink-2)" }}>
                   Áreas que este atendente poderá acessar no painel
                 </label>
                 <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
@@ -1194,7 +1194,7 @@ export function TeamOperatorsSection({
                       cursor: "pointer",
                       textAlign: "left",
                       background: accessMode === "whatsapp_only" ? "rgba(139, 92, 246, 0.25)" : "#120e20",
-                      border: `1px solid ${accessMode === "whatsapp_only" ? "#a855f7" : "#443c5e"}`,
+                      border: `1px solid ${accessMode === "whatsapp_only" ? "#a855f7" : "var(--crm-border)"}`,
                       color: accessMode === "whatsapp_only" ? "#f3e8ff" : "#c2bed4"
                     }}
                   >
@@ -1211,7 +1211,7 @@ export function TeamOperatorsSection({
                       cursor: "pointer",
                       textAlign: "left",
                       background: accessMode === "custom" ? "rgba(236, 72, 153, 0.2)" : "#120e20",
-                      border: `1px solid ${accessMode === "custom" ? "#ec4899" : "#443c5e"}`,
+                      border: `1px solid ${accessMode === "custom" ? "#ec4899" : "var(--crm-border)"}`,
                       color: accessMode === "custom" ? "#fce7f3" : "#c2bed4"
                     }}
                   >
@@ -1226,11 +1226,11 @@ export function TeamOperatorsSection({
                 ) : (
                   <div style={{ display: "flex", flexDirection: "column", gap: "6px", marginTop: "4px" }}>
                     <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                      <small style={{ color: "#9ca3af", fontSize: "11px" }}>Marque as seções liberadas:</small>
+                      <small style={{ color: "var(--crm-muted)", fontSize: "11px" }}>Marque as seções liberadas:</small>
                       <button
                         type="button"
                         onClick={() => setCustomTabs(OPERATOR_AREA_OPTIONS.map(o => o.id))}
-                        style={{ background: "none", border: "none", color: "#ec4899", fontSize: "11px", fontWeight: 700, cursor: "pointer", textDecoration: "underline" }}
+                        style={{ background: "none", border: "none", color: "var(--crm-accent)", fontSize: "11px", fontWeight: 700, cursor: "pointer", textDecoration: "underline" }}
                       >
                         Selecionar todas
                       </button>
@@ -1251,7 +1251,7 @@ export function TeamOperatorsSection({
                               border: `1px solid ${checked ? "rgba(168, 85, 247, 0.5)" : "#2f2847"}`,
                               cursor: "pointer",
                               fontSize: "11px",
-                              color: "#e2e8f0"
+                              color: "var(--crm-ink-2)"
                             }}
                           >
                             <input
@@ -1261,8 +1261,8 @@ export function TeamOperatorsSection({
                               style={{ marginTop: "2px", accentColor: "#ec4899" }}
                             />
                             <span>
-                              <strong style={{ display: "block", color: "#fff" }}>{opt.label}</strong>
-                              <span style={{ color: "#9ca3af", fontSize: "10px" }}>{opt.description}</span>
+                              <strong style={{ display: "block", color: "var(--crm-ink)" }}>{opt.label}</strong>
+                              <span style={{ color: "var(--crm-muted)", fontSize: "10px" }}>{opt.description}</span>
                             </span>
                           </label>
                         );
@@ -1301,26 +1301,26 @@ export function TeamOperatorsSection({
           position: "fixed", inset: 0, background: "rgba(8, 6, 18, 0.82)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)",
           display: "grid", placeItems: "center", zIndex: 9999, padding: "20px"
         }}>
-          <div className="op-card" style={{ maxWidth: "520px", width: "100%", maxHeight: "90vh", overflowY: "auto", background: "#161327", border: "1px solid rgba(139, 92, 246, 0.35)", borderRadius: "20px", padding: "24px", display: "flex", flexDirection: "column", gap: "16px", boxShadow: "0 20px 50px rgba(0, 0, 0, 0.7)" }}>
-            <h3 style={{ margin: 0, fontSize: "17px", color: "#fff" }}>
+          <div className="op-card" style={{ maxWidth: "520px", width: "100%", maxHeight: "90vh", overflowY: "auto", background: "var(--crm-card)", border: "1px solid rgba(139, 92, 246, 0.35)", borderRadius: "20px", padding: "24px", display: "flex", flexDirection: "column", gap: "16px", boxShadow: "0 20px 50px rgba(0, 0, 0, 0.7)" }}>
+            <h3 style={{ margin: 0, fontSize: "17px", color: "var(--crm-ink)" }}>
               Alterar Função — {selectedOpToEdit.name}
             </h3>
-            <p style={{ margin: 0, fontSize: "13px", color: "#c2bed4" }}>
+            <p style={{ margin: 0, fontSize: "13px", color: "var(--crm-ink-2)" }}>
               Selecione o nível de permissão e as áreas liberadas no painel da sua loja:
             </p>
 
             <select
               value={newRole}
               onChange={e => setNewRole(e.target.value)}
-              style={{ width: "100%", padding: "10px 14px", borderRadius: "10px", background: "#120e20", border: "1px solid #443c5e", color: "#fff", fontSize: "13px" }}
+              style={{ width: "100%", padding: "10px 14px", borderRadius: "10px", background: "var(--crm-card)", border: "1px solid var(--crm-border)", color: "var(--crm-ink)", fontSize: "13px" }}
             >
               <option value="agent">Atendente Comercial (Atende conversas e assume clientes)</option>
               <option value="admin">Supervisor (Pode visualizar todas as conversas e relatórios)</option>
               <option value="viewer">Visualizador (Somente leitura)</option>
             </select>
 
-            <div style={{ display: "flex", flexDirection: "column", gap: "8px", padding: "12px", borderRadius: "12px", background: "rgba(255,255,255,0.03)", border: "1px solid #372f4d" }}>
-              <label style={{ fontSize: "12px", fontWeight: 700, color: "#c2bed4" }}>
+            <div style={{ display: "flex", flexDirection: "column", gap: "8px", padding: "12px", borderRadius: "12px", background: "var(--crm-card-soft)", border: "1px solid var(--crm-border)" }}>
+              <label style={{ fontSize: "12px", fontWeight: 700, color: "var(--crm-ink-2)" }}>
                 Áreas permitidas no painel
               </label>
               <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px" }}>
@@ -1338,7 +1338,7 @@ export function TeamOperatorsSection({
                     cursor: "pointer",
                     textAlign: "left",
                     background: editAccessMode === "whatsapp_only" ? "rgba(139, 92, 246, 0.25)" : "#120e20",
-                    border: `1px solid ${editAccessMode === "whatsapp_only" ? "#a855f7" : "#443c5e"}`,
+                    border: `1px solid ${editAccessMode === "whatsapp_only" ? "#a855f7" : "var(--crm-border)"}`,
                     color: editAccessMode === "whatsapp_only" ? "#f3e8ff" : "#c2bed4"
                   }}
                 >
@@ -1355,7 +1355,7 @@ export function TeamOperatorsSection({
                     cursor: "pointer",
                     textAlign: "left",
                     background: editAccessMode === "custom" ? "rgba(236, 72, 153, 0.2)" : "#120e20",
-                    border: `1px solid ${editAccessMode === "custom" ? "#ec4899" : "#443c5e"}`,
+                    border: `1px solid ${editAccessMode === "custom" ? "#ec4899" : "var(--crm-border)"}`,
                     color: editAccessMode === "custom" ? "#fce7f3" : "#c2bed4"
                   }}
                 >
@@ -1366,11 +1366,11 @@ export function TeamOperatorsSection({
               {editAccessMode === "custom" && (
                 <div style={{ display: "flex", flexDirection: "column", gap: "6px", marginTop: "4px" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                    <small style={{ color: "#9ca3af", fontSize: "11px" }}>Marque as seções liberadas:</small>
+                    <small style={{ color: "var(--crm-muted)", fontSize: "11px" }}>Marque as seções liberadas:</small>
                     <button
                       type="button"
                       onClick={() => setEditCustomTabs(OPERATOR_AREA_OPTIONS.map(o => o.id))}
-                      style={{ background: "none", border: "none", color: "#ec4899", fontSize: "11px", fontWeight: 700, cursor: "pointer", textDecoration: "underline" }}
+                      style={{ background: "none", border: "none", color: "var(--crm-accent)", fontSize: "11px", fontWeight: 700, cursor: "pointer", textDecoration: "underline" }}
                     >
                       Selecionar todas
                     </button>
@@ -1391,7 +1391,7 @@ export function TeamOperatorsSection({
                             border: `1px solid ${checked ? "rgba(168, 85, 247, 0.5)" : "#2f2847"}`,
                             cursor: "pointer",
                             fontSize: "11px",
-                            color: "#e2e8f0"
+                            color: "var(--crm-ink-2)"
                           }}
                         >
                           <input
@@ -1401,8 +1401,8 @@ export function TeamOperatorsSection({
                             style={{ marginTop: "2px", accentColor: "#ec4899" }}
                           />
                           <span>
-                            <strong style={{ display: "block", color: "#fff" }}>{opt.label}</strong>
-                            <span style={{ color: "#9ca3af", fontSize: "10px" }}>{opt.description}</span>
+                            <strong style={{ display: "block", color: "var(--crm-ink)" }}>{opt.label}</strong>
+                            <span style={{ color: "var(--crm-muted)", fontSize: "10px" }}>{opt.description}</span>
                           </span>
                         </label>
                       );
@@ -1453,9 +1453,9 @@ export function HowAttendanceWorksPanel() {
       gap: "18px",
       marginBottom: "20px"
     }}>
-      <div style={{ display: "flex", alignItems: "center", gap: "12px", borderBottom: "1px solid rgba(255,255,255,0.08)", paddingBottom: "12px" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: "12px", borderBottom: "1px solid var(--crm-border)", paddingBottom: "12px" }}>
         <Sparkles size={20} color="#c084fc" />
-        <h3 style={{ margin: 0, fontSize: "17px", fontWeight: 800, color: "#fff" }}>
+        <h3 style={{ margin: 0, fontSize: "17px", fontWeight: 800, color: "var(--crm-ink)" }}>
           Como Funciona o Atendimento no Novaes CRM IA
         </h3>
       </div>
@@ -1469,8 +1469,8 @@ export function HowAttendanceWorksPanel() {
         <div style={{
           padding: "16px",
           borderRadius: "14px",
-          background: "rgba(255,255,255,0.03)",
-          border: "1px solid rgba(255,255,255,0.08)",
+          background: "var(--crm-card-soft)",
+          border: "1px solid var(--crm-border)",
           display: "flex",
           flexDirection: "column",
           gap: "8px"
@@ -1481,9 +1481,9 @@ export function HowAttendanceWorksPanel() {
               background: "rgba(236, 72, 153, 0.2)", color: "#ec4899",
               display: "grid", placeItems: "center", fontWeight: 800, fontSize: "13px"
             }}>1</span>
-            <strong style={{ color: "#fff", fontSize: "14px" }}>Cliente envia mensagem</strong>
+            <strong style={{ color: "var(--crm-ink)", fontSize: "14px" }}>Cliente envia mensagem</strong>
           </div>
-          <p style={{ margin: 0, fontSize: "12px", color: "#aba8bf", lineHeight: 1.5 }}>
+          <p style={{ margin: 0, fontSize: "12px", color: "var(--crm-muted)", lineHeight: 1.5 }}>
             A mensagem chega em qualquer um dos números de <strong>WhatsApp comercial</strong> da sua empresa conectados ao painel.
           </p>
         </div>
@@ -1492,8 +1492,8 @@ export function HowAttendanceWorksPanel() {
         <div style={{
           padding: "16px",
           borderRadius: "14px",
-          background: "rgba(255,255,255,0.03)",
-          border: "1px solid rgba(255,255,255,0.08)",
+          background: "var(--crm-card-soft)",
+          border: "1px solid var(--crm-border)",
           display: "flex",
           flexDirection: "column",
           gap: "8px"
@@ -1504,9 +1504,9 @@ export function HowAttendanceWorksPanel() {
               background: "rgba(0, 219, 140, 0.2)", color: "#00db8c",
               display: "grid", placeItems: "center", fontWeight: 800, fontSize: "13px"
             }}>2</span>
-            <strong style={{ color: "#fff", fontSize: "14px" }}>IA da NovaesWeb atende</strong>
+            <strong style={{ color: "var(--crm-ink)", fontSize: "14px" }}>IA da NovaesWeb atende</strong>
           </div>
-          <p style={{ margin: 0, fontSize: "12px", color: "#aba8bf", lineHeight: 1.5 }}>
+          <p style={{ margin: 0, fontSize: "12px", color: "var(--crm-muted)", lineHeight: 1.5 }}>
             A IA responde na hora com as informações, catálogo e horários do seu negócio 24 horas por dia.
           </p>
         </div>
@@ -1515,8 +1515,8 @@ export function HowAttendanceWorksPanel() {
         <div style={{
           padding: "16px",
           borderRadius: "14px",
-          background: "rgba(255,255,255,0.03)",
-          border: "1px solid rgba(255,255,255,0.08)",
+          background: "var(--crm-card-soft)",
+          border: "1px solid var(--crm-border)",
           display: "flex",
           flexDirection: "column",
           gap: "8px"
@@ -1527,9 +1527,9 @@ export function HowAttendanceWorksPanel() {
               background: "rgba(139, 92, 246, 0.2)", color: "#c4b5fd",
               display: "grid", placeItems: "center", fontWeight: 800, fontSize: "13px"
             }}>3</span>
-            <strong style={{ color: "#fff", fontSize: "14px" }}>Funcionário assume</strong>
+            <strong style={{ color: "var(--crm-ink)", fontSize: "14px" }}>Funcionário assume</strong>
           </div>
-          <p style={{ margin: 0, fontSize: "12px", color: "#aba8bf", lineHeight: 1.5 }}>
+          <p style={{ margin: 0, fontSize: "12px", color: "var(--crm-muted)", lineHeight: 1.5 }}>
             Se o cliente solicitar humano ou houver assunto delicado, a IA pausa e notifica sua equipe no painel.
           </p>
         </div>
@@ -1538,8 +1538,8 @@ export function HowAttendanceWorksPanel() {
         <div style={{
           padding: "16px",
           borderRadius: "14px",
-          background: "rgba(255,255,255,0.03)",
-          border: "1px solid rgba(255,255,255,0.08)",
+          background: "var(--crm-card-soft)",
+          border: "1px solid var(--crm-border)",
           display: "flex",
           flexDirection: "column",
           gap: "8px"
@@ -1550,9 +1550,9 @@ export function HowAttendanceWorksPanel() {
               background: "rgba(245, 158, 11, 0.2)", color: "#fcd34d",
               display: "grid", placeItems: "center", fontWeight: 800, fontSize: "13px"
             }}>4</span>
-            <strong style={{ color: "#fff", fontSize: "14px" }}>Responde pelo WhatsApp da loja</strong>
+            <strong style={{ color: "var(--crm-ink)", fontSize: "14px" }}>Responde pelo WhatsApp da loja</strong>
           </div>
-          <p style={{ margin: 0, fontSize: "12px", color: "#aba8bf", lineHeight: 1.5 }}>
+          <p style={{ margin: 0, fontSize: "12px", color: "var(--crm-muted)", lineHeight: 1.5 }}>
             O atendente conversa pelo painel usando o WhatsApp oficial da empresa, sem precisar do celular pessoal!
           </p>
         </div>
@@ -1568,7 +1568,7 @@ export function HowAttendanceWorksPanel() {
         gap: "12px"
       }}>
         <Smartphone size={18} color="#c084fc" style={{ flexShrink: 0 }} />
-        <span style={{ fontSize: "13px", color: "#e9d5ff", lineHeight: 1.5 }}>
+        <span style={{ fontSize: "13px", color: "var(--crm-ink-2)", lineHeight: 1.5 }}>
           <strong>Acesso Flexível e Centralizado:</strong> Um atendente pode trabalhar com conversas de diferentes números de WhatsApp da mesma empresa. Os operadores <strong>não precisam</strong> de um chip ou celular exclusivo.
         </span>
       </div>
@@ -1635,10 +1635,10 @@ export function FeatureGovernanceMatrix({
   return (
     <div className="op-card" style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
       <div>
-        <h3 style={{ margin: 0, fontSize: "18px", fontWeight: 800, color: "#fff" }}>
+        <h3 style={{ margin: 0, fontSize: "18px", fontWeight: 800, color: "var(--crm-ink)" }}>
           Central de Funcionalidades & Direitos do Plano
         </h3>
-        <p style={{ margin: "4px 0 0", fontSize: "13px", color: "#aba8bf" }}>
+        <p style={{ margin: "4px 0 0", fontSize: "13px", color: "var(--crm-muted)" }}>
           Visualize todas as funcionalidades do Novaes CRM IA e o estado atual na sua conta (Liberado, Bloqueado pelo plano, Em manutenção ou Suspenso).
         </p>
       </div>
@@ -1653,7 +1653,7 @@ export function FeatureGovernanceMatrix({
                 padding: "14px",
                 borderRadius: "12px",
                 background: item.state === "allowed" ? "rgba(255,255,255,0.03)" : "rgba(15,12,24,0.65)",
-                border: `1px solid ${item.state === "allowed" ? "rgba(255,255,255,0.08)" : b.border}`,
+                border: `1px solid ${item.state === "allowed" ? "var(--crm-border)" : b.border}`,
                 display: "flex",
                 flexDirection: "column",
                 justifyContent: "space-between",
@@ -1662,9 +1662,9 @@ export function FeatureGovernanceMatrix({
             >
               <div>
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "6px", marginBottom: "6px" }}>
-                  <strong style={{ color: "#fff", fontSize: "14px" }}>{item.name}</strong>
+                  <strong style={{ color: "var(--crm-ink)", fontSize: "14px" }}>{item.name}</strong>
                 </div>
-                <p style={{ margin: 0, fontSize: "12px", color: "#9ca3af", lineHeight: 1.4 }}>{item.description}</p>
+                <p style={{ margin: 0, fontSize: "12px", color: "var(--crm-muted)", lineHeight: 1.4 }}>{item.description}</p>
               </div>
 
               <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", marginTop: "4px", flexWrap: "wrap" }}>
@@ -1690,7 +1690,7 @@ export function FeatureGovernanceMatrix({
                     style={{
                       padding: "4px 10px",
                       borderRadius: "8px",
-                      background: "linear-gradient(90deg, #ec4899, #8b5cf6)",
+                      background: "var(--grad-primary)",
                       border: "none",
                       color: "#fff",
                       fontSize: "11px",
@@ -1805,18 +1805,18 @@ export function UpgradeRequestModal({
       placeItems: "center",
       padding: "16px"
     }}>
-      <div role="dialog" aria-modal="true" aria-label="Solicitar upgrade de plano" className="op-card" style={{ maxWidth: "520px", width: "100%", background: "#18142a", border: "1px solid rgba(236, 72, 153, 0.4)", borderRadius: "20px", padding: "24px", display: "flex", flexDirection: "column", gap: "16px", boxShadow: "0 20px 50px rgba(0, 0, 0, 0.7)" }}>
+      <div role="dialog" aria-modal="true" aria-label="Solicitar upgrade de plano" className="op-card" style={{ maxWidth: "520px", width: "100%", background: "var(--crm-card)", border: "1px solid rgba(236, 72, 153, 0.4)", borderRadius: "20px", padding: "24px", display: "flex", flexDirection: "column", gap: "16px", boxShadow: "0 20px 50px rgba(0, 0, 0, 0.7)" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <h3 style={{ margin: 0, fontSize: "18px", color: "#fff", display: "flex", alignItems: "center", gap: "8px" }}>
-            <Sparkles size={20} color="#ec4899" /> Escolher plano mensal
+          <h3 style={{ margin: 0, fontSize: "18px", color: "var(--crm-ink)", display: "flex", alignItems: "center", gap: "8px" }}>
+            <Sparkles size={20} color="var(--crm-accent)" /> Escolher plano mensal
           </h3>
-          <button type="button" onClick={onClose} style={{ background: "none", border: "none", color: "#9ca3af", fontSize: "18px", cursor: "pointer" }}>✕</button>
+          <button type="button" onClick={onClose} style={{ background: "none", border: "none", color: "var(--crm-muted)", fontSize: "18px", cursor: "pointer" }}>✕</button>
         </div>
 
         {submitError && <p role="alert">{submitError}</p>}
         {doneMsg ? (
           <div style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
-            <div style={{ padding: "16px", borderRadius: "12px", background: "rgba(0,219,140,0.15)", border: "1px solid #00db8c", color: "#d1fae5", fontSize: "14px", lineHeight: 1.5 }}>
+            <div style={{ padding: "16px", borderRadius: "12px", background: "rgba(0,219,140,0.15)", border: "1px solid #00db8c", color: "var(--crm-success)", fontSize: "14px", lineHeight: 1.5 }}>
               ✅ <strong>{doneMsg}</strong>
               <p style={{ margin: "8px 0 0", fontSize: "12.5px", color: "#a7f3d0" }}>
                 Seus dados continuam 100% preservados. O administrador Master verificará o comprovante e ativará o plano escolhido no painel.
@@ -1828,16 +1828,16 @@ export function UpgradeRequestModal({
           </div>
         ) : (
           <form onSubmit={e => void handleConfirm(e)} style={{ display: "flex", flexDirection: "column", gap: "14px" }}>
-            <p style={{ margin: 0, fontSize: "13px", color: "#c2bed4" }}>
+            <p style={{ margin: 0, fontSize: "13px", color: "var(--crm-ink-2)" }}>
               Plano atual: <strong>{currentPlanName}</strong>. Faça o upgrade para continuar atendendo e vendendo no WhatsApp com inteligência artificial:
             </p>
 
-            <label style={{ fontSize: "13px", color: "#fff", fontWeight: 700 }}>
+            <label style={{ fontSize: "13px", color: "var(--crm-ink)", fontWeight: 700 }}>
               Plano Desejado
               <select
                 value={selectedPlan}
                 onChange={e => setSelectedPlan(e.target.value)}
-                style={{ width: "100%", marginTop: "6px", padding: "11px 12px", borderRadius: "10px", background: "#141124", border: "1px solid #443c5e", color: "#fff", fontSize: "14px" }}
+                style={{ width: "100%", marginTop: "6px", padding: "11px 12px", borderRadius: "10px", background: "#141124", border: "1px solid var(--crm-border)", color: "var(--crm-ink)", fontSize: "14px" }}
               >
                 <option value="" disabled>Selecione um plano publicado</option>
                 {plans.filter(plan => !plan.isTrial && plan.name !== currentPlanName).map(plan => <option key={plan.id} value={plan.id}>{plan.name} — R$ {plan.price}/mês ({plan.quotaLimit.toLocaleString("pt-BR")} mensagens IA · {plan.maxWhatsappConnections} WhatsApp(s) · {plan.maxOperators} operador(es))</option>)}
@@ -1849,7 +1849,7 @@ export function UpgradeRequestModal({
               onClick={() => setWantsVipOnboarding(!wantsVipOnboarding)}
               style={{
                 background: wantsVipOnboarding ? "linear-gradient(135deg, rgba(234, 179, 8, 0.15), rgba(168, 85, 247, 0.15))" : "rgba(255, 255, 255, 0.03)",
-                border: wantsVipOnboarding ? "1px solid #facc15" : "1px solid rgba(255, 255, 255, 0.08)",
+                border: wantsVipOnboarding ? "1px solid #facc15" : "1px solid var(--crm-border)",
                 borderRadius: "12px",
                 padding: "12px 14px",
                 cursor: "pointer",
@@ -1872,7 +1872,7 @@ export function UpgradeRequestModal({
                   </strong>
                   <span style={{ fontSize: "12px", fontWeight: 800, color: "#facc15" }}>+ R$ 197,00 (taxa única)</span>
                 </div>
-                <small style={{ color: "#c2bed4", fontSize: "11.5px", display: "block", marginTop: "4px", lineHeight: 1.35 }}>
+                <small style={{ color: "var(--crm-ink-2)", fontSize: "11.5px", display: "block", marginTop: "4px", lineHeight: 1.35 }}>
                   Nossos especialistas cadastram todo seu cardápio/tabela de serviços, configuram a persona da sua IA e entregam seu WhatsApp pronto para atender em até 24h úteis.
                 </small>
               </div>
@@ -1889,25 +1889,25 @@ export function UpgradeRequestModal({
               gap: "10px"
             }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <span style={{ fontSize: "13px", fontWeight: 700, color: "#fff" }}>
-                  Valor do Pagamento PIX: <strong style={{ color: "#ec4899", fontSize: "16px" }}>R$ {wantsVipOnboarding ? ((Number(String(chosenPlan?.price || "139,90").replace(/\./g, "").replace(",", ".")) || 139.9) + 197).toFixed(2).replace(".", ",") : (chosenPlan?.price || "139,90")}</strong>{wantsVipOnboarding ? " (Plano + Implantação VIP)" : "/mês"}
+                <span style={{ fontSize: "13px", fontWeight: 700, color: "var(--crm-ink)" }}>
+                  Valor do Pagamento PIX: <strong style={{ color: "var(--crm-accent)", fontSize: "16px" }}>R$ {wantsVipOnboarding ? ((Number(String(chosenPlan?.price || "139,90").replace(/\./g, "").replace(",", ".")) || 139.9) + 197).toFixed(2).replace(".", ",") : (chosenPlan?.price || "139,90")}</strong>{wantsVipOnboarding ? " (Plano + Implantação VIP)" : "/mês"}
                 </span>
-                <span style={{ fontSize: "11px", padding: "3px 8px", borderRadius: "6px", background: "rgba(236,72,153,0.2)", color: "#f472b6", fontWeight: 700 }}>
+                <span style={{ fontSize: "11px", padding: "3px 8px", borderRadius: "6px", background: "rgba(236,72,153,0.2)", color: "var(--crm-accent)", fontWeight: 700 }}>
                   Aprovação pelo Master
                 </span>
               </div>
 
-              <div style={{ background: "#110e1e", borderRadius: "10px", padding: "10px 14px", border: "1px dashed rgba(255,255,255,0.15)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
+              <div style={{ background: "#110e1e", borderRadius: "10px", padding: "10px 14px", border: "1px dashed var(--crm-border)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
                 <div>
-                  <small style={{ color: "#a59cb8", fontSize: "11px", display: "block" }}>Chave PIX (Oficial):</small>
-                  <strong style={{ color: "#e2e8f0", fontSize: "13px", letterSpacing: "0.5px" }}>{activePixKey}</strong>
+                  <small style={{ color: "var(--crm-muted)", fontSize: "11px", display: "block" }}>Chave PIX (Oficial):</small>
+                  <strong style={{ color: "var(--crm-ink-2)", fontSize: "13px", letterSpacing: "0.5px" }}>{activePixKey}</strong>
                   <small style={{ color: "#857f9d", fontSize: "11px", display: "block", marginTop: "2px" }}>{activeBeneficiary} · {activeBank}</small>
                 </div>
                 <button
                   type="button"
                   onClick={handleCopyPix}
                   style={{
-                    background: copiedPix ? "#00db8c" : "linear-gradient(135deg, #ec4899, #8b5cf6)",
+                    background: copiedPix ? "#00db8c" : "var(--grad-primary)",
                     color: "#fff",
                     border: "none",
                     borderRadius: "8px",
@@ -1930,14 +1930,14 @@ export function UpgradeRequestModal({
               </p>
             </div>
 
-            <label style={{ fontSize: "13px", color: "#fff", fontWeight: 700 }}>
+            <label style={{ fontSize: "13px", color: "var(--crm-ink)", fontWeight: 700 }}>
               Nome de quem realizou o PIX ou comprovante (opcional)
               <textarea
                 rows={2}
                 value={notes}
                 onChange={e => setNotes(e.target.value)}
                 placeholder="Ex.: PIX realizado por João Silva / Comprovante enviado via WhatsApp"
-                style={{ width: "100%", marginTop: "6px", padding: "10px 12px", borderRadius: "10px", background: "#141124", border: "1px solid #443c5e", color: "#fff", fontSize: "13px" }}
+                style={{ width: "100%", marginTop: "6px", padding: "10px 12px", borderRadius: "10px", background: "#141124", border: "1px solid var(--crm-border)", color: "var(--crm-ink)", fontSize: "13px" }}
               />
             </label>
 
@@ -2024,7 +2024,7 @@ export function ConsumptionAlertBanner({
         <strong style={{ color: textColor, fontSize: "15px", display: "block", marginBottom: "4px" }}>
           {title}
         </strong>
-        <p style={{ margin: 0, fontSize: "13px", color: "#e2e8f0", lineHeight: 1.5 }}>
+        <p style={{ margin: 0, fontSize: "13px", color: "var(--crm-ink-2)", lineHeight: 1.5 }}>
           {message}
         </p>
       </div>
@@ -2032,7 +2032,7 @@ export function ConsumptionAlertBanner({
         type="button"
         onClick={onBuyRecharge}
         style={{
-          background: "linear-gradient(90deg, #ec4899, #8b5cf6)",
+          background: "var(--grad-primary)",
           color: "#fff",
           border: "none",
           borderRadius: "10px",
@@ -2144,7 +2144,7 @@ export function RechargeMessagesModal({
       padding: "16px"
     }}>
       <div style={{
-        background: "#18142a",
+        background: "var(--crm-card)",
         border: "1px solid rgba(139, 92, 246, 0.35)",
         borderRadius: "20px",
         padding: "24px",
@@ -2164,17 +2164,17 @@ export function RechargeMessagesModal({
               width: "42px",
               height: "42px",
               borderRadius: "12px",
-              background: "linear-gradient(135deg, #ec4899, #8b5cf6)",
+              background: "var(--grad-primary)",
               display: "grid",
               placeItems: "center"
             }}>
               <Sparkles size={22} color="#fff" />
             </div>
             <div>
-              <h3 style={{ margin: 0, fontSize: "19px", fontWeight: 800, color: "#fff" }}>
+              <h3 style={{ margin: 0, fontSize: "19px", fontWeight: 800, color: "var(--crm-ink)" }}>
                 Comprar Recarga de Mensagens
               </h3>
-              <span style={{ fontSize: "12px", color: "#aba8bf" }}>
+              <span style={{ fontSize: "12px", color: "var(--crm-muted)" }}>
                 Mensagens adicionais de IA aprovadas manualmente pelo Master
               </span>
             </div>
@@ -2185,7 +2185,7 @@ export function RechargeMessagesModal({
             style={{
               background: "transparent",
               border: "none",
-              color: "#aba8bf",
+              color: "var(--crm-muted)",
               fontSize: "20px",
               cursor: "pointer",
               padding: "4px 8px"
@@ -2197,8 +2197,8 @@ export function RechargeMessagesModal({
 
         {/* Saldo Atual */}
         <div style={{
-          background: "rgba(255, 255, 255, 0.03)",
-          border: "1px solid rgba(255, 255, 255, 0.08)",
+          background: "var(--crm-card-soft)",
+          border: "1px solid var(--crm-border)",
           borderRadius: "12px",
           padding: "12px 16px",
           display: "flex",
@@ -2206,7 +2206,7 @@ export function RechargeMessagesModal({
           alignItems: "center"
         }}>
           <span style={{ fontSize: "13px", color: "#c9bede" }}>Saldo de Recargas Vigente:</span>
-          <strong style={{ fontSize: "16px", color: "#00db8c" }}>{currentBalance} mensagens</strong>
+          <strong style={{ fontSize: "16px", color: "var(--crm-success)" }}>{currentBalance} mensagens</strong>
         </div>
 
         {successMsg ? (
@@ -2216,16 +2216,16 @@ export function RechargeMessagesModal({
               border: "1px solid #00db8c",
               borderRadius: "14px",
               padding: "18px",
-              color: "#d1fae5",
+              color: "var(--crm-success)",
               fontSize: "14px",
               display: "flex",
               alignItems: "flex-start",
               gap: "12px",
               lineHeight: 1.5
             }}>
-              <CheckCircle2 size={24} color="#00db8c" style={{ flexShrink: 0, marginTop: "2px" }} />
+              <CheckCircle2 size={24} color="var(--crm-success)" style={{ flexShrink: 0, marginTop: "2px" }} />
               <div>
-                <strong style={{ display: "block", color: "#fff", fontSize: "15px", marginBottom: "4px" }}>
+                <strong style={{ display: "block", color: "var(--crm-ink)", fontSize: "15px", marginBottom: "4px" }}>
                   Solicitação Registrada com Sucesso!
                 </strong>
                 <span>{successMsg}</span>
@@ -2238,7 +2238,7 @@ export function RechargeMessagesModal({
               borderRadius: "12px",
               padding: "14px",
               fontSize: "12px",
-              color: "#fde68a",
+              color: "var(--crm-warn)",
               lineHeight: 1.5
             }}>
               ⏳ <strong>Como funciona a liberação:</strong> O administrador do Painel Master foi notificado. Assim que ele conferir o comprovante PIX no extrato, os créditos serão ativados automaticamente na sua conta.
@@ -2248,7 +2248,7 @@ export function RechargeMessagesModal({
               type="button"
               onClick={onClose}
               style={{
-                background: "linear-gradient(90deg, #ec4899, #8b5cf6)",
+                background: "var(--grad-primary)",
                 color: "#fff",
                 border: "none",
                 borderRadius: "10px",
@@ -2265,7 +2265,7 @@ export function RechargeMessagesModal({
           <>
             {/* 1. Escolha do Pacote */}
             <div style={{ display: "flex", flexDirection: "column", gap: "10px" }}>
-              <span style={{ fontSize: "13px", color: "#fff", fontWeight: 700 }}>1. Escolha a quantidade de créditos:</span>
+              <span style={{ fontSize: "13px", color: "var(--crm-ink)", fontWeight: 700 }}>1. Escolha a quantidade de créditos:</span>
               <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: "8px" }}>
                 {DEFAULT_RECHARGE_PACKAGES.map(pkg => (
                   <div
@@ -2284,18 +2284,18 @@ export function RechargeMessagesModal({
                     }}
                   >
                     <div>
-                      <strong style={{ color: "#fff", fontSize: "14px", display: "block" }}>
+                      <strong style={{ color: "var(--crm-ink)", fontSize: "14px", display: "block" }}>
                         {pkg.messages} mensagens da IA
                       </strong>
-                      <span style={{ fontSize: "12px", color: "#c4bed6" }}>
+                      <span style={{ fontSize: "12px", color: "var(--crm-ink-2)" }}>
                         {pkg.packagesCount === 1 ? "1 recarga avulsa" : `${pkg.packagesCount} recargas combinadas`}
                       </span>
                     </div>
                     <div style={{ textAlign: "right" }}>
-                      <strong style={{ color: "#00db8c", fontSize: "17px", display: "block" }}>
+                      <strong style={{ color: "var(--crm-success)", fontSize: "17px", display: "block" }}>
                         R$ {pkg.price}
                       </strong>
-                      <span style={{ fontSize: "11px", color: "#aba8bf" }}>Pagamento PIX</span>
+                      <span style={{ fontSize: "11px", color: "var(--crm-muted)" }}>Pagamento PIX</span>
                     </div>
                   </div>
                 ))}
@@ -2313,13 +2313,13 @@ export function RechargeMessagesModal({
               gap: "12px"
             }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <span style={{ fontSize: "13px", fontWeight: 800, color: "#fff" }}>
+                <span style={{ fontSize: "13px", fontWeight: 800, color: "var(--crm-ink)" }}>
                   2. Dados para Transferência PIX:
                 </span>
                 <span style={{
                   background: "rgba(0, 219, 140, 0.18)",
                   border: "1px solid #00db8c",
-                  color: "#00db8c",
+                  color: "var(--crm-success)",
                   padding: "2px 8px",
                   borderRadius: "6px",
                   fontSize: "12px",
@@ -2332,7 +2332,7 @@ export function RechargeMessagesModal({
               {/* Chave PIX com botão Copiar */}
               <div style={{
                 background: "rgba(0, 0, 0, 0.45)",
-                border: "1px solid rgba(255, 255, 255, 0.12)",
+                border: "1px solid var(--crm-border)",
                 borderRadius: "10px",
                 padding: "10px 14px",
                 display: "flex",
@@ -2341,10 +2341,10 @@ export function RechargeMessagesModal({
                 gap: "10px"
               }}>
                 <div style={{ overflow: "hidden" }}>
-                  <span style={{ fontSize: "11px", color: "#aba8bf", display: "block" }}>
+                  <span style={{ fontSize: "11px", color: "var(--crm-muted)", display: "block" }}>
                     Chave PIX Oficial ({pixConfig?.keyType?.toUpperCase() || "CNPJ"}):
                   </span>
-                  <strong style={{ color: "#fff", fontSize: "14px", wordBreak: "break-all" }}>
+                  <strong style={{ color: "var(--crm-ink)", fontSize: "14px", wordBreak: "break-all" }}>
                     {activePixKey}
                   </strong>
                 </div>
@@ -2371,19 +2371,19 @@ export function RechargeMessagesModal({
                 </button>
               </div>
 
-              <div style={{ fontSize: "12px", color: "#c4bed6", display: "flex", flexDirection: "column", gap: "3px" }}>
+              <div style={{ fontSize: "12px", color: "var(--crm-ink-2)", display: "flex", flexDirection: "column", gap: "3px" }}>
                 <span><strong>Favorecido:</strong> {activeBeneficiary}</span>
                 {activeBank && <span><strong>Instituição:</strong> {activeBank}</span>}
               </div>
 
-              <p style={{ margin: 0, fontSize: "11px", color: "#aba8bf", lineHeight: 1.4 }}>
+              <p style={{ margin: 0, fontSize: "11px", color: "var(--crm-muted)", lineHeight: 1.4 }}>
                 {activeInstructions}
               </p>
             </div>
 
             {/* 3. Identificação do Pagamento */}
             <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-              <label style={{ fontSize: "12px", color: "#c4bed6", fontWeight: 700 }}>
+              <label style={{ fontSize: "12px", color: "var(--crm-ink-2)", fontWeight: 700 }}>
                 Nome do titular do PIX ou observação (opcional):
               </label>
               <input
@@ -2395,9 +2395,9 @@ export function RechargeMessagesModal({
                   width: "100%",
                   padding: "10px 14px",
                   borderRadius: "10px",
-                  background: "#120e20",
-                  border: "1px solid #443c5e",
-                  color: "#fff",
+                  background: "var(--crm-card)",
+                  border: "1px solid var(--crm-border)",
+                  color: "var(--crm-ink)",
                   fontSize: "13px"
                 }}
               />
@@ -2409,7 +2409,7 @@ export function RechargeMessagesModal({
                 border: "1px solid #ef4444",
                 borderRadius: "10px",
                 padding: "10px 14px",
-                color: "#fca5a5",
+                color: "var(--crm-danger)",
                 fontSize: "13px"
               }}>
                 {errorMsg}
@@ -2423,9 +2423,9 @@ export function RechargeMessagesModal({
                 onClick={onClose}
                 disabled={loading}
                 style={{
-                  background: "rgba(255, 255, 255, 0.06)",
-                  border: "1px solid rgba(255, 255, 255, 0.12)",
-                  color: "#fff",
+                  background: "var(--crm-card-soft)",
+                  border: "1px solid var(--crm-border)",
+                  color: "var(--crm-ink)",
                   borderRadius: "10px",
                   padding: "10px 18px",
                   fontWeight: 600,
@@ -2440,7 +2440,7 @@ export function RechargeMessagesModal({
                 onClick={handleConfirmRecharge}
                 disabled={loading}
                 style={{
-                  background: "linear-gradient(90deg, #ec4899, #8b5cf6)",
+                  background: "var(--grad-primary)",
                   border: "none",
                   color: "#fff",
                   borderRadius: "10px",
@@ -2479,10 +2479,10 @@ export function RechargeHistoryTable({
     <div className="op-card" style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px" }}>
         <div>
-          <h4 style={{ margin: 0, fontSize: "17px", fontWeight: 800, color: "#fff" }}>
+          <h4 style={{ margin: 0, fontSize: "17px", fontWeight: 800, color: "var(--crm-ink)" }}>
             Histórico de Recargas Adicionais
           </h4>
-          <span style={{ fontSize: "12px", color: "#aba8bf" }}>
+          <span style={{ fontSize: "12px", color: "var(--crm-muted)" }}>
             Registro auditado de pacotes extras de mensagens contratados
           </span>
         </div>
@@ -2492,11 +2492,11 @@ export function RechargeHistoryTable({
         <div style={{
           textAlign: "center",
           padding: "28px 16px",
-          color: "#aba8bf",
+          color: "var(--crm-muted)",
           fontSize: "13px",
-          background: "rgba(255, 255, 255, 0.02)",
+          background: "var(--crm-card-soft)",
           borderRadius: "12px",
-          border: "1px dashed rgba(255, 255, 255, 0.08)"
+          border: "1px dashed var(--crm-border)"
         }}>
           Nenhuma recarga adicional realizada até o momento. As recargas de mensagens (R$ 20 = 100 msgs) aparecem aqui assim que confirmadas.
         </div>
@@ -2504,7 +2504,7 @@ export function RechargeHistoryTable({
         <div className="op-table-wrapper" style={{ overflowX: "auto" }}>
           <table style={{ width: "100%", borderCollapse: "collapse", fontSize: "13px", textAlign: "left" }}>
             <thead>
-              <tr style={{ borderBottom: "1px solid rgba(255, 255, 255, 0.1)", color: "#aba8bf" }}>
+              <tr style={{ borderBottom: "1px solid rgba(255, 255, 255, 0.1)", color: "var(--crm-muted)" }}>
                 <th style={{ padding: "10px 12px" }}>Data / Hora</th>
                 <th style={{ padding: "10px 12px" }}>Mensagens</th>
                 <th style={{ padding: "10px 12px" }}>Valor Pago</th>
@@ -2514,17 +2514,17 @@ export function RechargeHistoryTable({
             </thead>
             <tbody>
               {recharges.map(rec => (
-                <tr key={rec.id} style={{ borderBottom: "1px solid rgba(255, 255, 255, 0.04)", color: "#fff" }}>
+                <tr key={rec.id} style={{ borderBottom: "1px solid rgba(255, 255, 255, 0.04)", color: "var(--crm-ink)" }}>
                   <td style={{ padding: "10px 12px", color: "#c9bede" }}>
                     {rec.purchasedAt ? new Date(rec.purchasedAt).toLocaleString("pt-BR") : "—"}
                   </td>
-                  <td style={{ padding: "10px 12px", fontWeight: 700, color: "#ec4899" }}>
+                  <td style={{ padding: "10px 12px", fontWeight: 700, color: "var(--crm-accent)" }}>
                     +{rec.messagesAdded} mensagens
                   </td>
-                  <td style={{ padding: "10px 12px", fontWeight: 700, color: "#00db8c" }}>
+                  <td style={{ padding: "10px 12px", fontWeight: 700, color: "var(--crm-success)" }}>
                     R$ {Number(rec.pricePaid || 0).toFixed(2).replace(".", ",")}
                   </td>
-                  <td style={{ padding: "10px 12px", textTransform: "uppercase", fontSize: "11px", color: "#aba8bf" }}>
+                  <td style={{ padding: "10px 12px", textTransform: "uppercase", fontSize: "11px", color: "var(--crm-muted)" }}>
                     {rec.paymentMethod || "Pix"}
                   </td>
                   <td style={{ padding: "10px 12px" }}>

@@ -111,9 +111,9 @@ export function DangerZoneSection({ tenantId, tenantName }: DangerZoneSectionPro
     <div
       style={{
         borderRadius: "20px",
-        border: "2px solid rgba(244, 63, 94, 0.55)",
-        background: "linear-gradient(135deg, rgba(60, 10, 25, 0.95), rgba(30, 8, 18, 0.98))",
-        boxShadow: "0 16px 44px rgba(244, 63, 94, 0.18)",
+        border: "1.5px solid var(--crm-danger-border, rgba(244, 63, 94, 0.55))",
+        background: "var(--crm-danger-soft, linear-gradient(135deg, rgba(60, 10, 25, 0.95), rgba(30, 8, 18, 0.98)))",
+        boxShadow: "0 4px 18px rgba(244, 63, 94, 0.08)",
         padding: "28px",
         display: "flex",
         flexDirection: "column",
@@ -133,13 +133,13 @@ export function DangerZoneSection({ tenantId, tenantName }: DangerZoneSectionPro
             flexShrink: 0,
           }}
         >
-          <AlertTriangle size={24} color="#fb7185" />
+          <AlertTriangle size={24} color="var(--crm-danger)" />
         </div>
         <div>
-          <h3 style={{ margin: 0, fontSize: "20px", fontWeight: 900, color: "#fff" }}>
+          <h3 style={{ margin: 0, fontSize: "20px", fontWeight: 900, color: "var(--crm-ink)" }}>
             Cancelar conta e apagar dados
           </h3>
-          <p style={{ margin: "4px 0 0", fontSize: "13px", color: "#fda4af" }}>
+          <p style={{ margin: "4px 0 0", fontSize: "13px", color: "var(--crm-danger)" }}>
             Zona de perigo — esta é a única ação do painel que não tem volta.
           </p>
         </div>
@@ -158,21 +158,21 @@ export function DangerZoneSection({ tenantId, tenantName }: DangerZoneSectionPro
               gap: "8px",
             }}
           >
-            <strong style={{ fontSize: "16px", color: "#fff" }}>
+            <strong style={{ fontSize: "16px", color: "var(--crm-ink)" }}>
               Cancelamento agendado
             </strong>
-            <span style={{ fontSize: "14px", color: "#fecdd3", lineHeight: 1.55 }}>
+            <span style={{ fontSize: "14px", color: "var(--crm-danger)", lineHeight: 1.55 }}>
               Seu painel continua <strong>ativo até {fmtDate(state?.activeUntil)}</strong>, o fim do ciclo já pago.
               Depois dessa data os dados são <strong>excluídos em definitivo</strong> e{" "}
               <strong>não há como voltar</strong>.
             </span>
-            <span style={{ fontSize: "13px", color: "#fda4af" }}>
+            <span style={{ fontSize: "13px", color: "var(--crm-danger)" }}>
               Faltam <strong>{state?.daysLeft ?? 0} dia(s)</strong> para a exclusão definitiva.
             </span>
           </div>
 
           {error && (
-            <span style={{ fontSize: "13px", color: "#fecdd3" }}>{error}</span>
+            <span style={{ fontSize: "13px", color: "var(--crm-danger)" }}>{error}</span>
           )}
 
           <button
@@ -188,7 +188,7 @@ export function DangerZoneSection({ tenantId, tenantName }: DangerZoneSectionPro
               borderRadius: "10px",
               border: "1px solid rgba(74, 222, 128, 0.5)",
               background: "rgba(74, 222, 128, 0.14)",
-              color: "#86efac",
+              color: "var(--crm-success)",
               fontWeight: 800,
               fontSize: "14px",
               cursor: loading ? "not-allowed" : "pointer",
@@ -204,15 +204,15 @@ export function DangerZoneSection({ tenantId, tenantName }: DangerZoneSectionPro
             style={{
               padding: "18px 20px",
               borderRadius: "14px",
-              background: "rgba(0, 0, 0, 0.28)",
+              background: "var(--crm-card-soft)",
               border: "1px solid rgba(244, 63, 94, 0.3)",
               display: "flex",
               flexDirection: "column",
               gap: "10px",
             }}
           >
-            <strong style={{ fontSize: "15px", color: "#fff" }}>O que acontece se você cancelar</strong>
-            <ul style={{ margin: 0, paddingLeft: "20px", fontSize: "14px", color: "#fecdd3", lineHeight: 1.7 }}>
+            <strong style={{ fontSize: "15px", color: "var(--crm-ink)" }}>O que acontece se você cancelar</strong>
+            <ul style={{ margin: 0, paddingLeft: "20px", fontSize: "14px", color: "var(--crm-danger)", lineHeight: 1.7 }}>
               <li>Seu painel continua <strong>ativo até o fim do ciclo já pago</strong>.</li>
               <li>Depois dessa data, seus dados são <strong>excluídos em definitivo</strong>.</li>
               <li>Continuando, <strong>não tem mais volta</strong>: conversas, contatos, histórico e configurações são perdidos.</li>
@@ -220,7 +220,7 @@ export function DangerZoneSection({ tenantId, tenantName }: DangerZoneSectionPro
             </ul>
           </div>
 
-          {error && <span style={{ fontSize: "13px", color: "#fecdd3" }}>{error}</span>}
+          {error && <span style={{ fontSize: "13px", color: "var(--crm-danger)" }}>{error}</span>}
 
           {!confirmOpen ? (
             <button
@@ -235,7 +235,7 @@ export function DangerZoneSection({ tenantId, tenantName }: DangerZoneSectionPro
                 borderRadius: "10px",
                 border: "1px solid rgba(244, 63, 94, 0.6)",
                 background: "rgba(244, 63, 94, 0.18)",
-                color: "#fecdd3",
+                color: "var(--crm-danger)",
                 fontWeight: 800,
                 fontSize: "14px",
                 cursor: "pointer",
@@ -250,14 +250,14 @@ export function DangerZoneSection({ tenantId, tenantName }: DangerZoneSectionPro
                 padding: "20px",
                 borderRadius: "14px",
                 border: "1px solid rgba(244, 63, 94, 0.5)",
-                background: "rgba(0, 0, 0, 0.35)",
+                background: "var(--crm-card-soft)",
                 display: "flex",
                 flexDirection: "column",
                 gap: "12px",
               }}
             >
-              <strong style={{ fontSize: "14px", color: "#fff" }}>
-                Para confirmar, digite <span style={{ color: "#fb7185" }}>CANCELAR</span> abaixo.
+              <strong style={{ fontSize: "14px", color: "var(--crm-ink)" }}>
+                Para confirmar, digite <span style={{ color: "var(--crm-danger)" }}>CANCELAR</span> abaixo.
               </strong>
               <input
                 type="text"
@@ -269,7 +269,7 @@ export function DangerZoneSection({ tenantId, tenantName }: DangerZoneSectionPro
                   borderRadius: "10px",
                   border: "1px solid rgba(244, 63, 94, 0.45)",
                   background: "rgba(244, 63, 94, 0.08)",
-                  color: "#fff",
+                  color: "var(--crm-ink)",
                   fontSize: "14px",
                   fontWeight: 700,
                   letterSpacing: "1px",
@@ -310,9 +310,9 @@ export function DangerZoneSection({ tenantId, tenantName }: DangerZoneSectionPro
                     gap: "8px",
                     padding: "11px 18px",
                     borderRadius: "10px",
-                    border: "1px solid rgba(255, 255, 255, 0.18)",
+                    border: "1px solid var(--crm-border)",
                     background: "transparent",
-                    color: "#e2d9eb",
+                    color: "var(--crm-ink-2)",
                     fontWeight: 700,
                     fontSize: "14px",
                     cursor: "pointer",

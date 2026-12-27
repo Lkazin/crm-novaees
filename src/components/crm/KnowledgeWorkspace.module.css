@@ -9,3 +9,13 @@
 .workspace :global(.kn-article.active) { border-color:#bf8ce2; background:#2d233e; }
 .workspace :global(.kn-editor) textarea { width:100%; max-width:100%; min-height:220px; resize:vertical; padding:14px; background:#13111d; border:1px solid #56465e; color:#f5f1fa; border-radius:10px; font:inherit; line-height:1.6; }
 .workspace :global(.kn-editor) textarea:focus-visible { outline:2px solid #ce97e6; outline-offset:3px; }
+
+/* Tema claro limpo no painel do cliente */
+:global(.nw-light-canvas) .workspace { color: #0f172a; }
+:global(.nw-light-canvas) .workspace .hint { color: #475569; }
+:global(.nw-light-canvas) .workspace .counter { color: #64748b; }
+:global(.nw-light-canvas) .workspace .help { color: #334155; border-top: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0; }
+:global(.nw-light-canvas) .workspace .help summary { color: #5b21b6; }
+:global(.nw-light-canvas) .workspace :global(.op-primary) { background: #6d28d9; color: #ffffff; border: 1px solid #5b21b6; }
+:global(.nw-light-canvas) .workspace :global(.kn-article.active) { border-color: #7c3aed; background: #f5f3ff; color: #0f172a; }
+:global(.nw-light-canvas) .workspace :global(.kn-editor) textarea { background: #ffffff; border: 1px solid #cbd5e1; color: #0f172a; }

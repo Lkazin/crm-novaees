@@ -501,12 +501,14 @@ export async function DELETE(req: NextRequest) {
       }, { status: 500 });
     }
 
+    let body: Record<string, unknown> = {};
+    try {
+      body = await req.json();
+    } catch {}
+
     let instance = req.nextUrl.searchParams.get("instance") ?? "";
     if (!instance) {
-      try {
-        const body = await req.json();
-        instance = body.instance || body.instanceName || "";
-      } catch {}
+      instance = String(body.instance || body.instanceName || "");
     }
 
     if (!instance) {
@@ -516,11 +518,53 @@ export async function DELETE(req: NextRequest) {
       }, { status: 400 });
     }
 
-    const instanceName = instance.toLowerCase().replace(/[^a-z0-9_-]/g, "_").slice(0, 32);
-    const channelAccess = await authorizeCrmInstance(req,
-      req.nextUrl.searchParams.get("tenantId") || req.nextUrl.searchParams.get("tenant") || undefined,
-      instanceName);
-    if (!channelAccess) return NextResponse.json({ error: "channel_forbidden" }, { status: 403 });
+    const supaUrl = (process.env.CRM_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL)?.trim().replace(/\/$/, "");
+    const supaKey = (process.env.CRM_SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY)?.trim();
+
+    let requestedTenantId = (
+      req.nextUrl.searchParams.get("tenantId") ||
+      req.nextUrl.searchParams.get("tenant") ||
+      (typeof body.tenantId === "string" ? body.tenantId : undefined) ||
+      (typeof body.tenant_id === "string" ? body.tenant_id : undefined) ||
+      undefined
+    );
+
+    if (!requestedTenantId && operator?.id && supaUrl && supaKey) {
+      try {
+        const rMem = await fetch(`${supaUrl}/rest/v1/crm_tenant_memberships?user_id=eq.${encodeURIComponent(operator.id)}&select=tenant_id&limit=1`, {
+          headers: { apikey: supaKey, Authorization: `Bearer ${supaKey}` },
+          cache: "no-store",
+          signal: AbortSignal.timeout(3000)
+        });
+        if (rMem.ok) {
+          const mems = await rMem.json();
+          if (Array.isArray(mems) && mems[0]?.tenant_id) {
+            requestedTenantId = mems[0].tenant_id;
+          }
+        }
+      } catch {}
+    }
+
+    let instanceName = instance.toLowerCase().replace(/[^a-z0-9_-]/g, "_").slice(0, 32);
+    let channelAccess = await authorizeCrmInstance(req, requestedTenantId, instanceName, true);
+    if (!channelAccess) {
+      const slotParam = Number(req.nextUrl.searchParams.get("slot") ?? body.slot);
+      const fallbackSlot = Number.isInteger(slotParam) && slotParam >= 1 && slotParam <= 5
+        ? slotParam
+        : extractSlotFromInstanceName(instanceName);
+      const canonical = await resolveCanonicalCrmInstance(req, requestedTenantId, fallbackSlot).catch(() => null);
+      if (canonical) {
+        console.warn(`[WhatsApp Disconnect] Instância "${instanceName}" corrigida para "${canonical.instanceName}" (tenant ${canonical.tenant.id}).`);
+        instanceName = canonical.instanceName;
+        channelAccess = { tenant: canonical.tenant, access: canonical.access };
+      }
+    }
+    if (!channelAccess) {
+      return NextResponse.json({
+        error: "channel_forbidden",
+        message: "Este número de WhatsApp não pertence à empresa da sua sessão. Recarregue a página (F5) e tente novamente."
+      }, { status: 403 });
+    }
     const accessObj = (channelAccess as { access?: { isMaster?: boolean; memberships?: Array<{ tenant_id: string; role: string; allowed_tabs?: string[] | null }> } }).access;
     if (!masterAuth.authorized && accessObj && !accessObj.isMaster && Array.isArray(accessObj.memberships)) {
       const m = accessObj.memberships.find((row) => row.tenant_id === channelAccess.tenant.id);

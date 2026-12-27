@@ -275,12 +275,12 @@ export function CrmEmptyState({
     <div className="nw-empty-state" role="status">
       <div className="nw-empty-state-icon">{icon}</div>
       <div style={{ maxWidth: "440px" }}>
-        <h3 style={{ margin: 0, fontSize: "17px", fontWeight: 800, color: "#fff" }}>{title}</h3>
-        <p style={{ margin: "6px 0 0", fontSize: "13.5px", lineHeight: 1.55, color: "#cbd5e1" }}>
+        <h3 style={{ margin: 0, fontSize: "17px", fontWeight: 800, color: "var(--crm-ink, #fff)" }}>{title}</h3>
+        <p style={{ margin: "6px 0 0", fontSize: "13.5px", lineHeight: 1.55, color: "var(--crm-ink-2, #cbd5e1)" }}>
           {description}
         </p>
         {secondaryHint && (
-          <p style={{ margin: "8px 0 0", fontSize: "12px", color: "#94a3b8" }}>{secondaryHint}</p>
+          <p style={{ margin: "8px 0 0", fontSize: "12px", color: "var(--crm-muted, #94a3b8)" }}>{secondaryHint}</p>
         )}
       </div>
       {actionLabel && onAction && (

@@ -3,3 +3,76 @@
 @media(max-width:1200px){.steps{grid-template-columns:repeat(3,minmax(0,1fr))}.stepText strong{font-size:12.5px}.step{padding:12px}.heading h2{font-size:20px}}
 @media(max-width:600px){.journey{padding:16px;border-radius:15px}.heading{gap:12px}.heading h2{font-size:19px}.subtitle{font-size:12px}.steps{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-top:16px}.step{padding:10px 8px;gap:7px}.stepText strong{font-size:12.5px}.number{width:23px;height:23px}.detail{padding:14px;gap:11px}.detailIcon{width:38px;height:38px}.detailIcon svg{width:20px}.detailCopy{min-width:calc(100% - 60px)}.action{width:100%;font-size:12px}.eyebrow{font-size:11px;letter-spacing:.8px}.collapse{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.step{transition:none}}
+
+/* Tema claro limpo no painel do cliente */
+:global(.nw-light-canvas) .journey {
+  border: 1px solid #e2e8f0;
+  background: #ffffff;
+  color: #0f172a;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 4px 12px rgba(15, 23, 42, 0.03);
+}
+:global(.nw-light-canvas) .eyebrow { color: #6d28d9; }
+:global(.nw-light-canvas) .heading h2 { color: #0f172a; }
+:global(.nw-light-canvas) .subtitle { color: #64748b; }
+:global(.nw-light-canvas) .collapse {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  color: #334155;
+}
+:global(.nw-light-canvas) .collapse:hover {
+  background: #f1f5f9;
+  border-color: #94a3b8;
+  color: #0f172a;
+}
+:global(.nw-light-canvas) .step {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  color: #0f172a;
+}
+:global(.nw-light-canvas) .step:hover {
+  background: #f1f5f9;
+  border-color: #cbd5e1;
+}
+:global(.nw-light-canvas) .selected {
+  background: #f5f3ff;
+  border-color: #7c3aed;
+}
+:global(.nw-light-canvas) .number {
+  background: #e2e8f0;
+  color: #334155;
+}
+:global(.nw-light-canvas) .selected .number {
+  background: #6d28d9;
+  color: #ffffff;
+}
+:global(.nw-light-canvas) .done {
+  background: #ecfdf5;
+  color: #047857;
+  border: 1px solid #a7f3d0;
+}
+:global(.nw-light-canvas) .stepText strong { color: #0f172a; }
+:global(.nw-light-canvas) .stepText small { color: #64748b; }
+:global(.nw-light-canvas) .detail {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+}
+:global(.nw-light-canvas) .detailIcon {
+  background: #f5f3ff;
+  border: 1px solid #ddd6fe;
+  color: #6d28d9;
+}
+:global(.nw-light-canvas) .detailCopy h3 { color: #0f172a; }
+:global(.nw-light-canvas) .detailCopy p { color: #334155; }
+:global(.nw-light-canvas) .evidence { color: #64748b; }
+:global(.nw-light-canvas) .action {
+  background: #6d28d9;
+  border: 1px solid #5b21b6;
+  color: #ffffff;
+}
+:global(.nw-light-canvas) .action:hover {
+  background: #5b21b6;
+  filter: none;
+}
+:global(.nw-light-canvas) .unavailable { color: #64748b; }
+:global(.nw-light-canvas) .note { color: #64748b; }
+:global(.nw-light-canvas) .note svg { color: #6d28d9; }

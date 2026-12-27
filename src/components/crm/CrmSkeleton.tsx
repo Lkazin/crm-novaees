@@ -29,7 +29,7 @@ export function SkeletonBox({
 // ============================================================================
 export function ClientWorkspaceSkeleton({ embedded = false }: { embedded?: boolean }) {
   return (
-    <div className={embedded ? "op-workspace" : "nw-layout-shell"} style={{ minHeight: "100vh", display: "flex", background: "#080612" }}>
+    <div className={embedded ? "op-workspace" : "nw-layout-shell"} style={{ minHeight: "100vh", display: "flex", background: embedded ? "#080612" : "#f6f7fb" }}>
       {/* Sidebar Skeleton */}
       {!embedded && (
         <aside

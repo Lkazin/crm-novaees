@@ -2756,7 +2756,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
   }
 
   return (
-    <div className={`${styles.clientSurface} ${embedded ? styles.workspace : "nw-layout-shell"}`}>
+    <div className={`${styles.clientSurface} ${embedded ? styles.workspace : `${styles.clientLight} nw-layout-shell`}`}>
       {checking || (loading && !data) ? (
         <ClientWorkspaceSkeleton embedded={embedded} />
       ) : !authenticated && embedded ? (
@@ -2765,9 +2765,9 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
         </section>
       ) : !authenticated ? (
         <section className="op-card op-centered" style={{margin: "120px auto", maxWidth: "420px", textAlign: "center"}}>
-          <RefreshCw size={36} className="spin" style={{margin: "0 auto 14px", color: "#ec4899"}}/>
+          <RefreshCw size={36} className="spin" style={{margin: "0 auto 14px", color: "var(--crm-accent)"}}/>
           <h1 style={{fontSize: "20px"}}>Redirecionando para o portal de acesso...</h1>
-          <p style={{fontSize: "13px", color: "#aba8bf", marginTop: "8px"}}>
+          <p style={{fontSize: "13px", color: "var(--crm-muted)", marginTop: "8px"}}>
             Acesso unificado e seguro NovaesWeb.
           </p>
         </section>
@@ -2795,7 +2795,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
 
           {embedded && <WorkspaceNavigation embedded items={navigationItems} active={activeTab} onSelect={selectWorkspaceSection} />}
           {/* CONTEÚDO PRINCIPAL (MAIN CONTENT) */}
-          <Content className={embedded ? styles.content : "nw-main-content"}>
+          <Content className={embedded ? styles.content : "nw-main-content nw-light-canvas"}>
             {/* Topbar com Nome da Loja e Status em Tempo Real */}
             <div className={styles.workspaceTopbar} style={{
               display: "flex",
@@ -2812,7 +2812,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                 
                 <div>
                   <div style={{display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap"}}>
-                    <WorkspaceHeading style={{fontSize: embedded ? "20px" : "24px", fontWeight: 800, margin: 0, letterSpacing: "-0.5px", color: "#fff"}}>
+                    <WorkspaceHeading style={{fontSize: embedded ? "20px" : "24px", fontWeight: 800, margin: 0, letterSpacing: "-0.5px", color: "var(--crm-ink)"}}>
                       {currentTenantObj ? currentTenantObj.name : embedded ? "CRM NovaesWeb" : "Painel da Loja"}
                     </WorkspaceHeading>
                     <span style={{
@@ -2824,7 +2824,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                       fontSize: "11px",
                       fontWeight: 700,
                       background: "rgba(16, 185, 129, 0.15)",
-                      color: "#34d399",
+                      color: "var(--crm-success)",
                       border: "1px solid rgba(16, 185, 129, 0.3)"
                     }}>
                       <CheckCircle2 size={12} /> Loja Ativa
@@ -2840,13 +2840,13 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                           fontSize: "12px",
                           fontWeight: 700,
                           background: "rgba(139, 92, 246, 0.16)",
-                          color: "#ede9fe",
+                          color: "var(--crm-ink-2)",
                           border: "1px solid rgba(139, 92, 246, 0.38)",
                           cursor: "pointer"
                         }}
                       >
                         {data.tenants.map(t => (
-                          <option key={t.id} value={t.id} style={{ background: "#140c1f", color: "#fff" }}>
+                          <option key={t.id} value={t.id} style={{ background: "var(--crm-card)", color: "var(--crm-ink)" }}>
                             🏢 {t.name}
                           </option>
                         ))}
@@ -2858,7 +2858,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                         borderRadius: "12px",
                         fontSize: "11px",
                         fontWeight: 800,
-                        background: "linear-gradient(90deg, #ec4899, #8b5cf6)",
+                        background: "var(--grad-primary)",
                         color: "#fff",
                         boxShadow: "0 0 10px rgba(236, 72, 153, 0.35)"
                       }}>
@@ -2866,8 +2866,8 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                       </span>
                     )}
                   </div>
-                  <p style={{color: "#c4b5fd", margin: "4px 0 0", fontSize: "13px", fontWeight: 500}}>
-                    Atendimento inteligente com <strong style={{color: "#fff"}}>NovaesWeb IA</strong> · Totalmente personalizado para sua loja
+                  <p style={{color: "var(--crm-muted)", margin: "4px 0 0", fontSize: "13px", fontWeight: 500}}>
+                    Atendimento inteligente com <strong style={{color: "var(--crm-ink)"}}>NovaesWeb IA</strong> · Totalmente personalizado para sua loja
                   </p>
                 </div>
               </div>
@@ -2894,8 +2894,8 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                   }
                   style={{
                     padding: "8px 12px",
-                    background: soundEnabled ? "rgba(236,72,153,0.18)" : "rgba(255,255,255,0.05)",
-                    borderColor: soundEnabled ? "#ec4899" : "rgba(255,255,255,0.12)",
+                    background: soundEnabled ? "rgba(236,72,153,0.18)" : "var(--crm-border)",
+                    borderColor: soundEnabled ? "#ec4899" : "var(--crm-border)",
                     color: soundEnabled ? "#ec4899" : "#aba8bf",
                     opacity: !canUseFeature("sound_notifications") ? 0.6 : 1,
                     borderRadius: "10px",
@@ -2914,8 +2914,8 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                     style={{
                       position: "relative",
                       padding: "8px 12px",
-                      background: pendingHumanList.length > 0 ? "rgba(239, 68, 68, 0.2)" : "rgba(255,255,255,0.05)",
-                      borderColor: pendingHumanList.length > 0 ? "#ef4444" : "rgba(255,255,255,0.12)",
+                      background: pendingHumanList.length > 0 ? "rgba(239, 68, 68, 0.2)" : "var(--crm-border)",
+                      borderColor: pendingHumanList.length > 0 ? "#ef4444" : "var(--crm-border)",
                       color: pendingHumanList.length > 0 ? "#fca5a5" : "#aba8bf",
                       borderRadius: "10px",
                       cursor: "pointer"
@@ -2949,8 +2949,8 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                       top: "42px",
                       width: "350px",
                       maxWidth: "calc(100vw - 24px)",
-                      background: "#181427",
-                      border: "1px solid #443c5e",
+                      background: "var(--crm-card)",
+                      border: "1px solid var(--crm-border)",
                       borderRadius: "14px",
                       boxShadow: "0 10px 30px rgba(0,0,0,0.6)",
                       zIndex: 100,
@@ -2959,16 +2959,16 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                       flexDirection: "column",
                       gap: "10px"
                     }}>
-                      <div style={{display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid #372f4d", paddingBottom: "8px"}}>
-                        <strong style={{fontSize: "13px", color: "#fff", display: "flex", alignItems: "center", gap: "6px"}}>
-                          <Bell size={14} color="#ec4899"/> Clientes Aguardando Humano ({pendingHumanList.length})
+                      <div style={{display: "flex", justifyContent: "space-between", alignItems: "center", borderBottom: "1px solid var(--crm-border)", paddingBottom: "8px"}}>
+                        <strong style={{fontSize: "13px", color: "var(--crm-ink)", display: "flex", alignItems: "center", gap: "6px"}}>
+                          <Bell size={14} color="var(--crm-accent)"/> Clientes Aguardando Humano ({pendingHumanList.length})
                         </strong>
-                        <button type="button" onClick={() => setBellOpen(false)} style={{background: "none", border: "none", color: "#9ca3af", cursor: "pointer", fontSize: "14px"}}>✕</button>
+                        <button type="button" onClick={() => setBellOpen(false)} style={{background: "none", border: "none", color: "var(--crm-muted)", cursor: "pointer", fontSize: "14px"}}>✕</button>
                       </div>
 
                       <div style={{maxHeight: "260px", overflowY: "auto", display: "flex", flexDirection: "column", gap: "6px"}}>
                         {pendingHumanList.length === 0 ? (
-                          <div style={{padding: "16px", textAlign: "center", fontSize: "12px", color: "#8e87a2"}}>
+                          <div style={{padding: "16px", textAlign: "center", fontSize: "12px", color: "var(--crm-muted)"}}>
                             Nenhum cliente aguardando atendimento humano no momento.
                           </div>
                         ) : (
@@ -2991,19 +2991,19 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                   background: "rgba(239, 68, 68, 0.1)",
                                   border: "1px solid rgba(239, 68, 68, 0.3)",
                                   cursor: "pointer",
-                                  color: "#fff",
+                                  color: "var(--crm-ink)",
                                   display: "flex",
                                   flexDirection: "column",
                                   gap: "3px"
                                 }}
                               >
                                 <div style={{display: "flex", justifyContent: "space-between", alignItems: "center"}}>
-                                  <strong style={{fontSize: "13px", color: "#fca5a5"}}>
+                                  <strong style={{fontSize: "13px", color: "var(--crm-danger)"}}>
                                     {contact?.display_name || contact?.phone || "Cliente"}
                                   </strong>
-                                  <small style={{fontSize: "10px", color: "#9ca3af"}}>{dateTime(c.last_message_at)}</small>
+                                  <small style={{fontSize: "10px", color: "var(--crm-muted)"}}>{dateTime(c.last_message_at)}</small>
                                 </div>
-                                <span style={{fontSize: "11px", color: "#e2e8f0"}}>
+                                <span style={{fontSize: "11px", color: "var(--crm-ink-2)"}}>
                                   {escalation?.reason ? `🚨 Motivo: ${escalation.reason}` : "🚨 Solicitou atendente humano"}
                                 </span>
                               </button>
@@ -3052,9 +3052,9 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                   style={{
                     padding: "8px 14px",
                     borderRadius: "10px",
-                    background: "rgba(255, 255, 255, 0.06)",
-                    borderColor: "rgba(255, 255, 255, 0.15)",
-                    color: "#fff",
+                    background: "var(--crm-card-soft)",
+                    borderColor: "var(--crm-border)",
+                    color: "var(--crm-ink)",
                     fontWeight: 600,
                     cursor: "pointer",
                     display: "flex",
@@ -3095,11 +3095,11 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                   </span>
                   <div>
                     {broadcastBanner.title && (
-                      <strong style={{ fontSize: "14px", color: "#fff", display: "block" }}>
+                      <strong style={{ fontSize: "14px", color: "var(--crm-ink)", display: "block" }}>
                         {broadcastBanner.title}
                       </strong>
                     )}
-                    <span style={{ fontSize: "13px", color: "#e2e8f0" }}>
+                    <span style={{ fontSize: "13px", color: "var(--crm-ink-2)" }}>
                       {broadcastBanner.message}
                     </span>
                   </div>
@@ -3108,9 +3108,9 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                   type="button"
                   onClick={() => setDismissedBroadcast(true)}
                   style={{
-                    background: "rgba(255, 255, 255, 0.12)",
+                    background: "var(--crm-border)",
                     border: "none",
-                    color: "#fff",
+                    color: "var(--crm-ink)",
                     borderRadius: "6px",
                     padding: "4px 8px",
                     fontSize: "11px",
@@ -3221,7 +3221,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                     type="button"
                     style={{
                       background: "transparent",
-                      color: "#fff",
+                      color: "var(--crm-ink)",
                       border: "1px solid rgba(255,255,255,0.4)",
                       padding: "8px 14px",
                       borderRadius: "8px",
@@ -3239,11 +3239,11 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
             {/* ALERTA DE BLOQUEIO / SUSPENSÃO POR MENSALIDADE OU ADMINISTRATIVO */}
             {isSuspended && (
               <section className="op-card" style={{
-                background: "linear-gradient(135deg, rgba(80, 16, 28, 0.95), rgba(40, 10, 18, 0.95))",
-                border: "2px solid #f43f5e",
+                background: "var(--crm-danger-soft)",
+                border: "1.5px solid var(--crm-danger-border)",
                 padding: "24px",
                 marginBottom: "24px",
-                boxShadow: "0 10px 40px rgba(244, 63, 94, 0.3)",
+                boxShadow: "0 4px 16px rgba(190, 18, 60, 0.08)",
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "center",
@@ -3251,16 +3251,16 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                 gap: "16px"
               }}>
                 <div style={{display: "flex", alignItems: "center", gap: "14px"}}>
-                  <ShieldAlert size={36} color="#f43f5e"/>
+                  <ShieldAlert size={36} color="var(--crm-danger)"/>
                   <div>
-                    <h2 style={{margin: 0, color: "#fff", fontSize: "20px", fontWeight: 800}}>
+                    <h2 style={{margin: 0, color: "var(--crm-ink)", fontSize: "20px", fontWeight: 800}}>
                       {suspensionReason === "payment_overdue"
                         ? "Mensalidade do Plano Pendente — Respostas Automáticas em Pausa"
                         : suspensionReason === "trial_expired" || suspensionReason === "trial_quota_exhausted"
                         ? "Período de Teste Grátis Encerrado — Seus Dados Estão 100% Salvos"
                         : "Acesso Administrativo Temporariamente Pausado"}
                     </h2>
-                    <p style={{margin: "4px 0 0", color: "#ffccd5", fontSize: "14px", lineHeight: 1.5}}>
+                    <p style={{margin: "4px 0 0", color: "var(--crm-ink-2)", fontSize: "14px", lineHeight: 1.5}}>
                       {data?.publicSuspensionReason || data?.plan?.publicSuspensionReason || (
                         suspensionReason === "payment_overdue"
                           ? "A data de vencimento da mensalidade expirou. Regularize seu pagamento para que a IA continue respondendo no WhatsApp."
@@ -3273,7 +3273,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                   type="button"
                   onClick={() => openUpgradeRequest("Profissional", "Reativar conta / Assinar Profissional (R$ 139,90)")}
                   className="op-primary"
-                  style={{padding: "12px 22px", borderRadius: "10px", fontWeight: 800, fontSize: "14px", background: "linear-gradient(135deg, #ec4899, #8b5cf6)", border: "none", boxShadow: "0 4px 15px rgba(236,72,153,0.4)"}}
+                  style={{padding: "12px 22px", borderRadius: "10px", fontWeight: 800, fontSize: "14px", background: "var(--grad-primary)", border: "none", boxShadow: "0 4px 15px rgba(236,72,153,0.4)"}}
                 >
                   Fazer Upgrade para Profissional (R$ 139,90)
                 </button>
@@ -3285,8 +3285,8 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
               <section
                 role="alert"
                 style={{
-                  background: "linear-gradient(135deg, rgba(120, 20, 40, 0.9), rgba(40, 10, 20, 0.9))",
-                  border: "1px solid #f43f5e",
+                  background: "var(--crm-danger-soft)",
+                  border: "1px solid var(--crm-danger-border)",
                   borderRadius: "14px",
                   padding: "14px 20px",
                   marginBottom: "20px",
@@ -3295,16 +3295,16 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                   justifyContent: "space-between",
                   flexWrap: "wrap",
                   gap: "12px",
-                  boxShadow: "0 8px 25px rgba(244, 63, 94, 0.25)"
+                  boxShadow: "0 2px 10px rgba(190, 18, 60, 0.08)"
                 }}
               >
                 <div style={{display: "flex", alignItems: "center", gap: "10px"}}>
-                  <CircleAlert size={20} color="#f43f5e" />
+                  <CircleAlert size={20} color="var(--crm-danger)" />
                   <div>
-                    <strong style={{display: "block", color: "#fff", fontSize: "14px"}}>
+                    <strong style={{display: "block", color: "var(--crm-ink)", fontSize: "14px"}}>
                       Aviso de Conexão com os Dados
                     </strong>
-                    <span style={{color: "#fca5a5", fontSize: "12px"}}>{error}</span>
+                    <span style={{color: "var(--crm-danger)", fontSize: "12px"}}>{error}</span>
                   </div>
                 </div>
                 <button
@@ -3323,11 +3323,11 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
               <section
                 style={{
                   background: (data.plan.trialDaysLeft !== undefined && data.plan.trialDaysLeft <= 1)
-                    ? "linear-gradient(135deg, rgba(120, 20, 40, 0.85), rgba(40, 10, 20, 0.85))"
+                    ? "var(--crm-danger-soft)"
                     : (data.plan.trialDaysLeft !== undefined && data.plan.trialDaysLeft <= 3)
-                      ? "linear-gradient(135deg, rgba(110, 50, 15, 0.85), rgba(40, 20, 10, 0.85))"
-                      : "linear-gradient(135deg, rgba(60, 20, 90, 0.75), rgba(25, 10, 45, 0.85))",
-                  border: `1px solid ${(data.plan.trialDaysLeft !== undefined && data.plan.trialDaysLeft <= 1) ? "#f43f5e" : (data.plan.trialDaysLeft !== undefined && data.plan.trialDaysLeft <= 3) ? "#f59e0b" : "rgba(236, 72, 153, 0.45)"}`,
+                      ? "var(--crm-warn-soft)"
+                      : "var(--crm-accent-soft)",
+                  border: `1px solid ${(data.plan.trialDaysLeft !== undefined && data.plan.trialDaysLeft <= 1) ? "var(--crm-danger-border)" : (data.plan.trialDaysLeft !== undefined && data.plan.trialDaysLeft <= 3) ? "var(--crm-warn-border)" : "var(--crm-accent-border)"}`,
                   borderRadius: "16px",
                   padding: "16px 20px",
                   marginBottom: "24px",
@@ -3336,7 +3336,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                   justifyContent: "space-between",
                   flexWrap: "wrap",
                   gap: "14px",
-                  boxShadow: "0 8px 30px rgba(0, 0, 0, 0.35)"
+                  boxShadow: "0 2px 10px rgba(15, 23, 42, 0.05)"
                 }}
               >
                 <div style={{display: "flex", alignItems: "center", gap: "14px"}}>
@@ -3344,17 +3344,18 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                     width: "42px",
                     height: "42px",
                     borderRadius: "12px",
-                    background: "rgba(255, 255, 255, 0.1)",
+                    background: "var(--crm-card)",
+                    border: "1px solid var(--crm-border)",
                     display: "flex",
                     alignItems: "center",
                     justifyContent: "center",
                     flexShrink: 0
                   }}>
-                    <Sparkles size={22} color={data.plan.trialDaysLeft !== undefined && data.plan.trialDaysLeft <= 1 ? "#f43f5e" : "#ec4899"} />
+                    <Sparkles size={22} color={data.plan.trialDaysLeft !== undefined && data.plan.trialDaysLeft <= 1 ? "var(--crm-danger)" : "var(--crm-accent)"} />
                   </div>
                   <div>
                     <div style={{display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap"}}>
-                      <h3 style={{margin: 0, fontSize: "16px", fontWeight: 800, color: "#ffffff"}}>
+                      <h3 style={{margin: 0, fontSize: "16px", fontWeight: 800, color: "var(--crm-ink)"}}>
                         {data.plan.trialDaysLeft !== undefined && data.plan.trialDaysLeft <= 0
                           ? "Teste Grátis Encerrado"
                           : data.plan.trialDaysLeft === 1
@@ -3366,13 +3367,14 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                         borderRadius: "999px",
                         fontSize: "11px",
                         fontWeight: 800,
-                        background: "rgba(236, 72, 153, 0.25)",
-                        color: "#f472b6"
+                        background: "var(--crm-card)",
+                        border: "1px solid var(--crm-accent-border)",
+                        color: "var(--crm-accent)"
                       }}>
                         {quotaData.quotaUsed} / {quotaData.quotaLimit} mensagens IA
                       </span>
                     </div>
-                    <p style={{margin: "4px 0 0", fontSize: "13px", color: "rgba(226, 232, 240, 0.85)"}}>
+                    <p style={{margin: "4px 0 0", fontSize: "13px", color: "var(--crm-ink-2)"}}>
                       {data.plan.trialDaysLeft !== undefined && data.plan.trialDaysLeft <= 0
                         ? "Escolha um dos planos comerciais para reativar os atendimentos da IA. Seus dados estão seguros."
                         : "Aproveite todos os recursos do Profissional durante o teste. Sem fidelidade e sem cobrança automática."}
@@ -3387,7 +3389,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                     padding: "9px 18px",
                     borderRadius: "10px",
                     border: "none",
-                    background: "linear-gradient(90deg, #ec4899, #8b5cf6)",
+                    background: "var(--grad-primary)",
                     color: "#ffffff",
                     fontSize: "13px",
                     fontWeight: 700,
@@ -3426,7 +3428,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                     width: "40px",
                     height: "40px",
                     borderRadius: "10px",
-                    background: "rgba(255,255,255,0.15)",
+                    background: "var(--crm-border)",
                     display: "grid",
                     placeItems: "center",
                     flexShrink: 0
@@ -3434,7 +3436,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                     <Bell size={20} color="#fff" />
                   </div>
                   <div>
-                    <strong style={{color: "#fff", fontSize: "15px", display: "block"}}>
+                    <strong style={{color: "var(--crm-ink)", fontSize: "15px", display: "block"}}>
                       🚨 Nova solicitação de atendimento humano ({pendingHumanList.length})
                     </strong>
                     <span style={{color: "#fecaca", fontSize: "13px"}}>
@@ -3499,7 +3501,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                         <Sparkles size={20} color="#e6a8cb" />
                       </div>
                       <div>
-                        <h2 style={{margin: 0, fontSize: "19px", fontWeight: 800, color: "#fff", letterSpacing: "-0.3px"}}>
+                        <h2 style={{margin: 0, fontSize: "19px", fontWeight: 800, color: "var(--crm-ink)", letterSpacing: "-0.3px"}}>
                           Status Operacional da Empresa
                         </h2>
                         <p style={{margin: "2px 0 0", color: "#c0b2cc", fontSize: "13px"}}>
@@ -3514,7 +3516,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                         fontSize: "12px",
                         fontWeight: 700,
                         background: "rgba(139, 92, 246, 0.15)",
-                        color: "#c4b5fd",
+                        color: "var(--crm-muted)",
                         border: "1px solid rgba(139, 92, 246, 0.3)"
                       }}>
                         Plano: {data?.plan?.name || (data?.plan?.isTrial ? "Teste Grátis" : "Plano não confirmado")}
@@ -3531,8 +3533,8 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                   }}>
                     {/* 1. WhatsApps Conectados */}
                     <div style={{
-                      background: "rgba(255, 255, 255, 0.03)",
-                      border: "1px solid rgba(255, 255, 255, 0.08)",
+                      background: "var(--crm-card-soft)",
+                      border: "1px solid var(--crm-border)",
                       borderRadius: "14px",
                       padding: "16px",
                       display: "flex",
@@ -3540,10 +3542,10 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                       gap: "8px"
                     }}>
                       <div style={{display: "flex", justifyContent: "space-between", alignItems: "center"}}>
-                        <span style={{fontSize: "12px", color: "#aba8bf", fontWeight: 600}}>WhatsApps conectados</span>
-                        <Smartphone size={16} color="#00db8c" />
+                        <span style={{fontSize: "12px", color: "var(--crm-muted)", fontWeight: 600}}>WhatsApps conectados</span>
+                        <Smartphone size={16} color="var(--crm-success)" />
                       </div>
-                      <div style={{fontSize: "22px", fontWeight: 800, color: "#fff"}}>
+                      <div style={{fontSize: "22px", fontWeight: 800, color: "var(--crm-ink)"}}>
                         {whatsappSlots.filter(s => s.status === "connected" && s.unlocked).length || (qrState === "open" ? 1 : 0)} de {data?.plan?.maxWhatsappConnections ?? 1}
                       </div>
                       <span style={{
@@ -3560,8 +3562,8 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
 
                     {/* 2. Equipe Cadastrada */}
                     <div style={{
-                      background: "rgba(255, 255, 255, 0.03)",
-                      border: "1px solid rgba(255, 255, 255, 0.08)",
+                      background: "var(--crm-card-soft)",
+                      border: "1px solid var(--crm-border)",
                       borderRadius: "14px",
                       padding: "16px",
                       display: "flex",
@@ -3569,10 +3571,10 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                       gap: "8px"
                     }}>
                       <div style={{display: "flex", justifyContent: "space-between", alignItems: "center"}}>
-                        <span style={{fontSize: "12px", color: "#aba8bf", fontWeight: 600}}>Equipe cadastrada</span>
+                        <span style={{fontSize: "12px", color: "var(--crm-muted)", fontWeight: 600}}>Equipe cadastrada</span>
                         <Users size={16} color="#8b5cf6" />
                       </div>
-                      <div style={{fontSize: "22px", fontWeight: 800, color: "#fff"}}>
+                      <div style={{fontSize: "22px", fontWeight: 800, color: "var(--crm-ink)"}}>
                         {Math.min(data?.plan?.maxOperators ?? 1, teamOperators.filter(o => o.status === "active").length + 1)} de {data?.plan?.maxOperators ?? 1}
                       </div>
                       <span style={{
@@ -3589,8 +3591,8 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
 
                     {/* 3. IA da NovaesWeb */}
                     <div style={{
-                      background: "rgba(255, 255, 255, 0.03)",
-                      border: "1px solid rgba(255, 255, 255, 0.08)",
+                      background: "var(--crm-card-soft)",
+                      border: "1px solid var(--crm-border)",
                       borderRadius: "14px",
                       padding: "16px",
                       display: "flex",
@@ -3598,10 +3600,10 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                       gap: "8px"
                     }}>
                       <div style={{display: "flex", justifyContent: "space-between", alignItems: "center"}}>
-                        <span style={{fontSize: "12px", color: "#aba8bf", fontWeight: 600}}>IA da NovaesWeb</span>
-                        <Bot size={16} color="#ec4899" />
+                        <span style={{fontSize: "12px", color: "var(--crm-muted)", fontWeight: 600}}>IA da NovaesWeb</span>
+                        <Bot size={16} color="var(--crm-accent)" />
                       </div>
-                      <div style={{fontSize: "16px", fontWeight: 800, color: "#fff", lineHeight: "1.3"}}>
+                      <div style={{fontSize: "16px", fontWeight: 800, color: "var(--crm-ink)", lineHeight: "1.3"}}>
                         {isSuspended
                           ? "Atendimento Pausado"
                           : (whatsappSlots.filter(s => s.status === "connected" && s.unlocked).length > 0 || qrState === "open")
@@ -3623,7 +3625,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                     {/* 4. Conversas Aguardando Humano */}
                     <div style={{
                       background: pendingHumanList.length > 0 ? "rgba(239, 68, 68, 0.08)" : "rgba(255, 255, 255, 0.03)",
-                      border: `1px solid ${pendingHumanList.length > 0 ? "rgba(239, 68, 68, 0.35)" : "rgba(255, 255, 255, 0.08)"}`,
+                      border: `1px solid ${pendingHumanList.length > 0 ? "rgba(239, 68, 68, 0.35)" : "var(--crm-border)"}`,
                       borderRadius: "14px",
                       padding: "16px",
                       display: "flex",
@@ -3631,7 +3633,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                       gap: "8px"
                     }}>
                       <div style={{display: "flex", justifyContent: "space-between", alignItems: "center"}}>
-                        <span style={{fontSize: "12px", color: "#aba8bf", fontWeight: 600}}>Aguardando humano</span>
+                        <span style={{fontSize: "12px", color: "var(--crm-muted)", fontWeight: 600}}>Aguardando humano</span>
                         <Inbox size={16} color={pendingHumanList.length > 0 ? "#ef4444" : "#aba8bf"} />
                       </div>
                       <div style={{fontSize: "22px", fontWeight: 800, color: pendingHumanList.length > 0 ? "#fca5a5" : "#fff"}}>
@@ -3656,7 +3658,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                     gap: "12px",
                     flexWrap: "wrap",
                     paddingTop: "14px",
-                    borderTop: "1px solid rgba(255, 255, 255, 0.08)"
+                    borderTop: "1px solid var(--crm-border)"
                   }}>
                     <button
                       type="button"
@@ -3718,7 +3720,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                         borderRadius: "12px",
                         background: "rgba(236, 72, 153, 0.12)",
                         border: "1px solid rgba(236, 72, 153, 0.4)",
-                        color: "#f472b6",
+                        color: "var(--crm-accent)",
                         fontWeight: 700,
                         fontSize: "14px",
                         cursor: "pointer",
@@ -3754,16 +3756,16 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                 )}
                 <section style={{display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))", gap: "22px"}}>
                 <div className="op-card" style={{display: "flex", flexDirection: "column", gap: "16px"}}>
-                  <div style={{display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid #372f4d", paddingBottom: "14px", flexWrap: "wrap", gap: "10px"}}>
+                  <div style={{display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid var(--crm-border)", paddingBottom: "14px", flexWrap: "wrap", gap: "10px"}}>
                     <div style={{display: "flex", alignItems: "center", gap: "12px"}}>
                       <div style={{width: "44px", height: "44px", borderRadius: "12px", background: "var(--grad-primary)", display: "grid", placeItems: "center", boxShadow: "var(--glow-pink)"}}>
                         <Smartphone size={24} color="#fff"/>
                       </div>
                       <div>
-                        <h2 style={{margin: 0, fontSize: "18px", color: "#fff"}}>
+                        <h2 style={{margin: 0, fontSize: "18px", color: "var(--crm-ink)"}}>
                           Conexão Oficial — Espaço #{selectedWhatsappSlot}
                         </h2>
-                        <small style={{color: "#aba8bf"}}>Espaço Comercial #{selectedWhatsappSlot} · Conexão Oficial</small>
+                        <small style={{color: "var(--crm-muted)"}}>Espaço Comercial #{selectedWhatsappSlot} · Conexão Oficial</small>
                       </div>
                     </div>
                     <span style={{
@@ -3793,9 +3795,9 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                       gap: "12px"
                     }}>
                       <div style={{display: "flex", alignItems: "center", gap: "12px"}}>
-                        <CheckCircle2 size={28} color="#00db8c" />
+                        <CheckCircle2 size={28} color="var(--crm-success)" />
                         <div>
-                          <strong style={{color: "#fff", fontSize: "15px", display: "block"}}>
+                          <strong style={{color: "var(--crm-ink)", fontSize: "15px", display: "block"}}>
                             WhatsApp Conectado e Pronto para Uso
                           </strong>
                           <span style={{color: "#a7f3d0", fontSize: "13px"}}>
@@ -3807,7 +3809,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                     </div>
                   )}
 
-                  <p style={{color: "#c2bed4", fontSize: "14px", lineHeight: "1.5", margin: 0}}>
+                  <p style={{color: "var(--crm-ink-2)", fontSize: "14px", lineHeight: "1.5", margin: 0}}>
                     Conecte o número de WhatsApp do estabelecimento para receber conversas ao vivo no painel e ativar o atendimento inteligente. O progresso é atualizado automaticamente em tempo real.
                   </p>
 
@@ -3853,7 +3855,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                           ? "rgba(0, 219, 140, 0.15)"
                           : "rgba(139, 92, 246, 0.15)",
                       border: `1px solid ${qrError ? "#f43f5e" : qrState === "open" ? "#00db8c" : "#8b5cf6"}`,
-                      color: "#fff",
+                      color: "var(--crm-ink)",
                       fontSize: "13px",
                       lineHeight: "1.5"
                     }}>
@@ -3886,7 +3888,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                             style={{
                               padding: "10px 18px",
                               borderRadius: "10px",
-                              background: "linear-gradient(135deg, #ec4899, #8b5cf6)",
+                              background: "var(--grad-primary)",
                               color: "#fff",
                               border: "none",
                               fontWeight: 800,
@@ -3913,10 +3915,10 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
 
                 {/* Passo a Passo Visual de 5 Etapas Reais */}
                 <div className="op-card" style={{display: "flex", flexDirection: "column", gap: "16px"}}>
-                  <div style={{display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid #372f4d", paddingBottom: "14px"}}>
+                  <div style={{display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid var(--crm-border)", paddingBottom: "14px"}}>
                     <div style={{display: "flex", alignItems: "center", gap: "10px"}}>
                       <CheckCircle2 size={22} color={qrState === "open" ? "#00db8c" : "#8b5cf6"}/>
-                      <h2 style={{margin: 0, fontSize: "18px", color: "#fff"}}>Progresso da Conexão em Tempo Real</h2>
+                      <h2 style={{margin: 0, fontSize: "18px", color: "var(--crm-ink)"}}>Progresso da Conexão em Tempo Real</h2>
                     </div>
                   </div>
 
@@ -4031,7 +4033,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                   {s.st === "done" ? "✓" : s.st === "error" ? "!" : s.num}
                                 </span>
                                 <div>
-                                  <strong style={{color: "#fff", fontSize: "14px", display: "block"}}>{s.title}</strong>
+                                  <strong style={{color: "var(--crm-ink)", fontSize: "14px", display: "block"}}>{s.title}</strong>
                                   <small style={{color: c.text, fontSize: "12px"}}>{s.desc}</small>
                                 </div>
                               </div>
@@ -4040,7 +4042,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                 fontWeight: 700,
                                 padding: "3px 8px",
                                 borderRadius: "999px",
-                                background: "rgba(0,0,0,0.3)",
+                                background: "var(--crm-card-soft)",
                                 color: c.text,
                                 whiteSpace: "nowrap"
                               }}>
@@ -4063,11 +4065,11 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
             {/* SEÇÃO 2: CONFIGURAR MINHA IA */}
             {activeTab === "conhecimento" && (
               <section className={`op-card ${styles.primaryPanel}`} style={{display: "flex", flexDirection: "column", gap: "22px"}}>
-                <div style={{display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid #372f4d", paddingBottom: "16px", flexWrap: "wrap", gap: "12px"}}>
+                <div style={{display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid var(--crm-border)", paddingBottom: "16px", flexWrap: "wrap", gap: "12px"}}>
                   <div style={{display: "flex", alignItems: "center", gap: "14px"}}>
                     <div>
-                      <h2 style={{margin: 0, fontSize: "20px", color: "#fff"}}>Configurar Minha IA: O que ela vai falar e responder</h2>
-                      <small style={{color: "#c2bed4"}}>Você define o nome, a simpatia, os preços e todas as regras do atendimento em linguagem simples.</small>
+                      <h2 style={{margin: 0, fontSize: "20px", color: "var(--crm-ink)"}}>Configurar Minha IA: O que ela vai falar e responder</h2>
+                      <small style={{color: "var(--crm-ink-2)"}}>Você define o nome, a simpatia, os preços e todas as regras do atendimento em linguagem simples.</small>
                     </div>
                   </div>
                   <div>
@@ -4091,13 +4093,13 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                   padding: "12px 14px",
                   borderRadius: "12px",
                   background: "rgba(255, 255, 255, 0.025)",
-                  border: "1px solid rgba(255, 255, 255, 0.08)",
+                  border: "1px solid var(--crm-border)",
                   fontSize: "12.5px",
-                  color: "#cbd5e1"
+                  color: "var(--crm-ink-2)"
                 }}>
-                  <div><strong style={{color: "#f472b6"}}>Passo 1:</strong> Escolha o nome da assistente e escreva preços, horários e endereço.</div>
-                  <div><strong style={{color: "#a855f7"}}>Passo 2:</strong> Selecione o tom de voz e teste uma pergunta no simulador abaixo.</div>
-                  <div><strong style={{color: "#34d399"}}>Passo 3:</strong> Gostou da resposta? Clique em <strong>Salvar Configurações</strong> para ativar no WhatsApp.</div>
+                  <div><strong style={{color: "var(--crm-accent)"}}>Passo 1:</strong> Escolha o nome da assistente e escreva preços, horários e endereço.</div>
+                  <div><strong style={{color: "var(--crm-accent)"}}>Passo 2:</strong> Selecione o tom de voz e teste uma pergunta no simulador abaixo.</div>
+                  <div><strong style={{color: "var(--crm-success)"}}>Passo 3:</strong> Gostou da resposta? Clique em <strong>Salvar Configurações</strong> para ativar no WhatsApp.</div>
                 </div>
 
                 <div>
@@ -4172,15 +4174,15 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                 }}>
                   <div style={{display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "8px"}}>
                     <div>
-                      <strong style={{color: "#fff", fontSize: "14px", display: "flex", alignItems: "center", gap: "8px"}}>
-                        <Sparkles size={16} color="#ec4899" /> Modelos Prontos por Nicho (1 Clique para Preencher)
+                      <strong style={{color: "var(--crm-ink)", fontSize: "14px", display: "flex", alignItems: "center", gap: "8px"}}>
+                        <Sparkles size={16} color="var(--crm-accent)" /> Modelos Prontos por Nicho (1 Clique para Preencher)
                       </strong>
-                      <span style={{color: "#c2bed4", fontSize: "12px"}}>
+                      <span style={{color: "var(--crm-ink-2)", fontSize: "12px"}}>
                         Clique em um nicho para carregar as informações iniciais. Você pode editar qualquer texto livremente abaixo!
                       </span>
                     </div>
                     {templateLoadedMsg && (
-                      <span style={{fontSize: "12px", color: "#6ee7b7", fontWeight: 700, background: "rgba(16, 185, 129, 0.2)", padding: "4px 10px", borderRadius: "8px", border: "1px solid #10b981"}}>
+                      <span style={{fontSize: "12px", color: "var(--crm-success)", fontWeight: 700, background: "rgba(16, 185, 129, 0.2)", padding: "4px 10px", borderRadius: "8px", border: "1px solid #10b981"}}>
                         {templateLoadedMsg}
                       </span>
                     )}
@@ -4192,9 +4194,9 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                       style={{
                         padding: "10px 14px",
                         borderRadius: "10px",
-                        background: "#18142a",
-                        border: "1px solid rgba(255, 255, 255, 0.12)",
-                        color: "#fff",
+                        background: "var(--crm-card)",
+                        border: "1px solid var(--crm-border)",
+                        color: "var(--crm-ink)",
                         fontSize: "13px",
                         fontWeight: 700,
                         cursor: "pointer",
@@ -4213,9 +4215,9 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                       style={{
                         padding: "10px 14px",
                         borderRadius: "10px",
-                        background: "#18142a",
-                        border: "1px solid rgba(255, 255, 255, 0.12)",
-                        color: "#fff",
+                        background: "var(--crm-card)",
+                        border: "1px solid var(--crm-border)",
+                        color: "var(--crm-ink)",
                         fontSize: "13px",
                         fontWeight: 700,
                         cursor: "pointer",
@@ -4234,9 +4236,9 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                       style={{
                         padding: "10px 14px",
                         borderRadius: "10px",
-                        background: "#18142a",
-                        border: "1px solid rgba(255, 255, 255, 0.12)",
-                        color: "#fff",
+                        background: "var(--crm-card)",
+                        border: "1px solid var(--crm-border)",
+                        color: "var(--crm-ink)",
                         fontSize: "13px",
                         fontWeight: 700,
                         cursor: "pointer",
@@ -4255,9 +4257,9 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                       style={{
                         padding: "10px 14px",
                         borderRadius: "10px",
-                        background: "#18142a",
-                        border: "1px solid rgba(255, 255, 255, 0.12)",
-                        color: "#fff",
+                        background: "var(--crm-card)",
+                        border: "1px solid var(--crm-border)",
+                        color: "var(--crm-ink)",
                         fontSize: "13px",
                         fontWeight: 700,
                         cursor: "pointer",
@@ -4275,7 +4277,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
 
                 {/* Modelos Prontos por Nicho */}
                 <div>
-                  <label style={{fontSize: "13px", fontWeight: 700, color: "#ec4899", display: "block", marginBottom: "8px"}}>
+                  <label style={{fontSize: "13px", fontWeight: 700, color: "var(--crm-accent)", display: "block", marginBottom: "8px"}}>
                     Exemplos de preenchimento — revise todos os dados antes de salvar:
                   </label>
                   <div style={{display: "flex", gap: "8px", flexWrap: "wrap"}}>
@@ -4295,8 +4297,8 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                 </details>
 
                 {aiNotice && (
-                  <div style={{padding: "14px 18px", borderRadius: "12px", background: "rgba(10, 46, 32, 0.8)", border: "1px solid #00db8c", color: "#b6f5dd", display: "flex", alignItems: "center", gap: "10px"}}>
-                    <CheckCircle2 size={20} color="#00db8c" style={{flexShrink: 0}}/>
+                  <div style={{padding: "14px 18px", borderRadius: "12px", background: "rgba(10, 46, 32, 0.8)", border: "1px solid #00db8c", color: "var(--crm-success)", display: "flex", alignItems: "center", gap: "10px"}}>
+                    <CheckCircle2 size={20} color="var(--crm-success)" style={{flexShrink: 0}}/>
                     <span style={{fontSize: "14px"}} role="status">{aiNotice}</span>
                   </div>
                 )}
@@ -4304,11 +4306,11 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                 <form className={styles.aiConfigurationForm} onSubmit={handleSaveAiSettings} style={{display: "flex", flexDirection: "column", gap: "18px"}}>
                   <div style={{display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "16px"}}>
                     <div>
-                      <label style={{fontSize: "13px", color: "#d1c8e6", display: "block", marginBottom: "6px", fontWeight: 600}}>
+                      <label style={{fontSize: "13px", color: "var(--crm-ink-2)", display: "block", marginBottom: "6px", fontWeight: 600}}>
                         Nome da sua Assistente Virtual
                       </label>
                       <input
-                        style={{width: "100%", padding: "12px 14px", borderRadius: "10px", border: "1px solid #443c5e", background: "#121222", color: "white", fontSize: "14px"}}
+                        style={{width: "100%", padding: "12px 14px", borderRadius: "10px", border: "1px solid var(--crm-border)", background: "var(--crm-card)", color: "var(--crm-ink)", fontSize: "14px"}}
                         value={agentLabel}
                         onChange={e => { isAiDirtyRef.current = true; setAgentLabel(e.target.value); }}
                         placeholder="Ex.: Alex - Consultor de Atendimento"
@@ -4316,7 +4318,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                     </div>
 
                     <div style={{display: "flex", alignItems: "center", gap: "12px", marginTop: "24px"}}>
-                      <label style={{display: "flex", alignItems: "center", gap: "10px", cursor: "pointer", fontSize: "14px", color: "#fff", background: "rgba(236, 72, 153, 0.1)", border: "1px solid rgba(236, 72, 153, 0.3)", padding: "10px 16px", borderRadius: "10px"}}>
+                      <label style={{display: "flex", alignItems: "center", gap: "10px", cursor: "pointer", fontSize: "14px", color: "var(--crm-ink)", background: "rgba(236, 72, 153, 0.1)", border: "1px solid rgba(236, 72, 153, 0.3)", padding: "10px 16px", borderRadius: "10px"}}>
                         <input
                           type="checkbox"
                           checked={aiEnabled}
@@ -4329,11 +4331,11 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                   </div>
 
                   <div className={styles.configurationField}>
-                    <label style={{fontSize: "13px", color: "#d1c8e6", display: "block", marginBottom: "6px", fontWeight: 600}}>
+                    <label style={{fontSize: "13px", color: "var(--crm-ink-2)", display: "block", marginBottom: "6px", fontWeight: 600}}>
                       2. Informações da empresa · base de conhecimento
                     </label>
                     <textarea
-                      style={{width: "100%", padding: "14px", borderRadius: "10px", border: "1px solid #443c5e", background: "#121222", color: "white", minHeight: "220px", fontSize: "14px", lineHeight: "1.6", fontFamily: "monospace"}}
+                      style={{width: "100%", padding: "14px", borderRadius: "10px", border: "1px solid var(--crm-border)", background: "var(--crm-card)", color: "var(--crm-ink)", minHeight: "220px", fontSize: "14px", lineHeight: "1.6", fontFamily: "monospace"}}
                       id={`${setupFieldId}-business`}
                       aria-label="Informações da empresa e base de conhecimento"
                       aria-describedby={`${setupFieldId}-business-count`}
@@ -4359,7 +4361,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                   </div>
 
                   <div className={styles.configurationField}>
-                    <label style={{fontSize: "13px", color: "#d1c8e6", display: "block", marginBottom: "6px", fontWeight: 600}}>
+                    <label style={{fontSize: "13px", color: "var(--crm-ink-2)", display: "block", marginBottom: "6px", fontWeight: 600}}>
                       3. Comportamento da IA · tom de voz e regras
                     </label>
                     <div style={{display: "flex", flexWrap: "wrap", gap: "8px", marginBottom: "8px"}}>
@@ -4393,7 +4395,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                       ))}
                     </div>
                     <textarea
-                      style={{width: "100%", padding: "12px 14px", borderRadius: "10px", border: "1px solid #443c5e", background: "#121222", color: "white", minHeight: "95px", fontSize: "14px", lineHeight: "1.5"}}
+                      style={{width: "100%", padding: "12px 14px", borderRadius: "10px", border: "1px solid var(--crm-border)", background: "var(--crm-card)", color: "var(--crm-ink)", minHeight: "95px", fontSize: "14px", lineHeight: "1.5"}}
                       id={`${setupFieldId}-instructions`}
                       aria-label="Instruções de comportamento da IA"
                       aria-describedby={`${setupFieldId}-instructions-count`}
@@ -4414,7 +4416,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                       <Save size={18}/> {savingAi ? "Salvando e atualizando IA..." : "Salvar Configurações da Minha IA"}
                     </button>
                     {isAiDirtyRef.current && !savingAi && (
-                      <span style={{fontSize: "12.5px", color: "#fbbf24", fontWeight: 600}}>
+                      <span style={{fontSize: "12.5px", color: "var(--crm-warn)", fontWeight: 600}}>
                         Você tem alterações ainda não salvas. Teste no simulador abaixo ou clique em Salvar.
                       </span>
                     )}
@@ -4438,10 +4440,10 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                         <Play size={18} color="#fff" />
                       </div>
                       <div>
-                        <strong style={{color: "#fff", fontSize: "15px", display: "block"}}>
+                        <strong style={{color: "var(--crm-ink)", fontSize: "15px", display: "block"}}>
                           Prévia das Alterações · Testar Minha IA Antes de Ativar
                         </strong>
-                        <small style={{color: "#aba8bf"}}>Testa instantaneamente o texto que você editou acima, sem enviar mensagens reais no WhatsApp.</small>
+                        <small style={{color: "var(--crm-muted)"}}>Testa instantaneamente o texto que você editou acima, sem enviar mensagens reais no WhatsApp.</small>
                       </div>
                     </div>
                     <div style={{display: "flex", alignItems: "center", gap: "10px"}}>
@@ -4491,7 +4493,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                     display: "flex",
                     flexDirection: "column",
                     gap: "10px",
-                    border: "1px solid rgba(255, 255, 255, 0.08)"
+                    border: "1px solid var(--crm-border)"
                   }}>
                     {miniSimHistory.length === 0 ? (
                       <div style={{textAlign: "center", color: "#857f9d", fontSize: "13px", padding: "30px 0"}}>
@@ -4506,7 +4508,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                             maxWidth: "80%",
                             padding: "10px 14px",
                             borderRadius: "14px",
-                            background: msg.role === "user" ? "linear-gradient(135deg, #ec4899, #8b5cf6)" : "#1e1834",
+                            background: msg.role === "user" ? "var(--grad-primary)" : "#1e1834",
                             color: "#fff",
                             fontSize: "13px",
                             lineHeight: 1.4,
@@ -4521,7 +4523,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                       ))
                     )}
                     {miniSimLoading && (
-                      <div style={{alignSelf: "flex-start", padding: "8px 12px", borderRadius: "10px", background: "#1e1834", color: "#ec4899", fontSize: "12px"}}>
+                      <div style={{alignSelf: "flex-start", padding: "8px 12px", borderRadius: "10px", background: "#1e1834", color: "var(--crm-accent)", fontSize: "12px"}}>
                         ⚡ Pensando na resposta...
                       </div>
                     )}
@@ -4540,8 +4542,8 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                         padding: "10px 14px",
                         borderRadius: "10px",
                         background: "#121020",
-                        border: "1px solid #443c5e",
-                        color: "#fff",
+                        border: "1px solid var(--crm-border)",
+                        color: "var(--crm-ink)",
                         fontSize: "13px"
                       }}
                     />
@@ -4567,14 +4569,14 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
             {/* SEÇÃO NOVO: CHAT DE TESTE (SIMULADOR) */}
             {activeTab === "simulador" && (
               <section id={`${setupFieldId}-test`} className={`op-card ${styles.primaryPanel}`} style={{display: "flex", flexDirection: "column", gap: "18px", minHeight: "600px"}}>
-                <div style={{display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid #372f4d", paddingBottom: "14px", flexWrap: "wrap", gap: "10px"}}>
+                <div style={{display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid var(--crm-border)", paddingBottom: "14px", flexWrap: "wrap", gap: "10px"}}>
                   <div style={{display: "flex", alignItems: "center", gap: "12px"}}>
                     <div style={{width: "44px", height: "44px", borderRadius: "12px", background: "var(--grad-primary)", display: "grid", placeItems: "center", boxShadow: "var(--glow-pink)"}}>
                       <Play size={22} color="white"/>
                     </div>
                     <div>
-                      <h2 style={{margin: 0, fontSize: "19px", color: "white"}}>Chat de Teste · Simulador da NovaesWeb IA</h2>
-                      <small style={{color: "#c2bed4"}}>Simule em tempo real como a IA da sua loja conversa com os clientes sem gastar WhatsApp.</small>
+                      <h2 style={{margin: 0, fontSize: "19px", color: "var(--crm-ink)"}}>Chat de Teste · Simulador da NovaesWeb IA</h2>
+                      <small style={{color: "var(--crm-ink-2)"}}>Simule em tempo real como a IA da sua loja conversa com os clientes sem gastar WhatsApp.</small>
                     </div>
                   </div>
 
@@ -4594,7 +4596,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
 
                 {/* Perguntas Rápidas */}
                 <div>
-                  <span style={{fontSize: "12px", color: "#9ca3af", display: "block", marginBottom: "6px", fontWeight: 600}}>
+                  <span style={{fontSize: "12px", color: "var(--crm-muted)", display: "block", marginBottom: "6px", fontWeight: 600}}>
                     Clique para testar perguntas comuns de clientes:
                   </span>
                   <div style={{display: "flex", gap: "8px", flexWrap: "wrap"}}>
@@ -4629,7 +4631,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                     <button
                       type="button"
                       className="preset-badge"
-                      style={{borderColor: "rgba(239, 68, 68, 0.5)", color: "#fca5a5"}}
+                      style={{borderColor: "rgba(239, 68, 68, 0.5)", color: "var(--crm-danger)"}}
                       onClick={() => void handleSendSimulator("Preciso de suporte com meu atendimento, podem me ajudar?")}
                     >
                       🚨 Solicitar Suporte Urgente
@@ -4646,7 +4648,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                   padding: "16px",
                   background: "#141022",
                   borderRadius: "14px",
-                  border: "1px solid #332b49",
+                  border: "1px solid var(--crm-border)",
                   display: "flex",
                   flexDirection: "column",
                   gap: "12px"
@@ -4673,7 +4675,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                           padding: "6px 10px",
                           marginBottom: "8px",
                           fontSize: "11px",
-                          color: "#fca5a5",
+                          color: "var(--crm-danger)",
                           fontWeight: 700,
                           display: "flex",
                           alignItems: "center",
@@ -4688,7 +4690,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                           {m.role === "user" ? "Você (Cliente)" : m.isEscalation ? "🚨 Resposta de Acolhimento & Transição" : "🤖 NovaesWeb IA"}
                         </strong>
                         {m.latency && (
-                          <span style={{fontSize: "10px", background: "rgba(0,0,0,0.3)", padding: "1px 6px", borderRadius: "6px", color: "#a78bfa"}}>
+                          <span style={{fontSize: "10px", background: "var(--crm-card-soft)", padding: "1px 6px", borderRadius: "6px", color: "#a78bfa"}}>
                             ⚡ {m.latency}ms
                           </span>
                         )}
@@ -4700,7 +4702,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                     </div>
                   ))}
                   {simLoading && (
-                    <div style={{alignSelf: "flex-start", padding: "10px 14px", borderRadius: "12px", background: "#221c38", color: "#ec4899", fontSize: "13px", display: "flex", alignItems: "center", gap: "8px"}}>
+                    <div style={{alignSelf: "flex-start", padding: "10px 14px", borderRadius: "12px", background: "#221c38", color: "var(--crm-accent)", fontSize: "13px", display: "flex", alignItems: "center", gap: "8px"}}>
                       <RefreshCw size={14} className="spin"/>
                       <span>NovaesWeb IA digitando...</span>
                     </div>
@@ -4725,9 +4727,9 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                       flex: 1,
                       padding: "14px 16px",
                       borderRadius: "12px",
-                      background: "#161325",
+                      background: "var(--crm-card)",
                       border: "1px solid #3d345c",
-                      color: "white",
+                      color: "var(--crm-ink)",
                       fontSize: "14px"
                     }}
                   />
@@ -4746,14 +4748,14 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
             {/* SEÇÃO NOVO: HORÁRIOS DE ATENDIMENTO */}
             {activeTab === "horarios" && (
               <section id={`${setupFieldId}-hours`} className={`op-card ${styles.primaryPanel}`} style={{display: "flex", flexDirection: "column", gap: "20px"}}>
-                <div style={{display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid #372f4d", paddingBottom: "14px", flexWrap: "wrap", gap: "12px"}}>
+                <div style={{display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid var(--crm-border)", paddingBottom: "14px", flexWrap: "wrap", gap: "12px"}}>
                   <div style={{display: "flex", alignItems: "center", gap: "12px"}}>
                     <div style={{width: "44px", height: "44px", borderRadius: "12px", background: "var(--grad-primary)", display: "grid", placeItems: "center", boxShadow: "var(--glow-pink)"}}>
                       <Clock size={22} color="white"/>
                     </div>
                     <div>
-                      <h2 style={{margin: 0, fontSize: "19px", color: "white"}}>Horários de Atendimento da IA</h2>
-                      <small style={{color: "#c2bed4"}}>Configure livremente os dias, horários de início e término, intervalos e mensagem de ausência.</small>
+                      <h2 style={{margin: 0, fontSize: "19px", color: "var(--crm-ink)"}}>Horários de Atendimento da IA</h2>
+                      <small style={{color: "var(--crm-ink-2)"}}>Configure livremente os dias, horários de início e término, intervalos e mensagem de ausência.</small>
                     </div>
                   </div>
                   <span style={{
@@ -4770,14 +4772,14 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                 </div>
 
                 {hoursNotice && (
-                  <div style={{padding: "14px 18px", borderRadius: "12px", background: "rgba(10, 46, 32, 0.85)", border: "1px solid #00db8c", color: "#b6f5dd", display: "flex", alignItems: "center", gap: "10px"}}>
-                    <CheckCircle2 size={20} color="#00db8c" style={{flexShrink: 0}}/>
+                  <div style={{padding: "14px 18px", borderRadius: "12px", background: "rgba(10, 46, 32, 0.85)", border: "1px solid #00db8c", color: "var(--crm-success)", display: "flex", alignItems: "center", gap: "10px"}}>
+                    <CheckCircle2 size={20} color="var(--crm-success)" style={{flexShrink: 0}}/>
                     <span style={{fontSize: "14px", fontWeight: 600}}>{hoursNotice}</span>
                   </div>
                 )}
 
                 {hoursError && (
-                  <div style={{padding: "14px 18px", borderRadius: "12px", background: "rgba(88, 16, 28, 0.85)", border: "1px solid #f43f5e", color: "#fecdd3", display: "flex", alignItems: "center", gap: "10px"}}>
+                  <div style={{padding: "14px 18px", borderRadius: "12px", background: "rgba(88, 16, 28, 0.85)", border: "1px solid #f43f5e", color: "var(--crm-danger)", display: "flex", alignItems: "center", gap: "10px"}}>
                     <CircleAlert size={20} color="#f43f5e" style={{flexShrink: 0}}/>
                     <span style={{fontSize: "14px", fontWeight: 600}}>{hoursError}</span>
                   </div>
@@ -4797,16 +4799,16 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                         }}
                         style={{width: "20px", height: "20px", accentColor: "#ec4899", cursor: "pointer"}}
                       />
-                      <label htmlFor="opt-hours-toggle" style={{cursor: "pointer", fontSize: "14px", color: "white", fontWeight: 700, lineHeight: "1.4"}}>
+                      <label htmlFor="opt-hours-toggle" style={{cursor: "pointer", fontSize: "14px", color: "var(--crm-ink)", fontWeight: 700, lineHeight: "1.4"}}>
                         Ativar controle de horário da IA
-                        <small style={{display: "block", fontSize: "12px", color: "#aba8bf", fontWeight: 400, marginTop: "2px"}}>
+                        <small style={{display: "block", fontSize: "12px", color: "var(--crm-muted)", fontWeight: 400, marginTop: "2px"}}>
                           Quando desligado, a IA atende a qualquer hora (desde que ativa). Quando ligado, respeita os dias e horários abaixo.
                         </small>
                       </label>
                     </div>
 
-                    <div style={{background: "rgba(255,255,255,0.03)", padding: "14px 18px", borderRadius: "12px", border: "1px solid #3a3250"}}>
-                      <label style={{fontSize: "13px", color: "#c2bed4", fontWeight: 700, display: "block", marginBottom: "6px"}}>
+                    <div style={{background: "var(--crm-card-soft)", padding: "14px 18px", borderRadius: "12px", border: "1px solid #3a3250"}}>
+                      <label style={{fontSize: "13px", color: "var(--crm-ink-2)", fontWeight: 700, display: "block", marginBottom: "6px"}}>
                         Fuso Horário do Estabelecimento:
                       </label>
                       <select
@@ -4815,7 +4817,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                           isHoursDirtyRef.current = true;
                           setOperatingHours(prev => ({ ...prev, timezone: e.target.value }));
                         }}
-                        style={{width: "100%", padding: "10px 12px", borderRadius: "10px", background: "#161325", border: "1px solid #3d345c", color: "white", fontSize: "13px"}}
+                        style={{width: "100%", padding: "10px 12px", borderRadius: "10px", background: "var(--crm-card)", border: "1px solid #3d345c", color: "var(--crm-ink)", fontSize: "13px"}}
                       >
                         <option value="America/Sao_Paulo">Horário de Brasília (America/Sao_Paulo - GMT-3)</option>
                         <option value="America/Manaus">Horário do Amazonas (America/Manaus - GMT-4)</option>
@@ -4827,9 +4829,9 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                   </div>
 
                   {/* Atalho Rápido de Horário Padrão */}
-                  <div style={{background: "rgba(255,255,255,0.02)", padding: "14px 18px", borderRadius: "12px", border: "1px solid #332b49", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "12px"}}>
+                  <div style={{background: "var(--crm-card-soft)", padding: "14px 18px", borderRadius: "12px", border: "1px solid var(--crm-border)", display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "12px"}}>
                     <div style={{display: "flex", alignItems: "center", gap: "12px", flexWrap: "wrap"}}>
-                      <span style={{fontSize: "13px", color: "#c2bed4", fontWeight: 700}}>Horário padrão rápido:</span>
+                      <span style={{fontSize: "13px", color: "var(--crm-ink-2)", fontWeight: 700}}>Horário padrão rápido:</span>
                       <input
                         type="time"
                         value={operatingHours.openTime}
@@ -4837,9 +4839,9 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                           isHoursDirtyRef.current = true;
                           setOperatingHours(prev => ({ ...prev, openTime: e.target.value }));
                         }}
-                        style={{padding: "8px 10px", borderRadius: "8px", background: "#161325", border: "1px solid #3d345c", color: "white", fontSize: "13px"}}
+                        style={{padding: "8px 10px", borderRadius: "8px", background: "var(--crm-card)", border: "1px solid #3d345c", color: "var(--crm-ink)", fontSize: "13px"}}
                       />
-                      <span style={{color: "#aba8bf", fontSize: "13px"}}>até</span>
+                      <span style={{color: "var(--crm-muted)", fontSize: "13px"}}>até</span>
                       <input
                         type="time"
                         value={operatingHours.closeTime}
@@ -4847,7 +4849,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                           isHoursDirtyRef.current = true;
                           setOperatingHours(prev => ({ ...prev, closeTime: e.target.value }));
                         }}
-                        style={{padding: "8px 10px", borderRadius: "8px", background: "#161325", border: "1px solid #3d345c", color: "white", fontSize: "13px"}}
+                        style={{padding: "8px 10px", borderRadius: "8px", background: "var(--crm-card)", border: "1px solid #3d345c", color: "var(--crm-ink)", fontSize: "13px"}}
                       />
                     </div>
                     <button
@@ -4875,7 +4877,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
 
                   {/* Configuração Individual por Dia da Semana */}
                   <div style={{display: "flex", flexDirection: "column", gap: "10px"}}>
-                    <label style={{fontSize: "14px", color: "#fff", fontWeight: 700}}>
+                    <label style={{fontSize: "14px", color: "var(--crm-ink)", fontWeight: 700}}>
                       Horários por Dia da Semana (configure início, término e intervalos opcionais):
                     </label>
                     {[
@@ -4920,7 +4922,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                             padding: "12px 16px",
                             borderRadius: "12px",
                             background: dayCfg.enabled ? "rgba(255, 255, 255, 0.03)" : "rgba(0, 0, 0, 0.2)",
-                            border: `1px solid ${dayCfg.enabled ? "#443c5e" : "#262138"}`
+                            border: `1px solid ${dayCfg.enabled ? "var(--crm-border)" : "#262138"}`
                           }}
                         >
                           <div style={{display: "flex", alignItems: "center", gap: "10px", minWidth: "160px"}}>
@@ -4948,26 +4950,26 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                           {dayCfg.enabled ? (
                             <div style={{display: "flex", alignItems: "center", gap: "14px", flexWrap: "wrap"}}>
                               <div style={{display: "flex", alignItems: "center", gap: "6px"}}>
-                                <small style={{color: "#aba8bf", fontSize: "12px"}}>Início:</small>
+                                <small style={{color: "var(--crm-muted)", fontSize: "12px"}}>Início:</small>
                                 <input
                                   type="time"
                                   value={dayCfg.openTime}
                                   onChange={e => updateDay({ openTime: e.target.value })}
-                                  style={{padding: "7px 10px", borderRadius: "8px", background: "#161325", border: "1px solid #3d345c", color: "white", fontSize: "13px"}}
+                                  style={{padding: "7px 10px", borderRadius: "8px", background: "var(--crm-card)", border: "1px solid #3d345c", color: "var(--crm-ink)", fontSize: "13px"}}
                                 />
-                                <small style={{color: "#aba8bf", fontSize: "12px"}}>Término:</small>
+                                <small style={{color: "var(--crm-muted)", fontSize: "12px"}}>Término:</small>
                                 <input
                                   type="time"
                                   value={dayCfg.closeTime}
                                   onChange={e => updateDay({ closeTime: e.target.value })}
-                                  style={{padding: "7px 10px", borderRadius: "8px", background: "#161325", border: "1px solid #3d345c", color: "white", fontSize: "13px"}}
+                                  style={{padding: "7px 10px", borderRadius: "8px", background: "var(--crm-card)", border: "1px solid #3d345c", color: "var(--crm-ink)", fontSize: "13px"}}
                                 />
                               </div>
 
                               <div style={{display: "flex", alignItems: "center", gap: "8px"}}>
                                 {featureStates.business_hours?.state !== "locked_by_plan" && !canUseFeature("business_hours") ? (<FeatureUnavailable feature={featureStates.business_hours} />) : canUseFeature("business_hours") ? (
                                   <>
-                                    <label style={{display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "12px", color: "#c2bed4", cursor: "pointer"}}>
+                                    <label style={{display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "12px", color: "var(--crm-ink-2)", cursor: "pointer"}}>
                                       <input
                                         type="checkbox"
                                         checked={Boolean(dayCfg.hasBreak)}
@@ -4982,14 +4984,14 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                           type="time"
                                           value={dayCfg.breakStart || "12:00"}
                                           onChange={e => updateDay({ breakStart: e.target.value })}
-                                          style={{padding: "5px 8px", borderRadius: "8px", background: "#161325", border: "1px solid #8b5cf6", color: "white", fontSize: "12px"}}
+                                          style={{padding: "5px 8px", borderRadius: "8px", background: "var(--crm-card)", border: "1px solid #8b5cf6", color: "var(--crm-ink)", fontSize: "12px"}}
                                         />
-                                        <small style={{color: "#aba8bf"}}>-</small>
+                                        <small style={{color: "var(--crm-muted)"}}>-</small>
                                         <input
                                           type="time"
                                           value={dayCfg.breakEnd || "13:00"}
                                           onChange={e => updateDay({ breakEnd: e.target.value })}
-                                          style={{padding: "5px 8px", borderRadius: "8px", background: "#161325", border: "1px solid #8b5cf6", color: "white", fontSize: "12px"}}
+                                          style={{padding: "5px 8px", borderRadius: "8px", background: "var(--crm-card)", border: "1px solid #8b5cf6", color: "var(--crm-ink)", fontSize: "12px"}}
                                         />
                                       </div>
                                     )}
@@ -5003,7 +5005,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                       borderRadius: "8px",
                                       background: "rgba(245, 158, 11, 0.14)",
                                       border: "1px dashed rgba(245, 158, 11, 0.45)",
-                                      color: "#fcd34d",
+                                      color: "var(--crm-warn)",
                                       fontSize: "11px",
                                       fontWeight: 700,
                                       cursor: "pointer"
@@ -5025,8 +5027,8 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                   </div>
 
                   {/* Mensagem de Ausência Fora do Horário */}
-                  <div style={{background: "rgba(255,255,255,0.02)", padding: "16px", borderRadius: "12px", border: "1px solid #3a3250", display: "flex", flexDirection: "column", gap: "12px"}}>
-                    <label style={{display: "flex", alignItems: "center", gap: "10px", cursor: "pointer", fontSize: "14px", color: "#fff", fontWeight: 700}}>
+                  <div style={{background: "var(--crm-card-soft)", padding: "16px", borderRadius: "12px", border: "1px solid #3a3250", display: "flex", flexDirection: "column", gap: "12px"}}>
+                    <label style={{display: "flex", alignItems: "center", gap: "10px", cursor: "pointer", fontSize: "14px", color: "var(--crm-ink)", fontWeight: 700}}>
                       <input
                         type="checkbox"
                         checked={operatingHours.sendClosedMessage !== false}
@@ -5038,7 +5040,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                       />
                       Enviar mensagem automática de ausência quando o cliente chamar fora do horário
                     </label>
-                    <small style={{color: "#aba8bf", fontSize: "12px"}}>
+                    <small style={{color: "var(--crm-muted)", fontSize: "12px"}}>
                       Se desmarcado, a IA permanecerá em silêncio absoluto fora do horário configurado sem enviar nenhuma resposta automática.
                     </small>
                     {operatingHours.sendClosedMessage !== false && (
@@ -5050,7 +5052,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                           setOperatingHours(prev => ({ ...prev, closedMessage: e.target.value }));
                         }}
                         placeholder="Digite a mensagem de ausência enviada fora do horário de funcionamento..."
-                        style={{width: "100%", padding: "12px 14px", borderRadius: "10px", background: "#161325", border: "1px solid #3d345c", color: "white", fontSize: "14px", lineHeight: "1.5"}}
+                        style={{width: "100%", padding: "12px 14px", borderRadius: "10px", background: "var(--crm-card)", border: "1px solid #3d345c", color: "var(--crm-ink)", fontSize: "14px", lineHeight: "1.5"}}
                       />
                     )}
                   </div>
@@ -5071,10 +5073,10 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                 <div className="op-card" style={{padding: "26px", marginTop: "24px", border: "1px solid rgba(236, 72, 153, 0.25)"}}>
                   <div style={{display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "16px", flexWrap: "wrap", gap: "10px"}}>
                     <div style={{display: "flex", alignItems: "center", gap: "10px"}}>
-                      <Clock size={22} color="#ec4899"/>
+                      <Clock size={22} color="var(--crm-accent)"/>
                       <div>
                         <h3 style={{margin: 0, fontSize: "18px", fontWeight: 800}}>Finalização Automática por Inatividade</h3>
-                        <p style={{margin: "4px 0 0", fontSize: "13px", color: "#aba8bf"}}>
+                        <p style={{margin: "4px 0 0", fontSize: "13px", color: "var(--crm-muted)"}}>
                           Encerra a conversa e envia uma mensagem de despedida no WhatsApp caso o cliente não responda após determinado tempo.
                         </p>
                       </div>
@@ -5084,9 +5086,9 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                       borderRadius: "999px",
                       fontSize: "11px",
                       fontWeight: 800,
-                      background: autoClose.enabled ? "rgba(0, 219, 140, 0.16)" : "rgba(255, 255, 255, 0.08)",
+                      background: autoClose.enabled ? "rgba(0, 219, 140, 0.16)" : "var(--crm-border)",
                       color: autoClose.enabled ? "#00db8c" : "#aba8bf",
-                      border: `1px solid ${autoClose.enabled ? "#00db8c" : "rgba(255,255,255,0.15)"}`
+                      border: `1px solid ${autoClose.enabled ? "#00db8c" : "var(--crm-border)"}`
                     }}>
                       {autoClose.enabled ? "⚡ Automação Ativa" : "⏸️ Desativada"}
                     </span>
@@ -5118,7 +5120,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                         }}
                         style={{width: "20px", height: "20px", accentColor: "#ec4899"}}
                       />
-                      <span style={{fontWeight: 700, fontSize: "14px", color: "#fff"}}>
+                      <span style={{fontWeight: 700, fontSize: "14px", color: "var(--crm-ink)"}}>
                         Ativar encerramento automático de conversas quando o cliente parar de responder
                       </span>
                     </label>
@@ -5126,7 +5128,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                     {autoClose.enabled && (
                       <>
                         <div>
-                          <label style={{display: "block", fontSize: "13px", fontWeight: 700, color: "#fff", marginBottom: "8px"}}>
+                          <label style={{display: "block", fontSize: "13px", fontWeight: 700, color: "var(--crm-ink)", marginBottom: "8px"}}>
                             ⏱️ Tempo sem resposta do cliente para finalizar a conversa:
                           </label>
                           <div style={{display: "flex", gap: "8px", flexWrap: "wrap"}}>
@@ -5169,7 +5171,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
 
                         <div>
                           <div style={{display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "6px"}}>
-                            <label style={{fontSize: "13px", fontWeight: 700, color: "#fff"}}>
+                            <label style={{fontSize: "13px", fontWeight: 700, color: "var(--crm-ink)"}}>
                               💬 Mensagem de Despedida da IA no WhatsApp:
                             </label>
                             <button
@@ -5181,7 +5183,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                               style={{
                                 background: "none",
                                 border: "none",
-                                color: "#ec4899",
+                                color: "var(--crm-accent)",
                                 fontSize: "11px",
                                 cursor: "pointer",
                                 textDecoration: "underline"
@@ -5202,20 +5204,20 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                               width: "100%",
                               padding: "12px 14px",
                               borderRadius: "10px",
-                              background: "#161325",
+                              background: "var(--crm-card)",
                               border: "1px solid #3d345c",
-                              color: "white",
+                              color: "var(--crm-ink)",
                               fontSize: "13px",
                               lineHeight: "1.5"
                             }}
                           />
-                          <small style={{color: "#aba8bf", fontSize: "11px", display: "block", marginTop: "4px"}}>
+                          <small style={{color: "var(--crm-muted)", fontSize: "11px", display: "block", marginTop: "4px"}}>
                             Essa mensagem será enviada pelo WhatsApp no momento exato em que a conversa for finalizada por inatividade. Se o cliente responder novamente mais tarde, a conversa reabrirá automaticamente!
                           </small>
                         </div>
 
                         <div>
-                          <label style={{display: "inline-flex", alignItems: "center", gap: "8px", fontSize: "13px", color: "#c4bed6", cursor: "pointer"}}>
+                          <label style={{display: "inline-flex", alignItems: "center", gap: "8px", fontSize: "13px", color: "var(--crm-ink-2)", cursor: "pointer"}}>
                             <input
                               type="checkbox"
                               checked={autoClose.includeWaitingClient !== false}
@@ -5248,8 +5250,8 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                           disabled={runningAutoCloseNow}
                           onClick={() => void handleTriggerAutoCloseNow()}
                           style={{
-                            background: "rgba(255, 255, 255, 0.08)",
-                            color: "#fff",
+                            background: "var(--crm-card-soft)",
+                            color: "var(--crm-ink)",
                             fontSize: "12px",
                             fontWeight: 700,
                             padding: "11px 16px",
@@ -5285,14 +5287,14 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                       borderRadius: "10px",
                       border: "1px solid rgba(245, 158, 11, 0.45)",
                       background: "rgba(245, 158, 11, 0.10)",
-                      color: "#fbbf24",
+                      color: "var(--crm-warn)",
                       fontSize: "13px",
                       lineHeight: 1.5,
                     }}
                   >
                     <span aria-hidden="true" style={{ fontSize: "15px", lineHeight: 1.2 }}>⚠</span>
                     <span>
-                      <strong style={{ color: "#fcd34d" }}>WhatsApp desconectado.</strong>{" "}
+                      <strong style={{ color: "var(--crm-warn)" }}>WhatsApp desconectado.</strong>{" "}
                       O histórico continua disponível para consulta, mas não é possível enviar
                       mensagens até reconectar na aba WhatsApp.
                     </span>
@@ -5315,7 +5317,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                   flexWrap: "wrap",
                   gap: "10px"
                 }}>
-                  <div style={{ display: "inline-flex", background: "rgba(255,255,255,0.06)", padding: "3px", borderRadius: "10px", border: "1px solid rgba(255,255,255,0.12)" }}>
+                  <div style={{ display: "inline-flex", background: "var(--crm-card-soft)", padding: "3px", borderRadius: "10px", border: "1px solid var(--crm-border)" }}>
                     <button
                       type="button"
                       onClick={() => setChatViewMode("list")}
@@ -5360,7 +5362,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                     </button>
                   </div>
 
-                  <span style={{ fontSize: "12px", color: "#aba8bf", fontWeight: 600 }}>
+                  <span style={{ fontSize: "12px", color: "var(--crm-muted)", fontWeight: 600 }}>
                     {conversations.length} conversas registradas no WhatsApp
                   </span>
                 </div>
@@ -5380,7 +5382,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                       { id: "waiting_human", title: "Aguardando Atendente", emoji: "🚨", color: "#fca5a5", bg: "rgba(239, 68, 68, 0.18)", border: "#ef4444" },
                       { id: "human", title: "Atendimento Humano", emoji: "👤", color: "#fcd34d", bg: "rgba(245, 158, 11, 0.15)", border: "#f59e0b" },
                       { id: "waiting_client", title: "Aguardando Cliente", emoji: "⏳", color: "#7dd3fc", bg: "rgba(14, 165, 233, 0.15)", border: "#0ea5e9" },
-                      { id: "closed", title: "Finalizados", emoji: "✅", color: "#d1d5db", bg: "rgba(107, 114, 128, 0.15)", border: "#6b7280" }
+                      { id: "closed", title: "Finalizados", emoji: "✅", color: "var(--crm-ink-2)", bg: "rgba(107, 114, 128, 0.15)", border: "#6b7280" }
                     ].map(col => {
                       const colConvs = conversations.filter(c => getEffectiveStage(c) === col.id);
                       return (
@@ -5402,11 +5404,11 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                             alignItems: "center",
                             justifyContent: "space-between",
                             paddingBottom: "10px",
-                            borderBottom: "1px solid rgba(255,255,255,0.08)"
+                            borderBottom: "1px solid var(--crm-border)"
                           }}>
                             <div style={{ display: "flex", alignItems: "center", gap: "7px" }}>
                               <span style={{ fontSize: "16px" }}>{col.emoji}</span>
-                              <strong style={{ fontSize: "13px", color: "#fff" }}>{col.title}</strong>
+                              <strong style={{ fontSize: "13px", color: "var(--crm-ink)" }}>{col.title}</strong>
                             </div>
                             <span style={{
                               background: col.bg,
@@ -5439,7 +5441,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                     key={c.id}
                                     style={{
                                       background: "rgba(10, 8, 20, 0.9)",
-                                      border: "1px solid rgba(255,255,255,0.08)",
+                                      border: "1px solid var(--crm-border)",
                                       borderRadius: "10px",
                                       padding: "12px",
                                       display: "flex",
@@ -5454,7 +5456,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                     }}
                                   >
                                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "6px" }}>
-                                      <strong style={{ color: "#fff", fontSize: "13px" }}>
+                                      <strong style={{ color: "var(--crm-ink)", fontSize: "13px" }}>
                                         {contact?.display_name || contact?.phone || "Lead WhatsApp"}
                                       </strong>
                                       {contactTag && (
@@ -5465,7 +5467,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                           fontWeight: 700,
                                           background: "rgba(236,72,153,0.15)",
                                           border: "1px solid rgba(236,72,153,0.3)",
-                                          color: "#f472b6"
+                                          color: "var(--crm-accent)"
                                         }}>
                                           {contactTag.name}
                                         </span>
@@ -5473,7 +5475,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                     </div>
 
                                     {contact?.phone && (
-                                      <span style={{ fontSize: "11px", color: "#aba8bf", fontVariantNumeric: "tabular-nums" }}>
+                                      <span style={{ fontSize: "11px", color: "var(--crm-muted)", fontVariantNumeric: "tabular-nums" }}>
                                         +{contact.phone}
                                       </span>
                                     )}
@@ -5482,7 +5484,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                       <p style={{
                                         margin: 0,
                                         fontSize: "11px",
-                                        color: "#8c879b",
+                                        color: "var(--crm-muted)",
                                         lineHeight: "1.4",
                                         overflow: "hidden",
                                         textOverflow: "ellipsis",
@@ -5500,7 +5502,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                       </span>
                                       <span style={{
                                         fontSize: "11px",
-                                        color: "#ec4899",
+                                        color: "var(--crm-accent)",
                                         fontWeight: 700,
                                         display: "inline-flex",
                                         alignItems: "center",
@@ -5548,9 +5550,9 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                               type="button"
                               onClick={() => setRechargeModalOpen(true)}
                               style={{
-                                background: "rgba(255, 255, 255, 0.18)",
+                                background: "var(--crm-border)",
                                 border: "none",
-                                color: "#fff",
+                                color: "var(--crm-ink)",
                                 borderRadius: "4px",
                                 padding: "0 5px",
                                 fontSize: "10px",
@@ -5563,12 +5565,12 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                             </button>
                           )}
                         </div>
-                        <span style={{fontSize: "12px", color: "#c4bed6", fontWeight: 600}}>{filtered.length} conversas</span>
+                        <span style={{fontSize: "12px", color: "var(--crm-ink-2)", fontWeight: 600}}>{filtered.length} conversas</span>
                       </div>
                     </div>
 
                     <label className="op-search">
-                      <Search size={16} color="#ec4899"/>
+                      <Search size={16} color="var(--crm-accent)"/>
                       <input aria-label="Buscar contato" placeholder="Buscar por nome ou número..." value={search} onChange={e => setSearch(e.target.value)}/>
                     </label>
 
@@ -5579,11 +5581,11 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                       justifyContent: "space-between",
                       marginBottom: "6px",
                       fontSize: "11px",
-                      color: "#aba8bf",
+                      color: "var(--crm-muted)",
                       fontWeight: 600
                     }}>
                       <span style={{ display: "inline-flex", alignItems: "center", gap: "5px" }}>
-                        <Filter size={12} color="#ec4899" />
+                        <Filter size={12} color="var(--crm-accent)" />
                         <span>Filtro de status</span>
                       </span>
                       <div style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
@@ -5592,7 +5594,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                           onClick={() => setFunnelWrap(!funnelWrap)}
                           title={funnelWrap ? "Mudar para modo Carrossel (linha com scroll)" : "Mudar para modo Grade (todas visíveis)"}
                           style={{
-                            background: funnelWrap ? "rgba(236, 72, 153, 0.22)" : "rgba(255, 255, 255, 0.06)",
+                            background: funnelWrap ? "rgba(236, 72, 153, 0.22)" : "var(--crm-border)",
                             border: `1px solid ${funnelWrap ? "rgba(236, 72, 153, 0.45)" : "rgba(255, 255, 255, 0.1)"}`,
                             color: funnelWrap ? "#f472b6" : "#c4bed6",
                             borderRadius: "6px",
@@ -5616,9 +5618,9 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                               title="Rolar filtros para a esquerda"
                               aria-label="Rolar para esquerda"
                               style={{
-                                background: "rgba(255, 255, 255, 0.08)",
-                                border: "1px solid rgba(255, 255, 255, 0.12)",
-                                color: "#fff",
+                                background: "var(--crm-card-soft)",
+                                border: "1px solid var(--crm-border)",
+                                color: "var(--crm-ink)",
                                 borderRadius: "6px",
                                 width: "22px",
                                 height: "22px",
@@ -5637,9 +5639,9 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                               title="Rolar filtros para a direita"
                               aria-label="Rolar para direita"
                               style={{
-                                background: "rgba(255, 255, 255, 0.08)",
-                                border: "1px solid rgba(255, 255, 255, 0.12)",
-                                color: "#fff",
+                                background: "var(--crm-card-soft)",
+                                border: "1px solid var(--crm-border)",
+                                color: "var(--crm-ink)",
                                 borderRadius: "6px",
                                 width: "22px",
                                 height: "22px",
@@ -5681,7 +5683,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                         { id: "waiting_human", label: "🚨 Aguardando atendente", count: funnelCounts.waiting_human, bg: "rgba(239, 68, 68, 0.22)", border: "#ef4444", color: "#fca5a5" },
                         { id: "human", label: "👤 Em atendimento humano", count: funnelCounts.human, bg: "rgba(245, 158, 11, 0.18)", border: "#f59e0b", color: "#fcd34d" },
                         { id: "waiting_client", label: "⏳ Aguardando cliente", count: funnelCounts.waiting_client, bg: "rgba(14, 165, 233, 0.18)", border: "#0ea5e9", color: "#7dd3fc" },
-                        { id: "closed", label: "✅ Finalizado", count: funnelCounts.closed, bg: "rgba(107, 114, 128, 0.18)", border: "#6b7280", color: "#d1d5db" }
+                        { id: "closed", label: "✅ Finalizado", count: funnelCounts.closed, bg: "rgba(107, 114, 128, 0.18)", border: "#6b7280", color: "var(--crm-ink-2)" }
                       ].map(f => {
                         const isSelected = funnelFilter === f.id;
                         return (
@@ -5714,7 +5716,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                           >
                             <span>{f.label}</span>
                             <span style={{
-                              background: isSelected ? "rgba(0,0,0,0.35)" : "rgba(255,255,255,0.08)",
+                              background: isSelected ? "rgba(0,0,0,0.35)" : "var(--crm-border)",
                               padding: "1px 6px",
                               borderRadius: "8px",
                               fontSize: "10px",
@@ -5730,7 +5732,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                     {/* Filtro por Etiqueta Comercial e Prioridade */}
                     <div style={{display: "flex", flexDirection: "column", gap: "8px", marginBottom: "12px"}}>
                       {featureStates.commercial_tags?.state !== "locked_by_plan" && !canUseFeature("commercial_tags") ? (<FeatureUnavailable feature={featureStates.commercial_tags} />) : canUseFeature("commercial_tags") ? (
-                        <div style={{display: "flex", alignItems: "center", gap: "8px", background: "rgba(255,255,255,0.03)", padding: "6px 10px", borderRadius: "8px", border: "1px solid #372f4d"}}>
+                        <div style={{display: "flex", alignItems: "center", gap: "8px", background: "var(--crm-card-soft)", padding: "6px 10px", borderRadius: "8px", border: "1px solid var(--crm-border)"}}>
                           <Tag size={13} color="#aba8bf"/>
                           <select
                             value={tagFilter}
@@ -5739,15 +5741,15 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                               flex: 1,
                               background: "transparent",
                               border: "none",
-                              color: "#fff",
+                              color: "var(--crm-ink)",
                               fontSize: "12px",
                               outline: "none",
                               cursor: "pointer"
                             }}
                           >
-                            <option value="all" style={{background: "#181427"}}>Todas as Etiquetas Comerciais</option>
+                            <option value="all" style={{background: "var(--crm-card)"}}>Todas as Etiquetas Comerciais</option>
                             {data?.tags?.map(t => (
-                              <option key={t.id} value={t.id} style={{background: "#181427"}}>
+                              <option key={t.id} value={t.id} style={{background: "var(--crm-card)"}}>
                                 🏷️ {t.name}
                               </option>
                             ))}
@@ -5755,7 +5757,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                           <button
                             type="button"
                             onClick={() => setNewTagOpen(v => !v)}
-                            style={{background: "none", border: "none", color: "#ec4899", fontSize: "11px", fontWeight: 800, cursor: "pointer"}}
+                            style={{background: "none", border: "none", color: "var(--crm-accent)", fontSize: "11px", fontWeight: 800, cursor: "pointer"}}
                           >
                             {newTagOpen ? "Fechar" : "+ Etiqueta"}
                           </button>
@@ -5769,7 +5771,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                             borderRadius: "8px",
                             background: "rgba(245, 158, 11, 0.1)",
                             border: "1px dashed rgba(245, 158, 11, 0.45)",
-                            color: "#fcd34d",
+                            color: "var(--crm-warn)",
                             fontSize: "11px",
                             fontWeight: 700,
                             cursor: "pointer",
@@ -5781,19 +5783,19 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                       )}
 
                       {newTagOpen && canUseFeature("commercial_tags") && (
-                        <form onSubmit={e => void handleCreateCustomTag(e)} style={{display: "flex", gap: "6px", background: "#141022", padding: "8px", borderRadius: "8px", border: "1px solid #443c5e"}}>
+                        <form onSubmit={e => void handleCreateCustomTag(e)} style={{display: "flex", gap: "6px", background: "#141022", padding: "8px", borderRadius: "8px", border: "1px solid var(--crm-border)"}}>
                           <input
                             type="text"
                             required
                             placeholder="Nome da etiqueta..."
                             value={newTagName}
                             onChange={e => setNewTagName(e.target.value)}
-                            style={{flex: 1, padding: "5px 8px", borderRadius: "6px", background: "#12101e", border: "1px solid #3d345c", color: "#fff", fontSize: "12px"}}
+                            style={{flex: 1, padding: "5px 8px", borderRadius: "6px", background: "var(--crm-card)", border: "1px solid #3d345c", color: "var(--crm-ink)", fontSize: "12px"}}
                           />
                           <select
                             value={newTagColor}
                             onChange={e => setNewTagColor(e.target.value)}
-                            style={{padding: "5px 6px", borderRadius: "6px", background: "#12101e", border: "1px solid #3d345c", color: "#fff", fontSize: "11px"}}
+                            style={{padding: "5px 6px", borderRadius: "6px", background: "var(--crm-card)", border: "1px solid #3d345c", color: "var(--crm-ink)", fontSize: "11px"}}
                           >
                             <option value="purple">Roxo</option>
                             <option value="blue">Azul</option>
@@ -5806,7 +5808,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                       )}
 
                       {featureStates.conversation_priority?.state !== "locked_by_plan" && !canUseFeature("conversation_priority") ? (<FeatureUnavailable feature={featureStates.conversation_priority} />) : canUseFeature("conversation_priority") ? (
-                        <div style={{display: "flex", alignItems: "center", gap: "8px", background: "rgba(255,255,255,0.03)", padding: "6px 10px", borderRadius: "8px", border: "1px solid #372f4d"}}>
+                        <div style={{display: "flex", alignItems: "center", gap: "8px", background: "var(--crm-card-soft)", padding: "6px 10px", borderRadius: "8px", border: "1px solid var(--crm-border)"}}>
                           <Filter size={13} color="#aba8bf"/>
                           <select
                             value={priorityFilter}
@@ -5815,17 +5817,17 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                               flex: 1,
                               background: "transparent",
                               border: "none",
-                              color: "#fff",
+                              color: "var(--crm-ink)",
                               fontSize: "12px",
                               outline: "none",
                               cursor: "pointer"
                             }}
                           >
-                            <option value="all" style={{background: "#181427"}}>Todas as Prioridades (Fila Ordenada)</option>
-                            <option value="urgent" style={{background: "#181427"}}>🚨 Prioridade Urgente</option>
-                            <option value="high" style={{background: "#181427"}}>🔥 Prioridade Alta</option>
-                            <option value="normal" style={{background: "#181427"}}>⚡ Prioridade Normal</option>
-                            <option value="low" style={{background: "#181427"}}>🟢 Prioridade Baixa</option>
+                            <option value="all" style={{background: "var(--crm-card)"}}>Todas as Prioridades (Fila Ordenada)</option>
+                            <option value="urgent" style={{background: "var(--crm-card)"}}>🚨 Prioridade Urgente</option>
+                            <option value="high" style={{background: "var(--crm-card)"}}>🔥 Prioridade Alta</option>
+                            <option value="normal" style={{background: "var(--crm-card)"}}>⚡ Prioridade Normal</option>
+                            <option value="low" style={{background: "var(--crm-card)"}}>🟢 Prioridade Baixa</option>
                           </select>
                         </div>
                       ) : (
@@ -5837,7 +5839,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                             borderRadius: "8px",
                             background: "rgba(245, 158, 11, 0.1)",
                             border: "1px dashed rgba(245, 158, 11, 0.45)",
-                            color: "#fcd34d",
+                            color: "var(--crm-warn)",
                             fontSize: "11px",
                             fontWeight: 700,
                             cursor: "pointer",
@@ -5893,7 +5895,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                 ? "1px solid #ec4899"
                                 : isUrgent
                                 ? "1px solid rgba(239, 68, 68, 0.55)"
-                                : "1px solid rgba(255, 255, 255, 0.05)",
+                                : "1px solid var(--crm-border)",
                               background: isSelected
                                 ? "linear-gradient(135deg, rgba(225, 29, 72, 0.18), rgba(139, 92, 246, 0.18))"
                                 : isUrgent
@@ -5960,11 +5962,11 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                             </div>
                             <div style={{minWidth: 0, flex: 1}}>
                               <div style={{display: "flex", alignItems: "center", justifyContent: "space-between", gap: "6px"}}>
-                                <strong style={{fontSize: "14px", color: "#fff", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", display: "inline-flex", alignItems: "center", gap: "5px"}}>
-                                  {isPinned && <Pin size={12} color="#f472b6" style={{flexShrink: 0}} />}
+                                <strong style={{fontSize: "14px", color: "var(--crm-ink)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", display: "inline-flex", alignItems: "center", gap: "5px"}}>
+                                  {isPinned && <Pin size={12} color="var(--crm-accent)" style={{flexShrink: 0}} />}
                                   <span>{contact?.display_name || contact?.phone || "Contato"}</span>
                                 </strong>
-                                <span style={{fontSize: "11px", color: "#9ca3af", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap"}}>
+                                <span style={{fontSize: "11px", color: "var(--crm-muted)", fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap"}}>
                                   {dateTime(lastMsg?.created_at || c.last_message_at)}
                                 </span>
                               </div>
@@ -5986,7 +5988,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
 
                               <div style={{display: "flex", alignItems: "center", gap: "6px", marginTop: "6px", flexWrap: "wrap"}}>
                                 {c.channelSlot && c.channelSlot > 1 && (
-                                  <span style={{fontSize: "10px", padding: "1px 6px", borderRadius: "6px", fontWeight: 700, background: "rgba(236,72,153,0.16)", color: "#f472b6"}}>
+                                  <span style={{fontSize: "10px", padding: "1px 6px", borderRadius: "6px", fontWeight: 700, background: "rgba(236,72,153,0.16)", color: "var(--crm-accent)"}}>
                                     📱 WA #{c.channelSlot}
                                   </span>
                                 )}
@@ -6003,7 +6005,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                   </span>
                                 )}
                                 {c.satisfaction && (
-                                  <span style={{fontSize: "10px", padding: "1px 6px", borderRadius: "6px", fontWeight: 700, background: "rgba(251,191,36,0.18)", color: "#fbbf24"}}>
+                                  <span style={{fontSize: "10px", padding: "1px 6px", borderRadius: "6px", fontWeight: 700, background: "rgba(251,191,36,0.18)", color: "var(--crm-warn)"}}>
                                     ★ {c.satisfaction.rating}/5
                                   </span>
                                 )}
@@ -6027,7 +6029,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                     borderRadius: "6px",
                                     fontWeight: 800,
                                     background: "rgba(239, 68, 68, 0.22)",
-                                    color: "#fca5a5",
+                                    color: "var(--crm-danger)",
                                     border: "1px solid #ef4444"
                                   }}>
                                     🚨 Aguardando atendente
@@ -6063,7 +6065,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                     borderRadius: "6px",
                                     fontWeight: 700,
                                     background: "rgba(107, 114, 128, 0.2)",
-                                    color: "#d1d5db",
+                                    color: "var(--crm-ink-2)",
                                     border: "1px solid rgba(107, 114, 128, 0.3)"
                                   }}>
                                     ✅ Finalizado
@@ -6075,7 +6077,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                     borderRadius: "6px",
                                     fontWeight: 700,
                                     background: "rgba(0, 219, 140, 0.15)",
-                                    color: "#00db8c",
+                                    color: "var(--crm-success)",
                                     border: "1px solid rgba(0, 219, 140, 0.3)"
                                   }}>
                                     🤖 Atendimento por IA
@@ -6140,11 +6142,11 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                 style={{
                                   alignItems: "center",
                                   gap: "5px",
-                                  background: "rgba(255, 255, 255, 0.06)",
-                                  border: "1px solid rgba(255, 255, 255, 0.12)",
+                                  background: "var(--crm-card-soft)",
+                                  border: "1px solid var(--crm-border)",
                                   borderRadius: "8px",
                                   padding: "6px 11px",
-                                  color: "#fff",
+                                  color: "var(--crm-ink)",
                                   fontSize: "12px",
                                   fontWeight: 700,
                                   cursor: "pointer",
@@ -6187,15 +6189,15 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                               })()}
 
                               <div style={{minWidth: 0}}>
-                                <strong style={{fontSize: "16px", color: "#fff", display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap"}}>
+                                <strong style={{fontSize: "16px", color: "var(--crm-ink)", display: "block", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap"}}>
                                   {byContact.get(current.contact_id)?.display_name || byContact.get(current.contact_id)?.phone || "Contato"}
                                 </strong>
-                                <div style={{fontSize: "12px", color: "#aba8bf", display: "flex", alignItems: "center", gap: "8px", marginTop: "3px", flexWrap: "wrap"}}>
+                                <div style={{fontSize: "12px", color: "var(--crm-muted)", display: "flex", alignItems: "center", gap: "8px", marginTop: "3px", flexWrap: "wrap"}}>
                                   <span style={{fontVariantNumeric: "tabular-nums"}}>+{byContact.get(current.contact_id)?.phone || ""}</span>
                                   {(() => {
                                     const st = getEffectiveStage(current);
                                     if (st === "waiting_human") {
-                                      return <span style={{fontSize: "10px", padding: "2px 8px", borderRadius: "8px", fontWeight: 800, background: "rgba(239, 68, 68, 0.22)", color: "#fca5a5", border: "1px solid #ef4444"}}>🚨 Aguardando atendente (IA Pausada)</span>;
+                                      return <span style={{fontSize: "10px", padding: "2px 8px", borderRadius: "8px", fontWeight: 800, background: "rgba(239, 68, 68, 0.22)", color: "var(--crm-danger)", border: "1px solid #ef4444"}}>🚨 Aguardando atendente (IA Pausada)</span>;
                                     }
                                     if (st === "human") {
                                       return <span style={{fontSize: "10px", padding: "2px 8px", borderRadius: "8px", fontWeight: 700, background: "rgba(245, 158, 11, 0.2)", color: "#f59e0b", border: "1px solid rgba(245, 158, 11, 0.4)"}}>👤 Em atendimento humano (IA Pausada)</span>;
@@ -6204,9 +6206,9 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                       return <span style={{fontSize: "10px", padding: "2px 8px", borderRadius: "8px", fontWeight: 700, background: "rgba(14, 165, 233, 0.2)", color: "#7dd3fc", border: "1px solid rgba(14, 165, 233, 0.4)"}}>⏳ Aguardando cliente (IA Pausada)</span>;
                                     }
                                     if (st === "closed") {
-                                      return <span style={{fontSize: "10px", padding: "2px 8px", borderRadius: "8px", fontWeight: 700, background: "rgba(107, 114, 128, 0.25)", color: "#d1d5db", border: "1px solid rgba(107, 114, 128, 0.4)"}}>✅ Atendimento Finalizado</span>;
+                                      return <span style={{fontSize: "10px", padding: "2px 8px", borderRadius: "8px", fontWeight: 700, background: "rgba(107, 114, 128, 0.25)", color: "var(--crm-ink-2)", border: "1px solid rgba(107, 114, 128, 0.4)"}}>✅ Atendimento Finalizado</span>;
                                     }
-                                    return <span style={{fontSize: "10px", padding: "2px 8px", borderRadius: "8px", fontWeight: 700, background: "rgba(0, 219, 140, 0.15)", color: "#00db8c", border: "1px solid rgba(0, 219, 140, 0.3)"}}>🤖 Atendimento por IA</span>;
+                                    return <span style={{fontSize: "10px", padding: "2px 8px", borderRadius: "8px", fontWeight: 700, background: "rgba(0, 219, 140, 0.15)", color: "var(--crm-success)", border: "1px solid rgba(0, 219, 140, 0.3)"}}>🤖 Atendimento por IA</span>;
                                   })()}
                                 </div>
                               </div>
@@ -6220,7 +6222,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                   className="op-refresh"
                                   style={{
                                     background: "rgba(245, 158, 11, 0.18)",
-                                    color: "#fcd34d",
+                                    color: "var(--crm-warn)",
                                     borderColor: "#f59e0b",
                                     fontWeight: 700,
                                     fontSize: "12px",
@@ -6243,7 +6245,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                   className="op-refresh"
                                   style={{
                                     background: "rgba(107, 114, 128, 0.2)",
-                                    color: "#e5e7eb",
+                                    color: "var(--crm-ink-2)",
                                     borderColor: "#6b7280",
                                     fontWeight: 700,
                                     fontSize: "12px",
@@ -6266,7 +6268,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                   className="op-refresh"
                                   style={{
                                     background: "rgba(0, 219, 140, 0.15)",
-                                    color: "#00db8c",
+                                    color: "var(--crm-success)",
                                     borderColor: "#00db8c",
                                     fontWeight: 700,
                                     fontSize: "12px",
@@ -6318,8 +6320,8 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                 style={{
                                   padding: "7px 10px",
                                   borderRadius: "9px",
-                                  background: chatSearchOpen ? "rgba(236, 72, 153, 0.22)" : "rgba(255, 255, 255, 0.05)",
-                                  borderColor: chatSearchOpen ? "#ec4899" : "rgba(255, 255, 255, 0.14)",
+                                  background: chatSearchOpen ? "rgba(236, 72, 153, 0.22)" : "var(--crm-border)",
+                                  borderColor: chatSearchOpen ? "#ec4899" : "var(--crm-border)",
                                   color: chatSearchOpen ? "#f472b6" : "#e2e8f0",
                                   display: "inline-flex",
                                   alignItems: "center",
@@ -6341,8 +6343,8 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                 style={{
                                   padding: "7px 10px",
                                   borderRadius: "9px",
-                                  background: pinnedConvs[current.id] ? "rgba(236, 72, 153, 0.22)" : "rgba(255, 255, 255, 0.05)",
-                                  borderColor: pinnedConvs[current.id] ? "#ec4899" : "rgba(255, 255, 255, 0.14)",
+                                  background: pinnedConvs[current.id] ? "rgba(236, 72, 153, 0.22)" : "var(--crm-border)",
+                                  borderColor: pinnedConvs[current.id] ? "#ec4899" : "var(--crm-border)",
                                   color: pinnedConvs[current.id] ? "#f472b6" : "#e2e8f0",
                                   display: "inline-flex",
                                   alignItems: "center",
@@ -6364,8 +6366,8 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                 style={{
                                   padding: "7px 10px",
                                   borderRadius: "9px",
-                                  background: manualUnreadConvs[current.id] ? "rgba(245, 158, 11, 0.2)" : "rgba(255, 255, 255, 0.05)",
-                                  borderColor: manualUnreadConvs[current.id] ? "#f59e0b" : "rgba(255, 255, 255, 0.14)",
+                                  background: manualUnreadConvs[current.id] ? "rgba(245, 158, 11, 0.2)" : "var(--crm-border)",
+                                  borderColor: manualUnreadConvs[current.id] ? "#f59e0b" : "var(--crm-border)",
                                   color: manualUnreadConvs[current.id] ? "#fcd34d" : "#e2e8f0",
                                   display: "inline-flex",
                                   alignItems: "center",
@@ -6382,7 +6384,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                           {/* Linha Inferior: Seletor de Estado, Prioridade, Etiqueta Comercial e Pesquisa de Satisfação */}
                           <div style={{display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap", paddingTop: "6px"}}>
                             <div style={{display: "flex", alignItems: "center", gap: "6px"}}>
-                              <span style={{fontSize: "11px", color: "#aba8bf", fontWeight: 700, textTransform: "uppercase"}}>Estado:</span>
+                              <span style={{fontSize: "11px", color: "var(--crm-muted)", fontWeight: 700, textTransform: "uppercase"}}>Estado:</span>
                               <select
                                 value={getEffectiveStage(current)}
                                 onChange={e => {
@@ -6396,9 +6398,9 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                 style={{
                                   padding: "5px 10px",
                                   borderRadius: "8px",
-                                  background: "#161325",
+                                  background: "var(--crm-card)",
                                   border: "1px solid #3d345c",
-                                  color: "#fff",
+                                  color: "var(--crm-ink)",
                                   fontSize: "12px",
                                   fontWeight: 600,
                                   cursor: "pointer"
@@ -6415,16 +6417,16 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                             {/* Seletor de Prioridade (Business+) */}
                             {featureStates.conversation_priority?.state !== "locked_by_plan" && !canUseFeature("conversation_priority") ? (<FeatureUnavailable feature={featureStates.conversation_priority} />) : canUseFeature("conversation_priority") ? (
                               <div style={{display: "flex", alignItems: "center", gap: "6px"}}>
-                                <span style={{fontSize: "11px", color: "#aba8bf", fontWeight: 700, textTransform: "uppercase"}}>Prioridade:</span>
+                                <span style={{fontSize: "11px", color: "var(--crm-muted)", fontWeight: 700, textTransform: "uppercase"}}>Prioridade:</span>
                                 <select
                                   value={current.priority || "normal"}
                                   onChange={e => void handleSetConversationPriority(current.id, e.target.value as "low" | "normal" | "high" | "urgent")}
                                   style={{
                                     padding: "5px 10px",
                                     borderRadius: "8px",
-                                    background: "#161325",
+                                    background: "var(--crm-card)",
                                     border: "1px solid #3d345c",
-                                    color: "#fff",
+                                    color: "var(--crm-ink)",
                                     fontSize: "12px",
                                     fontWeight: 600,
                                     cursor: "pointer"
@@ -6440,7 +6442,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                               <button
                                 type="button"
                                 onClick={() => openUpgradeRequest("Profissional", "Definir Prioridade nos Atendimentos")}
-                                style={{padding: "4px 10px", borderRadius: "8px", background: "rgba(245,158,11,0.12)", border: "1px dashed #f59e0b", color: "#fcd34d", fontSize: "11px", fontWeight: 700, cursor: "pointer"}}
+                                style={{padding: "4px 10px", borderRadius: "8px", background: "rgba(245,158,11,0.12)", border: "1px dashed #f59e0b", color: "var(--crm-warn)", fontSize: "11px", fontWeight: 700, cursor: "pointer"}}
                               >
                                 🔒 Prioridade (Profissional)
                               </button>
@@ -6456,9 +6458,9 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                   style={{
                                     padding: "5px 10px",
                                     borderRadius: "8px",
-                                    background: "#161325",
+                                    background: "var(--crm-card)",
                                     border: "1px solid #3d345c",
-                                    color: "#fff",
+                                    color: "var(--crm-ink)",
                                     fontSize: "12px",
                                     fontWeight: 600,
                                     cursor: "pointer"
@@ -6474,7 +6476,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                               <button
                                 type="button"
                                 onClick={() => openUpgradeRequest("Profissional", "Classificar clientes com Etiquetas Comerciais")}
-                                style={{padding: "4px 10px", borderRadius: "8px", background: "rgba(245,158,11,0.12)", border: "1px dashed #f59e0b", color: "#fcd34d", fontSize: "11px", fontWeight: 700, cursor: "pointer"}}
+                                style={{padding: "4px 10px", borderRadius: "8px", background: "rgba(245,158,11,0.12)", border: "1px dashed #f59e0b", color: "var(--crm-warn)", fontSize: "11px", fontWeight: 700, cursor: "pointer"}}
                               >
                                 🔒 Etiquetas (Profissional)
                               </button>
@@ -6483,14 +6485,14 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                             {/* Pesquisa de Satisfação (Business+) */}
                             {featureStates.satisfaction_survey?.state !== "locked_by_plan" && !canUseFeature("satisfaction_survey") ? (<FeatureUnavailable feature={featureStates.satisfaction_survey} />) : canUseFeature("satisfaction_survey") ? (
                               current.satisfaction ? (
-                                <span style={{fontSize: "11px", padding: "4px 10px", borderRadius: "8px", background: "rgba(251,191,36,0.16)", border: "1px solid #fbbf24", color: "#fde68a", fontWeight: 800}}>
+                                <span style={{fontSize: "11px", padding: "4px 10px", borderRadius: "8px", background: "rgba(251,191,36,0.16)", border: "1px solid #fbbf24", color: "var(--crm-warn)", fontWeight: 800}}>
                                   ★ Satisfação: {current.satisfaction.rating}/5 {current.satisfaction.comment ? `("${current.satisfaction.comment}")` : ""}
                                 </span>
                               ) : (
                                 <button
                                   type="button"
                                   onClick={() => setSurveyOpen(v => !v)}
-                                  style={{padding: "4px 10px", borderRadius: "8px", background: "rgba(251,191,36,0.16)", border: "1px solid #fbbf24", color: "#fde68a", fontSize: "11px", fontWeight: 800, cursor: "pointer"}}
+                                  style={{padding: "4px 10px", borderRadius: "8px", background: "rgba(251,191,36,0.16)", border: "1px solid #fbbf24", color: "var(--crm-warn)", fontSize: "11px", fontWeight: 800, cursor: "pointer"}}
                                 >
                                   ⭐ Avaliar Satisfação (1-5)
                                 </button>
@@ -6499,7 +6501,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                               <button
                                 type="button"
                                 onClick={() => openUpgradeRequest("Profissional", "Registrar Pesquisa de Satisfação (1 a 5 estrelas)")}
-                                style={{padding: "4px 10px", borderRadius: "8px", background: "rgba(245,158,11,0.12)", border: "1px dashed #f59e0b", color: "#fcd34d", fontSize: "11px", fontWeight: 700, cursor: "pointer"}}
+                                style={{padding: "4px 10px", borderRadius: "8px", background: "rgba(245,158,11,0.12)", border: "1px dashed #f59e0b", color: "var(--crm-warn)", fontSize: "11px", fontWeight: 700, cursor: "pointer"}}
                               >
                                 🔒 Satisfação (Profissional)
                               </button>
@@ -6515,7 +6517,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                 borderRadius: "8px",
                                 background: "rgba(239, 68, 68, 0.12)",
                                 border: "1px solid rgba(239, 68, 68, 0.35)",
-                                color: "#fca5a5",
+                                color: "var(--crm-danger)",
                                 fontSize: "11px",
                                 fontWeight: 700,
                                 cursor: "pointer",
@@ -6533,7 +6535,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                           {/* Formulário Inline de Pesquisa de Satisfação */}
                           {surveyOpen && !current.satisfaction && (
                             <form onSubmit={e => void handleSubmitSatisfactionSurvey(e)} style={{marginTop: "10px", padding: "12px", borderRadius: "10px", background: "#141022", border: "1px solid #fbbf24", display: "flex", alignItems: "center", gap: "10px", flexWrap: "wrap"}}>
-                              <strong style={{fontSize: "12px", color: "#fde68a"}}>Nota de Satisfação (1 a 5):</strong>
+                              <strong style={{fontSize: "12px", color: "var(--crm-warn)"}}>Nota de Satisfação (1 a 5):</strong>
                               <div style={{display: "flex", gap: "4px"}}>
                                 {[1, 2, 3, 4, 5].map(n => (
                                   <button
@@ -6560,7 +6562,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                 placeholder="Comentário opcional do atendimento..."
                                 value={surveyComment}
                                 onChange={e => setSurveyComment(e.target.value)}
-                                style={{flex: 1, minWidth: "180px", padding: "6px 10px", borderRadius: "8px", background: "#12101e", border: "1px solid #443c5e", color: "#fff", fontSize: "12px"}}
+                                style={{flex: 1, minWidth: "180px", padding: "6px 10px", borderRadius: "8px", background: "var(--crm-card)", border: "1px solid var(--crm-border)", color: "var(--crm-ink)", fontSize: "12px"}}
                               />
                               <button type="submit" disabled={savingSurvey} className="op-primary" style={{padding: "6px 12px", borderRadius: "8px", fontSize: "12px", fontWeight: 700}}>
                                 {savingSurvey ? "Salvando..." : "Registrar Nota"}
@@ -6598,7 +6600,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                     }}
                                     style={{
                                       background: "rgba(255, 255, 255, 0.1)",
-                                      border: "1px solid rgba(255, 255, 255, 0.18)",
+                                      border: "1px solid var(--crm-border)",
                                       color: summaryCopied ? "#34d399" : "#e9d5ff",
                                       padding: "3px 8px",
                                       borderRadius: "6px",
@@ -6620,7 +6622,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                   style={{
                                     background: "transparent",
                                     border: "none",
-                                    color: "#aba8bf",
+                                    color: "var(--crm-muted)",
                                     fontSize: "16px",
                                     cursor: "pointer",
                                     padding: "0 4px",
@@ -6635,12 +6637,12 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                             <div style={{
                               fontSize: "12px",
                               lineHeight: "1.6",
-                              color: "#e2e8f0",
+                              color: "var(--crm-ink-2)",
                               whiteSpace: "pre-line",
-                              background: "rgba(0,0,0,0.25)",
+                              background: "var(--crm-card-soft)",
                               padding: "10px 12px",
                               borderRadius: "8px",
-                              border: "1px solid rgba(255,255,255,0.06)"
+                              border: "1px solid var(--crm-border)"
                             }}>
                               {summaryLoading ? "Analisando histórico e gerando tópicos com inteligência artificial..." : conversationSummary || "Sem resumo disponível."}
                             </div>
@@ -6662,11 +6664,11 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                             gap: "10px"
                           }}>
                             <div style={{display: "flex", alignItems: "center", gap: "10px"}}>
-                              <div style={{background: "rgba(239, 68, 68, 0.25)", border: "1px solid #ef4444", borderRadius: "8px", width: "32px", height: "32px", display: "grid", placeItems: "center", color: "#fca5a5", flexShrink: 0}}>
+                              <div style={{background: "rgba(239, 68, 68, 0.25)", border: "1px solid #ef4444", borderRadius: "8px", width: "32px", height: "32px", display: "grid", placeItems: "center", color: "var(--crm-danger)", flexShrink: 0}}>
                                 <ShieldAlert size={17} />
                               </div>
                               <div>
-                                <strong style={{color: "#fca5a5", fontSize: "13px", display: "block"}}>
+                                <strong style={{color: "var(--crm-danger)", fontSize: "13px", display: "block"}}>
                                   Cliente aguardando atendente humano
                                 </strong>
                                 <span style={{color: "#fee2e2", fontSize: "12px"}}>
@@ -6717,7 +6719,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                               border: "1px solid rgba(236, 72, 153, 0.4)"
                             }}
                           >
-                            <Search size={15} color="#f472b6" />
+                            <Search size={15} color="var(--crm-accent)" />
                             <input
                               type="text"
                               autoFocus
@@ -6743,12 +6745,12 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                 background: "transparent",
                                 border: "none",
                                 outline: "none",
-                                color: "#fff",
+                                color: "var(--crm-ink)",
                                 fontSize: "13px"
                               }}
                             />
                             {chatSearchQuery.trim() && (
-                              <span style={{fontSize: "11.5px", color: "#cbd5e1", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums"}}>
+                              <span style={{fontSize: "11.5px", color: "var(--crm-ink-2)", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums"}}>
                                 {chatSearchMatches.length > 0
                                   ? `${Math.min(chatSearchIdx + 1, chatSearchMatches.length)} / ${chatSearchMatches.length}`
                                   : "0 resultados"}
@@ -6759,7 +6761,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                               aria-label="Ocorrência anterior"
                               disabled={chatSearchMatches.length === 0}
                               onClick={() => setChatSearchIdx(prev => (prev - 1 + chatSearchMatches.length) % chatSearchMatches.length)}
-                              style={{background: "rgba(255,255,255,0.06)", border: "none", borderRadius: "6px", color: "#fff", padding: "4px", display: "grid", placeItems: "center", cursor: "pointer"}}
+                              style={{background: "var(--crm-card-soft)", border: "none", borderRadius: "6px", color: "var(--crm-ink)", padding: "4px", display: "grid", placeItems: "center", cursor: "pointer"}}
                             >
                               <ChevronUp size={14} />
                             </button>
@@ -6768,7 +6770,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                               aria-label="Próxima ocorrência"
                               disabled={chatSearchMatches.length === 0}
                               onClick={() => setChatSearchIdx(prev => (prev + 1) % chatSearchMatches.length)}
-                              style={{background: "rgba(255,255,255,0.06)", border: "none", borderRadius: "6px", color: "#fff", padding: "4px", display: "grid", placeItems: "center", cursor: "pointer"}}
+                              style={{background: "var(--crm-card-soft)", border: "none", borderRadius: "6px", color: "var(--crm-ink)", padding: "4px", display: "grid", placeItems: "center", cursor: "pointer"}}
                             >
                               <ChevronDown size={14} />
                             </button>
@@ -6779,7 +6781,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                 setChatSearchOpen(false);
                                 setChatSearchQuery("");
                               }}
-                              style={{background: "transparent", border: "none", color: "#94a3b8", padding: "4px", display: "grid", placeItems: "center", cursor: "pointer"}}
+                              style={{background: "transparent", border: "none", color: "var(--crm-muted)", padding: "4px", display: "grid", placeItems: "center", cursor: "pointer"}}
                             >
                               <X size={15} />
                             </button>
@@ -6802,7 +6804,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                 <div key={`note-${n.id}`} id={`chat-item-${n.id}`} style={{display: "flex", flexDirection: "column", gap: "10px", width: "100%"}}>
                                   {showDateDivider && (
                                     <div style={{display: "flex", justifyContent: "center", margin: "6px 0"}}>
-                                      <span style={{padding: "4px 12px", borderRadius: "999px", fontSize: "11px", fontWeight: 700, background: "rgba(255, 255, 255, 0.07)", border: "1px solid rgba(255, 255, 255, 0.1)", color: "#cbd5e1"}}>
+                                      <span style={{padding: "4px 12px", borderRadius: "999px", fontSize: "11px", fontWeight: 700, background: "var(--crm-card-soft)", border: "1px solid rgba(255, 255, 255, 0.1)", color: "var(--crm-ink-2)"}}>
                                         {formatDateDividerLabel(n.created_at)}
                                       </span>
                                     </div>
@@ -6820,7 +6822,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                     }}
                                   >
                                     <div style={{display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", marginBottom: "5px"}}>
-                                      <span style={{display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "11px", fontWeight: 800, color: "#fcd34d", textTransform: "uppercase", letterSpacing: "0.3px"}}>
+                                      <span style={{display: "inline-flex", alignItems: "center", gap: "6px", fontSize: "11px", fontWeight: 800, color: "var(--crm-warn)", textTransform: "uppercase", letterSpacing: "0.3px"}}>
                                         <StickyNote size={13} /> Nota Interna da Equipe · Invisível para o cliente
                                       </span>
                                       <button
@@ -6852,7 +6854,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                               <div key={m.id} id={`chat-item-${m.id}`} style={{display: "flex", flexDirection: "column", gap: "10px", width: "100%"}}>
                                 {showDateDivider && (
                                   <div style={{display: "flex", justifyContent: "center", margin: "6px 0"}}>
-                                    <span style={{padding: "4px 12px", borderRadius: "999px", fontSize: "11px", fontWeight: 700, background: "rgba(255, 255, 255, 0.07)", border: "1px solid rgba(255, 255, 255, 0.1)", color: "#cbd5e1"}}>
+                                    <span style={{padding: "4px 12px", borderRadius: "999px", fontSize: "11px", fontWeight: 700, background: "var(--crm-card-soft)", border: "1px solid rgba(255, 255, 255, 0.1)", color: "var(--crm-ink-2)"}}>
                                       {formatDateDividerLabel(m.created_at)}
                                     </span>
                                   </div>
@@ -6874,7 +6876,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                       ? "#fde047"
                                       : m.direction === "outbound"
                                         ? (m.sender_type === "human" ? "rgba(168, 85, 247, 0.45)" : "#ec4899")
-                                        : "rgba(255, 255, 255, 0.08)",
+                                        : "var(--crm-border)",
                                     boxShadow: m.direction === "outbound" ? "0 4px 12px rgba(0, 0, 0, 0.25)" : "none"
                                   }}
                                 >
@@ -6958,10 +6960,10 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                         marginBottom: "7px",
                                         padding: "6px 10px",
                                         borderRadius: "8px",
-                                        background: "rgba(0, 0, 0, 0.28)",
+                                        background: "var(--crm-card-soft)",
                                         borderLeft: "3px solid #f472b6",
                                         fontSize: "12px",
-                                        color: "#e2e8f0"
+                                        color: "var(--crm-ink-2)"
                                       }}>
                                         <strong style={{display: "block", fontSize: "11px", color: "#f9a8d4", marginBottom: "2px"}}>
                                           {quoteHeader.label}
@@ -7000,7 +7002,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                             title="Clique para abrir em tela cheia com zoom e download"
                                             style={{padding: 0, border: "none", background: "transparent", cursor: "zoom-in", textAlign: "left"}}
                                           >
-                                            <img src={imgUrl} alt="Mídia recebida" style={{maxWidth: "100%", maxHeight: "240px", borderRadius: "8px", objectFit: "cover", border: "1px solid rgba(255,255,255,0.12)", display: "block"}} />
+                                            <img src={imgUrl} alt="Mídia recebida" style={{maxWidth: "100%", maxHeight: "240px", borderRadius: "8px", objectFit: "cover", border: "1px solid var(--crm-border)", display: "block"}} />
                                           </button>
                                           {textPart && <p style={{margin: 0, fontSize: "14px", lineHeight: "1.5", whiteSpace: "pre-wrap"}}>{renderHighlightedText(textPart, searchQ)}</p>}
                                         </div>
@@ -7048,7 +7050,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                             void handleSendHumanMessage();
                           }}
                           style={{
-                            borderTop: "1px solid rgba(255, 255, 255, 0.08)",
+                            borderTop: "1px solid var(--crm-border)",
                             paddingTop: "10px",
                             marginTop: "8px",
                             display: "flex",
@@ -7100,7 +7102,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                               <StickyNote size={13} /> Nota Interna (Equipe)
                             </button>
                             {composerMode === "note" && (
-                              <span style={{fontSize: "11.5px", color: "#fcd34d"}}>
+                              <span style={{fontSize: "11.5px", color: "var(--crm-warn)"}}>
                                 🔒 Invisível para o cliente — salva apenas no histórico interno.
                               </span>
                             )}
@@ -7117,7 +7119,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                             />
                           )}
                           {composerMode === "whatsapp" && current.mode === "ai" && (
-                            <div style={{display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: "12px", color: "#cbd5e1", background: "rgba(0, 219, 140, 0.08)", border: "1px solid rgba(0, 219, 140, 0.25)", padding: "7px 12px", borderRadius: "8px", flexWrap: "wrap", gap: "8px"}}>
+                            <div style={{display: "flex", alignItems: "center", justifyContent: "space-between", fontSize: "12px", color: "var(--crm-ink-2)", background: "rgba(0, 219, 140, 0.08)", border: "1px solid rgba(0, 219, 140, 0.25)", padding: "7px 12px", borderRadius: "8px", flexWrap: "wrap", gap: "8px"}}>
                               <span>🤖 A IA está ativa nesta conversa. Ao enviar uma resposta abaixo ou clicar em <strong>Assumir Atendimento</strong>, a IA será pausada automaticamente.</span>
                             </div>
                           )}
@@ -7141,7 +7143,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                 <strong style={{display: "flex", alignItems: "center", gap: "5px", fontSize: "11.5px", color: "#f9a8d4"}}>
                                   <Reply size={12} /> Respondendo a {replyingTo.senderLabel}
                                 </strong>
-                                <p style={{margin: "2px 0 0", fontSize: "12.5px", color: "#e2e8f0", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis"}}>
+                                <p style={{margin: "2px 0 0", fontSize: "12.5px", color: "var(--crm-ink-2)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis"}}>
                                   {replyingTo.body}
                                 </p>
                               </div>
@@ -7149,7 +7151,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                 type="button"
                                 aria-label="Cancelar resposta citada"
                                 onClick={() => setReplyingTo(null)}
-                                style={{background: "transparent", border: "none", color: "#cbd5e1", cursor: "pointer", padding: "4px", display: "grid", placeItems: "center"}}
+                                style={{background: "transparent", border: "none", color: "var(--crm-ink-2)", cursor: "pointer", padding: "4px", display: "grid", placeItems: "center"}}
                               >
                                 <X size={15} />
                               </button>
@@ -7174,23 +7176,23 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                   <img
                                     src={pendingMedia.previewUrl}
                                     alt="Prévia da imagem selecionada"
-                                    style={{width: "56px", height: "56px", borderRadius: "8px", objectFit: "cover", border: "1px solid rgba(255,255,255,0.16)", flexShrink: 0}}
+                                    style={{width: "56px", height: "56px", borderRadius: "8px", objectFit: "cover", border: "1px solid var(--crm-border)", flexShrink: 0}}
                                   />
                                 ) : pendingMedia.mediatype === "audio" ? (
                                   <div style={{display: "flex", alignItems: "center", gap: "8px", flex: 1, minWidth: 0}}>
-                                    <FileAudio size={20} color="#f472b6" style={{flexShrink: 0}} />
+                                    <FileAudio size={20} color="var(--crm-accent)" style={{flexShrink: 0}} />
                                     <audio controls src={pendingMedia.previewUrl} style={{height: "34px", maxWidth: "240px", width: "100%"}} />
                                   </div>
                                 ) : (
-                                  <div style={{width: "42px", height: "42px", borderRadius: "10px", background: "rgba(255,255,255,0.08)", display: "grid", placeItems: "center", flexShrink: 0}}>
-                                    <FileText size={20} color="#f472b6" />
+                                  <div style={{width: "42px", height: "42px", borderRadius: "10px", background: "var(--crm-card-soft)", display: "grid", placeItems: "center", flexShrink: 0}}>
+                                    <FileText size={20} color="var(--crm-accent)" />
                                   </div>
                                 )}
                                 <div style={{flex: 1, minWidth: 0}}>
-                                  <strong style={{display: "block", fontSize: "13px", color: "#fff", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis"}}>
+                                  <strong style={{display: "block", fontSize: "13px", color: "var(--crm-ink)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis"}}>
                                     {pendingMedia.fileName}
                                   </strong>
-                                  <small style={{color: "#cbd5e1", fontSize: "11.5px"}}>
+                                  <small style={{color: "var(--crm-ink-2)", fontSize: "11.5px"}}>
                                     {pendingMedia.mediatype === "image" ? "Imagem pronta para envio" : pendingMedia.mediatype === "audio" ? "Áudio pronto para envio" : "Documento pronto para envio"} · {(pendingMedia.sizeBytes / 1024).toFixed(0)} KB
                                   </small>
                                 </div>
@@ -7203,9 +7205,9 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                     width: "36px",
                                     height: "36px",
                                     borderRadius: "8px",
-                                    background: "rgba(255,255,255,0.08)",
-                                    border: "1px solid rgba(255,255,255,0.14)",
-                                    color: "#fca5a5",
+                                    background: "var(--crm-card-soft)",
+                                    border: "1px solid var(--crm-border)",
+                                    color: "var(--crm-danger)",
                                     display: "grid",
                                     placeItems: "center",
                                     cursor: "pointer",
@@ -7421,10 +7423,10 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                       <CreditCard size={24} color="#fff"/>
                     </div>
                     <div>
-                      <h2 style={{fontSize: "22px", fontWeight: 800, margin: 0, color: "#fff"}}>
+                      <h2 style={{fontSize: "22px", fontWeight: 800, margin: 0, color: "var(--crm-ink)"}}>
                         Meu Plano & Franquia Comercial
                       </h2>
-                      <p style={{color: "#aba8bf", margin: "4px 0 0", fontSize: "14px"}}>
+                      <p style={{color: "var(--crm-muted)", margin: "4px 0 0", fontSize: "14px"}}>
                         Acompanhe as mensagens enviadas pela IA, limites de operadores e recursos contratados.
                       </p>
                     </div>
@@ -7437,7 +7439,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                       style={{
                         padding: "10px 18px",
                         borderRadius: "10px",
-                        background: "linear-gradient(90deg, #ec4899, #8b5cf6)",
+                        background: "var(--grad-primary)",
                         color: "#fff",
                         border: "none",
                         fontWeight: 800,
@@ -7459,9 +7461,9 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                         style={{
                           padding: "10px 18px",
                           borderRadius: "10px",
-                          background: "rgba(255, 255, 255, 0.08)",
+                          background: "var(--crm-card-soft)",
                           border: "1px solid rgba(255, 255, 255, 0.2)",
-                          color: "#fff",
+                          color: "var(--crm-ink)",
                           fontWeight: 700,
                           fontSize: "14px",
                           display: "flex",
@@ -7470,7 +7472,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                           cursor: "pointer"
                         }}
                       >
-                        <Crown size={16} color="#f472b6"/> Assinar Profissional (R$ 139,90)
+                        <Crown size={16} color="var(--crm-accent)"/> Assinar Profissional (R$ 139,90)
                       </button>
                     )}
                   </div>
@@ -7482,10 +7484,10 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                   <div className="op-card" style={{display: "flex", flexDirection: "column", gap: "16px"}}>
                     <div style={{display: "flex", justifyContent: "space-between", alignItems: "flex-start"}}>
                       <div>
-                        <span style={{fontSize: "12px", textTransform: "uppercase", letterSpacing: "1px", color: "#f472b6", fontWeight: 800}}>
+                        <span style={{fontSize: "12px", textTransform: "uppercase", letterSpacing: "1px", color: "var(--crm-accent)", fontWeight: 800}}>
                           Plano em Operação
                         </span>
-                        <h3 style={{fontSize: "24px", fontWeight: 900, margin: "4px 0 0", color: "#fff"}}>
+                        <h3 style={{fontSize: "24px", fontWeight: 900, margin: "4px 0 0", color: "var(--crm-ink)"}}>
                           {data?.plan?.isTrial ? "Teste Grátis (7 Dias)" : (data?.plan?.name || "Plano indisponível")}
                         </h3>
                       </div>
@@ -7507,18 +7509,18 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                     </div>
 
                     <div style={{display: "flex", alignItems: "baseline", gap: "6px", margin: "6px 0"}}>
-                      <span style={{fontSize: "32px", fontWeight: 900, color: "#fff"}}>
+                      <span style={{fontSize: "32px", fontWeight: 900, color: "var(--crm-ink)"}}>
                         {data?.plan?.isTrial ? "Grátis" : data?.plan?.price ? `R$ ${data.plan.price}` : "Valor indisponível"}
                       </span>
-                      <span style={{fontSize: "14px", color: "#aba8bf"}}>
+                      <span style={{fontSize: "14px", color: "var(--crm-muted)"}}>
                         {data?.plan?.isTrial ? "por 7 dias corridos" : "/mês"}
                       </span>
                     </div>
 
-                    <div style={{background: "rgba(255, 255, 255, 0.03)", border: "1px solid rgba(255, 255, 255, 0.06)", borderRadius: "10px", padding: "12px 14px", fontSize: "13px", color: "#c9bede", display: "flex", flexDirection: "column", gap: "6px"}}>
+                    <div style={{background: "var(--crm-card-soft)", border: "1px solid var(--crm-border)", borderRadius: "10px", padding: "12px 14px", fontSize: "13px", color: "#c9bede", display: "flex", flexDirection: "column", gap: "6px"}}>
                       <div>
                         <strong>Vencimento / Renovação:</strong>{" "}
-                        <span style={{color: "#fff"}}>
+                        <span style={{color: "var(--crm-ink)"}}>
                           {data?.plan?.isTrial
                             ? (data.plan.trialDaysLeft !== undefined ? `${data.plan.trialDaysLeft} dias restantes (expira em ${data.plan.trialExpiresAt?.slice(0, 10) || "7 dias"})` : "7 dias corridos")
                             : (data?.plan?.dueDate || "Renovação mensal")}
@@ -7526,7 +7528,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                       </div>
                       <div>
                         <strong>Cobrança Automática:</strong>{" "}
-                        <span style={{color: "#00db8c"}}>
+                        <span style={{color: "var(--crm-success)"}}>
                           {data?.plan?.isTrial ? "Sem cartão de crédito · Sem cobrança surpresa" : "Boleto / Pix mensal"}
                         </span>
                       </div>
@@ -7539,8 +7541,8 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                       Consumo de Mensagens IA
                     </span>
                     <div style={{display: "flex", justifyContent: "space-between", alignItems: "baseline"}}>
-                      <span style={{fontSize: "32px", fontWeight: 900, color: "#fff"}}>
-                        {quotaData.quotaUsed} <span style={{fontSize: "18px", color: "#aba8bf", fontWeight: 500}}>/ {quotaData.quotaLimit}</span>
+                      <span style={{fontSize: "32px", fontWeight: 900, color: "var(--crm-ink)"}}>
+                        {quotaData.quotaUsed} <span style={{fontSize: "18px", color: "var(--crm-muted)", fontWeight: 500}}>/ {quotaData.quotaLimit}</span>
                       </span>
                       <span style={{
                         fontSize: "14px",
@@ -7552,7 +7554,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                     </div>
 
                     {/* Barra de Progresso de Cota */}
-                    <div style={{width: "100%", height: "12px", background: "rgba(255, 255, 255, 0.08)", borderRadius: "6px", overflow: "hidden", position: "relative"}}>
+                    <div style={{width: "100%", height: "12px", background: "var(--crm-card-soft)", borderRadius: "6px", overflow: "hidden", position: "relative"}}>
                       <div style={{
                         width: `${quotaPercent}%`,
                         height: "100%",
@@ -7560,12 +7562,12 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                           ? "#f43f5e"
                           : quotaPercent > 70
                             ? "#f59e0b"
-                            : "linear-gradient(90deg, #ec4899, #8b5cf6)",
+                            : "var(--grad-primary)",
                         transition: "width 0.4s ease"
                       }}/>
                     </div>
 
-                    <p style={{fontSize: "12px", color: "#8e87a2", margin: 0, lineHeight: 1.5}}>
+                    <p style={{fontSize: "12px", color: "var(--crm-muted)", margin: 0, lineHeight: 1.5}}>
                       Cada mensagem enviada com sucesso pela IA consome 1 unidade da franquia. Mensagens de atendentes humanos e falhas de envio não consomem saldo.
                     </p>
                   </div>
@@ -7573,18 +7575,18 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                   {/* Saldo de Recargas Adicionais (Créditos Separados) */}
                   <div className="op-card" style={{display: "flex", flexDirection: "column", gap: "16px"}}>
                     <div style={{display: "flex", justifyContent: "space-between", alignItems: "center"}}>
-                      <span style={{fontSize: "12px", textTransform: "uppercase", letterSpacing: "1px", color: "#00db8c", fontWeight: 800}}>
+                      <span style={{fontSize: "12px", textTransform: "uppercase", letterSpacing: "1px", color: "var(--crm-success)", fontWeight: 800}}>
                         Créditos Adicionais de Recarga
                       </span>
-                      <span style={{fontSize: "11px", fontWeight: 800, color: "#c4b5fd", background: "rgba(139, 92, 246, 0.15)", padding: "3px 8px", borderRadius: "6px"}}>
+                      <span style={{fontSize: "11px", fontWeight: 800, color: "var(--crm-muted)", background: "rgba(139, 92, 246, 0.15)", padding: "3px 8px", borderRadius: "6px"}}>
                         R$ 20 = 100 msgs
                       </span>
                     </div>
 
                     <div style={{display: "flex", justifyContent: "space-between", alignItems: "baseline"}}>
-                      <span style={{fontSize: "32px", fontWeight: 900, color: "#00db8c"}}>
+                      <span style={{fontSize: "32px", fontWeight: 900, color: "var(--crm-success)"}}>
                         {localRechargeBalance ?? data?.plan?.rechargeCreditsBalance ?? 0}
-                        <span style={{fontSize: "16px", color: "#aba8bf", fontWeight: 500}}> msgs disponíveis</span>
+                        <span style={{fontSize: "16px", color: "var(--crm-muted)", fontWeight: 500}}> msgs disponíveis</span>
                       </span>
                     </div>
 
@@ -7594,7 +7596,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                       style={{
                         background: "rgba(0, 219, 140, 0.12)",
                         border: "1px solid rgba(0, 219, 140, 0.35)",
-                        color: "#00db8c",
+                        color: "var(--crm-success)",
                         borderRadius: "10px",
                         padding: "10px",
                         fontWeight: 700,
@@ -7610,7 +7612,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                       <Plus size={16}/> Comprar Recarga Adicional
                     </button>
 
-                    <p style={{fontSize: "12px", color: "#8e87a2", margin: 0, lineHeight: 1.5}}>
+                    <p style={{fontSize: "12px", color: "var(--crm-muted)", margin: 0, lineHeight: 1.5}}>
                       As recargas não possuem data de expiração precoce e não alteram o valor da mensalidade fixa.
                     </p>
                   </div>
@@ -7623,47 +7625,47 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
 
                 {/* Grid de Limites Técnicos da Conta */}
                 <div style={{display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "14px"}}>
-                  <div className="op-card" style={{padding: "16px", display: "flex", alignItems: "center", gap: "14px", minHeight: "76px", background: "rgba(22, 19, 39, 0.65)", border: "1px solid rgba(255, 255, 255, 0.08)", borderRadius: "14px", boxShadow: "0 4px 16px rgba(0, 0, 0, 0.2)"}}>
+                  <div className="op-card" style={{padding: "16px", display: "flex", alignItems: "center", gap: "14px", minHeight: "76px", background: "var(--crm-card-soft)", border: "1px solid var(--crm-border)", borderRadius: "14px", boxShadow: "0 4px 16px rgba(0, 0, 0, 0.2)"}}>
                     <div style={{width: "40px", height: "40px", borderRadius: "10px", background: "rgba(236, 72, 153, 0.15)", display: "grid", placeItems: "center", flexShrink: 0}}>
-                      <Smartphone size={20} color="#ec4899"/>
+                      <Smartphone size={20} color="var(--crm-accent)"/>
                     </div>
                     <div>
-                      <span style={{fontSize: "11px", color: "#c4bed6", display: "block", fontWeight: 600}}>WhatsApps Permitidos</span>
-                      <strong style={{color: "#fff", fontSize: "16px"}}>
+                      <span style={{fontSize: "11px", color: "var(--crm-ink-2)", display: "block", fontWeight: 600}}>WhatsApps Permitidos</span>
+                      <strong style={{color: "var(--crm-ink)", fontSize: "16px"}}>
                         {data?.plan?.maxWhatsappConnections ?? 3} conexões de WhatsApp
                       </strong>
                     </div>
                   </div>
 
-                  <div className="op-card" style={{padding: "16px", display: "flex", alignItems: "center", gap: "14px", minHeight: "76px", background: "rgba(22, 19, 39, 0.65)", border: "1px solid rgba(255, 255, 255, 0.08)", borderRadius: "14px", boxShadow: "0 4px 16px rgba(0, 0, 0, 0.2)"}}>
+                  <div className="op-card" style={{padding: "16px", display: "flex", alignItems: "center", gap: "14px", minHeight: "76px", background: "var(--crm-card-soft)", border: "1px solid var(--crm-border)", borderRadius: "14px", boxShadow: "0 4px 16px rgba(0, 0, 0, 0.2)"}}>
                     <div style={{width: "40px", height: "40px", borderRadius: "10px", background: "rgba(139, 92, 246, 0.15)", display: "grid", placeItems: "center", flexShrink: 0}}>
                       <Users size={20} color="#8b5cf6"/>
                     </div>
                     <div>
-                      <span style={{fontSize: "11px", color: "#c4bed6", display: "block", fontWeight: 600}}>Operadores Humanos</span>
-                      <strong style={{color: "#fff", fontSize: "16px"}}>
+                      <span style={{fontSize: "11px", color: "var(--crm-ink-2)", display: "block", fontWeight: 600}}>Operadores Humanos</span>
+                      <strong style={{color: "var(--crm-ink)", fontSize: "16px"}}>
                         Até {data?.plan?.maxOperators ?? 2} atendente(s)
                       </strong>
                     </div>
                   </div>
 
-                  <div className="op-card" style={{padding: "16px", display: "flex", alignItems: "center", gap: "14px", minHeight: "76px", background: "rgba(22, 19, 39, 0.65)", border: "1px solid rgba(255, 255, 255, 0.08)", borderRadius: "14px", boxShadow: "0 4px 16px rgba(0, 0, 0, 0.2)"}}>
+                  <div className="op-card" style={{padding: "16px", display: "flex", alignItems: "center", gap: "14px", minHeight: "76px", background: "var(--crm-card-soft)", border: "1px solid var(--crm-border)", borderRadius: "14px", boxShadow: "0 4px 16px rgba(0, 0, 0, 0.2)"}}>
                     <div style={{width: "40px", height: "40px", borderRadius: "10px", background: "rgba(0, 219, 140, 0.15)", display: "grid", placeItems: "center", flexShrink: 0}}>
-                      <Bot size={20} color="#00db8c"/>
+                      <Bot size={20} color="var(--crm-success)"/>
                     </div>
                     <div>
-                      <span style={{fontSize: "11px", color: "#c4bed6", display: "block", fontWeight: 600}}>NovaesWeb IA</span>
-                      <strong style={{color: "#fff", fontSize: "16px"}}>{savedForTenant ? savedForTenant.enabled ? "Habilitada nas configurações" : "Pausada nas configurações" : "Ativação não confirmada"}</strong>
+                      <span style={{fontSize: "11px", color: "var(--crm-ink-2)", display: "block", fontWeight: 600}}>NovaesWeb IA</span>
+                      <strong style={{color: "var(--crm-ink)", fontSize: "16px"}}>{savedForTenant ? savedForTenant.enabled ? "Habilitada nas configurações" : "Pausada nas configurações" : "Ativação não confirmada"}</strong>
                     </div>
                   </div>
 
-                  <div className="op-card" style={{padding: "16px", display: "flex", alignItems: "center", gap: "14px", minHeight: "76px", background: "rgba(22, 19, 39, 0.65)", border: "1px solid rgba(255, 255, 255, 0.08)", borderRadius: "14px", boxShadow: "0 4px 16px rgba(0, 0, 0, 0.2)"}}>
+                  <div className="op-card" style={{padding: "16px", display: "flex", alignItems: "center", gap: "14px", minHeight: "76px", background: "var(--crm-card-soft)", border: "1px solid var(--crm-border)", borderRadius: "14px", boxShadow: "0 4px 16px rgba(0, 0, 0, 0.2)"}}>
                     <div style={{width: "40px", height: "40px", borderRadius: "10px", background: "rgba(59, 130, 246, 0.15)", display: "grid", placeItems: "center", flexShrink: 0}}>
                       <ShieldCheck size={20} color="#3b82f6"/>
                     </div>
                     <div>
-                      <span style={{fontSize: "11px", color: "#c4bed6", display: "block", fontWeight: 600}}>Histórico & Conversas</span>
-                      <strong style={{color: "#fff", fontSize: "16px"}}>Histórico da empresa</strong>
+                      <span style={{fontSize: "11px", color: "var(--crm-ink-2)", display: "block", fontWeight: 600}}>Histórico & Conversas</span>
+                      <strong style={{color: "var(--crm-ink)", fontSize: "16px"}}>Histórico da empresa</strong>
                     </div>
                   </div>
                 </div>
@@ -7681,10 +7683,10 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                 <div className="op-card" style={{padding: "24px", borderRadius: "16px"}}>
                   <div style={{display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px", flexWrap: "wrap", gap: "10px"}}>
                     <div>
-                      <h3 style={{margin: 0, fontSize: "18px", fontWeight: 800, color: "#fff"}}>
+                      <h3 style={{margin: 0, fontSize: "18px", fontWeight: 800, color: "var(--crm-ink)"}}>
                         Faturas & Histórico de Mensalidades
                       </h3>
-                      <p style={{margin: "4px 0 0", fontSize: "13px", color: "#aba8bf"}}>
+                      <p style={{margin: "4px 0 0", fontSize: "13px", color: "var(--crm-muted)"}}>
                         Consulte as cobranças do seu plano e realize o pagamento via PIX com segurança.
                       </p>
                     </div>
@@ -7692,7 +7694,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                     {data?.plan?.status !== "paid" && !data?.plan?.isTrial && (
                       <span style={{
                         padding: "6px 14px", borderRadius: "999px", fontSize: "12px", fontWeight: 800,
-                        background: "rgba(244, 63, 94, 0.15)", color: "#f43f5e", border: "1px solid rgba(244, 63, 94, 0.3)"
+                        background: "rgba(244, 63, 94, 0.15)", color: "var(--crm-danger)", border: "1px solid rgba(244, 63, 94, 0.3)"
                       }}>
                         ⚠️ Mensalidade Pendente (R$ {data?.plan?.price || "—"})
                       </span>
@@ -7703,21 +7705,21 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                   {data?.plan?.status !== "paid" && !data?.plan?.isTrial && data?.plan?.pixConfig?.pixKey && (
                     <div style={{
                       padding: "18px 20px", borderRadius: "14px", marginBottom: "20px",
-                      background: "linear-gradient(135deg, rgba(236,72,153,0.1), rgba(139,92,246,0.1))",
+                      background: "var(--crm-accent-soft)",
                       border: "1px solid rgba(236,72,153,0.35)", display: "flex", flexDirection: "column", gap: "12px"
                     }}>
                       <div style={{display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px"}}>
                         <div>
-                          <span style={{fontSize: "11px", color: "#ec4899", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.5px"}}>
+                          <span style={{fontSize: "11px", color: "var(--crm-accent)", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.5px"}}>
                             Pagamento via PIX Oficial da NovaesWeb
                           </span>
                           <div style={{display: "flex", alignItems: "center", gap: "10px", marginTop: "4px"}}>
-                            <strong style={{fontSize: "17px", color: "#fff"}}>{data.plan.pixConfig.pixKey}</strong>
-                            <span style={{fontSize: "11px", background: "rgba(255,255,255,0.1)", padding: "2px 8px", borderRadius: "6px", color: "#d1c8e6", textTransform: "uppercase", fontWeight: 700}}>
+                            <strong style={{fontSize: "17px", color: "var(--crm-ink)"}}>{data.plan.pixConfig.pixKey}</strong>
+                            <span style={{fontSize: "11px", background: "rgba(255,255,255,0.1)", padding: "2px 8px", borderRadius: "6px", color: "var(--crm-ink-2)", textTransform: "uppercase", fontWeight: 700}}>
                               {data.plan.pixConfig.keyType}
                             </span>
                           </div>
-                          <div style={{fontSize: "12px", color: "#c4bed6", marginTop: "2px"}}>
+                          <div style={{fontSize: "12px", color: "var(--crm-ink-2)", marginTop: "2px"}}>
                             Favorecido: <strong>{data.plan.pixConfig.beneficiaryName}</strong> {data.plan.pixConfig.bankName ? `(${data.plan.pixConfig.bankName})` : ""}
                           </div>
                         </div>
@@ -7740,7 +7742,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                         </button>
                       </div>
 
-                      <p style={{margin: 0, fontSize: "12px", color: "#aba8bf"}}>
+                      <p style={{margin: 0, fontSize: "12px", color: "var(--crm-muted)"}}>
                         ℹ️ Após realizar a transferência do valor de <strong>R$ {data.plan.price}</strong>, o recebimento é conferido e a renovação liberada automaticamente.
                       </p>
                     </div>
@@ -7755,9 +7757,9 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                     </div>
                   ) : (
                     <div style={{overflowX: "auto"}}>
-                      <table style={{width: "100%", borderCollapse: "collapse", fontSize: "13px", color: "#c4bed6"}}>
+                      <table style={{width: "100%", borderCollapse: "collapse", fontSize: "13px", color: "var(--crm-ink-2)"}}>
                         <thead>
-                          <tr style={{borderBottom: "1px solid #332b49", textAlign: "left", color: "#9ca3af", fontSize: "11px", textTransform: "uppercase"}}>
+                          <tr style={{borderBottom: "1px solid var(--crm-border)", textAlign: "left", color: "var(--crm-muted)", fontSize: "11px", textTransform: "uppercase"}}>
                             <th style={{padding: "10px"}}>Fatura / Ciclo</th>
                             <th style={{padding: "10px"}}>Plano</th>
                             <th style={{padding: "10px"}}>Valor</th>
@@ -7769,11 +7771,11 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                         <tbody>
                           {(data?.plan?.paymentHistory || []).map((pay: Record<string, unknown>, idx: number) => (
                             <tr key={idx} style={{borderBottom: "1px solid rgba(255,255,255,0.04)"}}>
-                              <td style={{padding: "10px", color: "white", fontWeight: 600}}>
+                              <td style={{padding: "10px", color: "var(--crm-ink)", fontWeight: 600}}>
                                 #{String(pay.id || `fat-${idx + 1}`)}
                               </td>
                               <td style={{padding: "10px"}}>{String(pay.planName || data?.plan?.name || "CRM")}</td>
-                              <td style={{padding: "10px", color: "#00db8c", fontWeight: 700}}>R$ {String(pay.amount || "0,00")}</td>
+                              <td style={{padding: "10px", color: "var(--crm-success)", fontWeight: 700}}>R$ {String(pay.amount || "0,00")}</td>
                               <td style={{padding: "10px"}}>{String(pay.dueDate || "—")}</td>
                               <td style={{padding: "10px"}}>
                                 <span style={{
@@ -7784,7 +7786,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                   {pay.status === "paid" ? "Pago" : "Pendente"}
                                 </span>
                               </td>
-                              <td style={{padding: "10px", color: "#9ca3af"}}>
+                              <td style={{padding: "10px", color: "var(--crm-muted)"}}>
                                 {pay.paidAt ? new Date(String(pay.paidAt)).toLocaleDateString("pt-BR") : "—"}
                               </td>
                             </tr>
@@ -7817,8 +7819,8 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                         <Smartphone size={20} color="#c084fc" />
                       </div>
                       <div>
-                        <span style={{ fontSize: "11px", color: "#a855f7", fontWeight: 800, textTransform: "uppercase" }}>WhatsApp Cadastrado</span>
-                        <strong style={{ display: "block", fontSize: "18px", color: "#fff", marginTop: "2px" }}>
+                        <span style={{ fontSize: "11px", color: "var(--crm-accent)", fontWeight: 800, textTransform: "uppercase" }}>WhatsApp Cadastrado</span>
+                        <strong style={{ display: "block", fontSize: "18px", color: "var(--crm-ink)", marginTop: "2px" }}>
                           {clientRecoveryMasked || "Nenhum número cadastrado"}
                         </strong>
                       </div>
@@ -7842,11 +7844,11 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                   <div className="op-card" style={{ padding: "20px", borderRadius: "16px" }}>
                     <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
                       <div style={{ width: "42px", height: "42px", borderRadius: "12px", background: "rgba(236, 72, 153, 0.15)", display: "grid", placeItems: "center" }}>
-                        <KeyRound size={20} color="#f472b6" />
+                        <KeyRound size={20} color="var(--crm-accent)" />
                       </div>
                       <div>
-                        <span style={{ fontSize: "11px", color: "#f472b6", fontWeight: 800, textTransform: "uppercase" }}>Proteção da Conta</span>
-                        <strong style={{ display: "block", fontSize: "18px", color: "#fff", marginTop: "2px" }}>
+                        <span style={{ fontSize: "11px", color: "var(--crm-accent)", fontWeight: 800, textTransform: "uppercase" }}>Proteção da Conta</span>
+                        <strong style={{ display: "block", fontSize: "18px", color: "var(--crm-ink)", marginTop: "2px" }}>
                           Código OTP em 3 tentativas
                         </strong>
                       </div>
@@ -7865,12 +7867,12 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "16px", marginBottom: "20px" }}>
                     <div>
                       <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                        <KeyRound size={22} color="#ec4899" />
-                        <h3 style={{ margin: 0, fontSize: "20px", fontWeight: 800, color: "#fff" }}>
+                        <KeyRound size={22} color="var(--crm-accent)" />
+                        <h3 style={{ margin: 0, fontSize: "20px", fontWeight: 800, color: "var(--crm-ink)" }}>
                           Recuperação de Senha por WhatsApp
                         </h3>
                       </div>
-                      <p style={{ margin: "6px 0 0", fontSize: "13px", color: "#c4bed6", maxWidth: "680px", lineHeight: "1.5" }}>
+                      <p style={{ margin: "6px 0 0", fontSize: "13px", color: "var(--crm-ink-2)", maxWidth: "680px", lineHeight: "1.5" }}>
                         Vincule seu número pessoal ou corporativo de WhatsApp para recuperar o acesso à sua conta e definir uma nova senha definitiva caso esqueça suas credenciais ou o acesso seja bloqueado.
                       </p>
                     </div>
@@ -7914,9 +7916,9 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                             display: "flex",
                             alignItems: "center",
                             gap: "8px",
-                            border: "1px solid rgba(255, 255, 255, 0.15)",
-                            background: "rgba(255, 255, 255, 0.05)",
-                            color: "#fff"
+                            border: "1px solid var(--crm-border)",
+                            background: "var(--crm-card-soft)",
+                            color: "var(--crm-ink)"
                           }}
                         >
                           <RefreshCw size={15} className={clientSecurityLoading ? "animate-spin" : ""} />
@@ -7933,7 +7935,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                       borderRadius: "10px",
                       background: "rgba(16, 185, 129, 0.15)",
                       border: "1px solid rgba(16, 185, 129, 0.4)",
-                      color: "#34d399",
+                      color: "var(--crm-success)",
                       fontSize: "13px",
                       display: "flex",
                       alignItems: "center",
@@ -7971,29 +7973,29 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                     padding: "18px",
                     borderRadius: "14px",
                     background: "rgba(15, 11, 28, 0.6)",
-                    border: "1px solid rgba(255, 255, 255, 0.08)"
+                    border: "1px solid var(--crm-border)"
                   }}>
                     <div>
-                      <strong style={{ fontSize: "13px", color: "#e2e8f0", display: "flex", alignItems: "center", gap: "6px" }}>
+                      <strong style={{ fontSize: "13px", color: "var(--crm-ink-2)", display: "flex", alignItems: "center", gap: "6px" }}>
                         <ShieldCheck size={15} color="#c084fc" /> Isolamento Multi-Empresa
                       </strong>
-                      <p style={{ margin: "4px 0 0", fontSize: "12px", color: "#94a3b8", lineHeight: "1.4" }}>
+                      <p style={{ margin: "4px 0 0", fontSize: "12px", color: "var(--crm-muted)", lineHeight: "1.4" }}>
                         Seu WhatsApp fica vinculado estritamente à sua conta autorizada. Nenhuma outra empresa tem acesso ao seu número.
                       </p>
                     </div>
                     <div>
-                      <strong style={{ fontSize: "13px", color: "#e2e8f0", display: "flex", alignItems: "center", gap: "6px" }}>
-                        <Lock size={15} color="#f472b6" /> Validade &amp; Uso Único
+                      <strong style={{ fontSize: "13px", color: "var(--crm-ink-2)", display: "flex", alignItems: "center", gap: "6px" }}>
+                        <Lock size={15} color="var(--crm-accent)" /> Validade &amp; Uso Único
                       </strong>
-                      <p style={{ margin: "4px 0 0", fontSize: "12px", color: "#94a3b8", lineHeight: "1.4" }}>
+                      <p style={{ margin: "4px 0 0", fontSize: "12px", color: "var(--crm-muted)", lineHeight: "1.4" }}>
                         Código de 6 dígitos válido por 10 minutos com proteção anti-replay e bloqueio por tentativas excessivas.
                       </p>
                     </div>
                     <div>
-                      <strong style={{ fontSize: "13px", color: "#e2e8f0", display: "flex", alignItems: "center", gap: "6px" }}>
+                      <strong style={{ fontSize: "13px", color: "var(--crm-ink-2)", display: "flex", alignItems: "center", gap: "6px" }}>
                         <Check size={15} color="#34d399" /> Nova Senha Definitiva
                       </strong>
-                      <p style={{ margin: "4px 0 0", fontSize: "12px", color: "#94a3b8", lineHeight: "1.4" }}>
+                      <p style={{ margin: "4px 0 0", fontSize: "12px", color: "var(--crm-muted)", lineHeight: "1.4" }}>
                         A nova senha cadastrada é definitiva e permanente, gravada com segurança no Supabase.
                       </p>
                     </div>
@@ -8041,13 +8043,13 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                   <div style={{display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "16px"}}>
                     <div style={{display: "flex", alignItems: "center", gap: "10px"}}>
                       <div style={{width: "36px", height: "36px", borderRadius: "10px", background: "rgba(236,72,153,0.15)", display: "grid", placeItems: "center"}}>
-                        <KeyRound size={20} color="#ec4899"/>
+                        <KeyRound size={20} color="var(--crm-accent)"/>
                       </div>
                       <div>
-                        <h3 style={{margin: 0, fontSize: "18px", fontWeight: 800, color: "#fff"}}>
+                        <h3 style={{margin: 0, fontSize: "18px", fontWeight: 800, color: "var(--crm-ink)"}}>
                           {clientSecurityStep === 1 ? "WhatsApp de Recuperação" : "Confirmar Código de Segurança"}
                         </h3>
-                        <span style={{fontSize: "12px", color: "#c4bed6"}}>
+                        <span style={{fontSize: "12px", color: "var(--crm-ink-2)"}}>
                           {clientSecurityStep === 1 ? "Passo 1 de 2: Informe o número" : "Passo 2 de 2: Validação por OTP"}
                         </span>
                       </div>
@@ -8055,7 +8057,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                     <button
                       type="button"
                       onClick={() => setClientSecurityModalOpen(false)}
-                      style={{background: "none", border: "none", color: "#94a3b8", cursor: "pointer", padding: "4px"}}
+                      style={{background: "none", border: "none", color: "var(--crm-muted)", cursor: "pointer", padding: "4px"}}
                     >
                       <X size={20} />
                     </button>
@@ -8065,7 +8067,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                     <div style={{
                       padding: "10px 14px", borderRadius: "8px",
                       background: "rgba(16, 185, 129, 0.15)", border: "1px solid rgba(16, 185, 129, 0.4)",
-                      color: "#34d399", fontSize: "12px", marginBottom: "14px"
+                      color: "var(--crm-success)", fontSize: "12px", marginBottom: "14px"
                     }}>
                       {clientSecurityMsg}
                     </div>
@@ -8083,11 +8085,11 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
 
                   {clientSecurityStep === 1 ? (
                     <form onSubmit={handleRequestClientPhoneChange} style={{display: "flex", flexDirection: "column", gap: "14px"}}>
-                      <p style={{margin: 0, fontSize: "13px", color: "#c4bed6", lineHeight: "1.5"}}>
+                      <p style={{margin: 0, fontSize: "13px", color: "var(--crm-ink-2)", lineHeight: "1.5"}}>
                         Digite seu número de WhatsApp com DDD para vincular à sua conta. Enviaremos um código de 6 dígitos via WhatsApp para validar a linha.
                       </p>
                       <div>
-                        <label style={{fontSize: "12px", color: "#aba8bf", display: "block", marginBottom: "6px", fontWeight: 700}}>
+                        <label style={{fontSize: "12px", color: "var(--crm-muted)", display: "block", marginBottom: "6px", fontWeight: 700}}>
                           Número de WhatsApp (com DDD)
                         </label>
                         <input
@@ -8099,7 +8101,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                           style={{
                             width: "100%", padding: "12px", borderRadius: "10px",
                             background: "#1c182c", border: "1px solid #4a3c68",
-                            color: "#fff", fontSize: "15px", letterSpacing: "0.5px"
+                            color: "var(--crm-ink)", fontSize: "15px", letterSpacing: "0.5px"
                           }}
                         />
                       </div>
@@ -8139,11 +8141,11 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                     </form>
                   ) : (
                     <form onSubmit={handleConfirmClientPhoneCode} style={{display: "flex", flexDirection: "column", gap: "14px"}}>
-                      <p style={{margin: 0, fontSize: "13px", color: "#c4bed6", lineHeight: "1.5"}}>
+                      <p style={{margin: 0, fontSize: "13px", color: "var(--crm-ink-2)", lineHeight: "1.5"}}>
                         Insira o código de 6 dígitos que enviamos no WhatsApp <strong>{newClientPhoneInput}</strong> para concluir a vinculação.
                       </p>
                       <div>
-                        <label style={{fontSize: "12px", color: "#aba8bf", display: "block", marginBottom: "6px", fontWeight: 700}}>
+                        <label style={{fontSize: "12px", color: "var(--crm-muted)", display: "block", marginBottom: "6px", fontWeight: 700}}>
                           Código de 6 dígitos
                         </label>
                         <input
@@ -8157,7 +8159,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                           style={{
                             width: "100%", padding: "14px", borderRadius: "10px",
                             background: "#120e24", border: "1px solid #a855f7",
-                            color: "#fff", fontSize: "24px", letterSpacing: "8px",
+                            color: "var(--crm-ink)", fontSize: "24px", letterSpacing: "8px",
                             textAlign: "center", fontWeight: 800
                           }}
                         />
@@ -8170,7 +8172,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                             setClientSecurityStep(1);
                             setClientVerificationCode("");
                           }}
-                          style={{background: "none", border: "none", color: "#a855f7", fontSize: "12px", cursor: "pointer", textDecoration: "underline"}}
+                          style={{background: "none", border: "none", color: "var(--crm-accent)", fontSize: "12px", cursor: "pointer", textDecoration: "underline"}}
                         >
                           Voltar e trocar número
                         </button>
@@ -8239,7 +8241,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
         >
           <div
             style={{
-              background: "#181427",
+              background: "var(--crm-card)",
               border: "1px solid rgba(239, 68, 68, 0.4)",
               boxShadow: "0 12px 36px rgba(0, 0, 0, 0.6), 0 0 20px rgba(239, 68, 68, 0.15)",
               borderRadius: "16px",
@@ -8261,21 +8263,21 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                 border: "1px solid #ef4444",
                 display: "grid",
                 placeItems: "center",
-                color: "#fca5a5",
+                color: "var(--crm-danger)",
                 flexShrink: 0
               }}>
                 <Trash2 size={20} />
               </div>
               <div>
-                <h3 style={{ margin: 0, color: "#fff", fontSize: "16px", fontWeight: 700 }}>
+                <h3 style={{ margin: 0, color: "var(--crm-ink)", fontSize: "16px", fontWeight: 700 }}>
                   {deleteConfirmModal.title}
                 </h3>
-                <span style={{ fontSize: "11px", color: "#fca5a5", fontWeight: 600 }}>
+                <span style={{ fontSize: "11px", color: "var(--crm-danger)", fontWeight: 600 }}>
                   Ação Irreversível
                 </span>
               </div>
             </div>
-            <p style={{ margin: 0, color: "#cbd5e1", fontSize: "13px", lineHeight: "1.6" }}>
+            <p style={{ margin: 0, color: "var(--crm-ink-2)", fontSize: "13px", lineHeight: "1.6" }}>
               {deleteConfirmModal.description}
             </p>
             <div style={{ display: "flex", justifyContent: "flex-end", gap: "10px", marginTop: "8px" }}>
@@ -8286,9 +8288,9 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                 style={{
                   padding: "8px 16px",
                   borderRadius: "8px",
-                  background: "rgba(255, 255, 255, 0.08)",
-                  border: "1px solid rgba(255, 255, 255, 0.15)",
-                  color: "#e2e8f0",
+                  background: "var(--crm-card-soft)",
+                  border: "1px solid var(--crm-border)",
+                  color: "var(--crm-ink-2)",
                   fontSize: "13px",
                   fontWeight: 600,
                   cursor: "pointer"
@@ -8345,7 +8347,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
           }}
         >
           <div style={{display: "flex", alignItems: "center", justifyContent: "space-between", gap: "12px", flexWrap: "wrap", paddingBottom: "14px", borderBottom: "1px solid rgba(255,255,255,0.1)"}}>
-            <span style={{fontSize: "13.5px", fontWeight: 700, color: "#f8fafc", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: "45vw"}}>
+            <span style={{fontSize: "13.5px", fontWeight: 700, color: "var(--crm-ink)", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", maxWidth: "45vw"}}>
               {lightboxImage.alt || "Imagem do atendimento"}
             </span>
             <div style={{display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap"}}>

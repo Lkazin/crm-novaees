@@ -86,13 +86,13 @@ export function QuotaExplainer({ audience = "client" }: { audience?: Audience })
     <div className="op-card" style={{ padding: "20px", borderRadius: "16px", display: "flex", flexDirection: "column", gap: "16px" }}>
       <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
         <div style={{ width: "34px", height: "34px", borderRadius: "10px", background: "rgba(139, 92, 246, 0.15)", display: "grid", placeItems: "center", flexShrink: 0 }}>
-          <HelpCircle size={18} color="#c4b5fd" />
+          <HelpCircle size={18} color="var(--crm-accent)" />
         </div>
         <div>
-          <strong style={{ fontSize: "15px", color: "#fff", display: "block" }}>
+          <strong style={{ fontSize: "15px", color: "var(--crm-ink)", display: "block" }}>
             {isClient ? "Como funciona a franquia" : "Regras da franquia (visão técnica)"}
           </strong>
-          <span style={{ fontSize: "12px", color: "#8e87a2" }}>
+          <span style={{ fontSize: "12px", color: "var(--crm-muted)" }}>
             {isClient
               ? "Tudo o que você precisa saber, sem termos técnicos."
               : "A regra exata aplicada pelo banco, para auditoria."}
@@ -120,7 +120,7 @@ export function QuotaExplainer({ audience = "client" }: { audience?: Audience })
         {faq.map((item, index) => {
           const expanded = open === index;
           return (
-            <div key={item.q} style={{ border: "1px solid rgba(255,255,255,0.07)", borderRadius: "10px", overflow: "hidden", background: "rgba(255,255,255,0.02)" }}>
+            <div key={item.q} style={{ border: "1px solid var(--crm-border)", borderRadius: "10px", overflow: "hidden", background: "var(--crm-card-soft)" }}>
               <button
                 type="button"
                 onClick={() => setOpen(expanded ? null : index)}
@@ -136,16 +136,16 @@ export function QuotaExplainer({ audience = "client" }: { audience?: Audience })
                   border: "none",
                   cursor: "pointer",
                   textAlign: "left",
-                  color: "#e2e8f0",
+                  color: "var(--crm-ink-2)",
                   fontSize: "13px",
                   fontWeight: 600,
                 }}
               >
                 <span>{item.q}</span>
-                <ChevronDown size={15} style={{ transform: expanded ? "rotate(180deg)" : "none", transition: "transform 0.15s", flexShrink: 0, color: "#8e87a2" }} />
+                <ChevronDown size={15} style={{ transform: expanded ? "rotate(180deg)" : "none", transition: "transform 0.15s", flexShrink: 0, color: "var(--crm-muted)" }} />
               </button>
               {expanded && (
-                <p style={{ margin: 0, padding: "0 14px 12px", fontSize: "12.5px", lineHeight: 1.6, color: "#aba8bf" }}>
+                <p style={{ margin: 0, padding: "0 14px 12px", fontSize: "12.5px", lineHeight: 1.6, color: "var(--crm-muted)" }}>
                   {item.a}
                 </p>
               )}
@@ -160,11 +160,11 @@ export function QuotaExplainer({ audience = "client" }: { audience?: Audience })
 function Rule({ icon, title, text }: { icon: React.ReactNode; title: string; text: string }) {
   return (
     <div style={{ padding: "12px", borderRadius: "10px", border: "1px solid rgba(139, 92, 246, 0.2)", background: "rgba(139, 92, 246, 0.06)" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: "6px", color: "#c4b5fd", marginBottom: "4px" }}>
+      <div style={{ display: "flex", alignItems: "center", gap: "6px", color: "var(--crm-muted)", marginBottom: "4px" }}>
         {icon}
         <strong style={{ fontSize: "12px" }}>{title}</strong>
       </div>
-      <p style={{ margin: 0, fontSize: "11.5px", lineHeight: 1.5, color: "#aba8bf" }}>{text}</p>
+      <p style={{ margin: 0, fontSize: "11.5px", lineHeight: 1.5, color: "var(--crm-muted)" }}>{text}</p>
     </div>
   );
 }

@@ -39,12 +39,12 @@ export default function ContactsSection(props: ContactsSectionProps) {
 
   return (
               <section className="op-card op-contacts-section" aria-label="Cadastro de contatos">
-                <div className="op-contact-heading" style={{display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid #372f4d", paddingBottom: "16px", marginBottom: "16px"}}>
+                <div className="op-contact-heading" style={{display: "flex", alignItems: "center", justifyContent: "space-between", borderBottom: "1px solid var(--crm-border)", paddingBottom: "16px", marginBottom: "16px"}}>
                   <div style={{display: "flex", alignItems: "center", gap: "10px"}}>
-                    <UserPlus size={24} color="#ec4899"/>
+                    <UserPlus size={24} color="var(--crm-accent)"/>
                     <div>
                       <h2 style={{margin: 0, fontSize: "18px"}}>Contatos da Loja</h2>
-                      <span style={{fontSize: "12px", color: "#aba8bf"}}>{contacts.length} cadastrados</span>
+                      <span style={{fontSize: "12px", color: "var(--crm-muted)"}}>{contacts.length} cadastrados</span>
                     </div>
                   </div>
                   <div style={{display: "flex", alignItems: "center", gap: "8px"}}>
@@ -67,7 +67,7 @@ export default function ContactsSection(props: ContactsSectionProps) {
                 {reengageOpen && (
                   <form onSubmit={onExecuteReengagement} style={{
                     marginBottom: "20px",
-                    background: "linear-gradient(135deg, rgba(236, 72, 153, 0.1), rgba(139, 92, 246, 0.1))",
+                    background: "var(--crm-accent-soft)",
                     border: "1px solid rgba(236, 72, 153, 0.35)",
                     borderRadius: "14px",
                     padding: "20px",
@@ -77,25 +77,25 @@ export default function ContactsSection(props: ContactsSectionProps) {
                   }}>
                     <div style={{display: "flex", justifyContent: "space-between", alignItems: "center"}}>
                       <div>
-                        <strong style={{color: "#fff", fontSize: "16px", display: "flex", alignItems: "center", gap: "8px"}}>
-                          <Sparkles size={18} color="#ec4899" /> Campanha de Reativação de Vendas
+                        <strong style={{color: "var(--crm-ink)", fontSize: "16px", display: "flex", alignItems: "center", gap: "8px"}}>
+                          <Sparkles size={18} color="var(--crm-accent)" /> Campanha de Reativação de Vendas
                         </strong>
-                        <small style={{color: "#aba8bf", fontSize: "12px"}}>
+                        <small style={{color: "var(--crm-muted)", fontSize: "12px"}}>
                           Recupere clientes antigos que não compram há algum tempo com uma oferta exclusiva via WhatsApp.
                         </small>
                       </div>
-                      <span style={{fontSize: "12px", background: "rgba(0, 219, 140, 0.2)", color: "#00db8c", padding: "4px 10px", borderRadius: "999px", fontWeight: 700}}>
+                      <span style={{fontSize: "12px", background: "rgba(0, 219, 140, 0.2)", color: "var(--crm-success)", padding: "4px 10px", borderRadius: "999px", fontWeight: 700}}>
                         {contacts.length} contatos disponíveis
                       </span>
                     </div>
 
                     <div style={{display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "12px"}}>
-                      <label style={{fontSize: "13px", color: "#c2bed4"}}>
+                      <label style={{fontSize: "13px", color: "var(--crm-ink-2)"}}>
                         Filtrar Clientes Sem Interação Há:
                         <select
                           value={reengageDays}
                           onChange={e => onReengageDaysChange(e.target.value)}
-                          style={{width: "100%", padding: "10px 12px", borderRadius: "8px", border: "1px solid #443c5e", background: "#121222", color: "white", marginTop: "4px"}}
+                          style={{width: "100%", padding: "10px 12px", borderRadius: "8px", border: "1px solid var(--crm-border)", background: "var(--crm-card)", color: "var(--crm-ink)", marginTop: "4px"}}
                         >
                           <option value="15">Mais de 15 dias sem comprar</option>
                           <option value="30">Mais de 30 dias sem comprar (Recomendado)</option>
@@ -104,26 +104,26 @@ export default function ContactsSection(props: ContactsSectionProps) {
                         </select>
                       </label>
 
-                      <label style={{fontSize: "13px", color: "#c2bed4"}}>
+                      <label style={{fontSize: "13px", color: "var(--crm-ink-2)"}}>
                         Cupom Promocional (Opcional):
                         <input
                           type="text"
                           value={reengageCoupon}
                           onChange={e => onReengageCouponChange(e.target.value)}
                           placeholder="Ex.: VOLTEI10 ou OFF15"
-                          style={{width: "100%", padding: "10px 12px", borderRadius: "8px", border: "1px solid #443c5e", background: "#121222", color: "white", marginTop: "4px"}}
+                          style={{width: "100%", padding: "10px 12px", borderRadius: "8px", border: "1px solid var(--crm-border)", background: "var(--crm-card)", color: "var(--crm-ink)", marginTop: "4px"}}
                         />
                       </label>
                     </div>
 
-                    <label style={{fontSize: "13px", color: "#c2bed4"}}>
+                    <label style={{fontSize: "13px", color: "var(--crm-ink-2)"}}>
                       Mensagem de Reativação (Use <em>{'{nome}'}</em>, <em>{'{loja}'}</em> e <em>{'{cupom}'}</em>):
                       <textarea
                         rows={3}
                         required
                         value={reengageMessage}
                         onChange={e => onReengageMessageChange(e.target.value)}
-                        style={{width: "100%", padding: "10px 12px", borderRadius: "8px", border: "1px solid #443c5e", background: "#121222", color: "white", marginTop: "4px", fontSize: "13px"}}
+                        style={{width: "100%", padding: "10px 12px", borderRadius: "8px", border: "1px solid var(--crm-border)", background: "var(--crm-card)", color: "var(--crm-ink)", marginTop: "4px", fontSize: "13px"}}
                       />
                     </label>
 
@@ -164,10 +164,10 @@ export default function ContactsSection(props: ContactsSectionProps) {
                 )}
 
                 {newContactOpen && (
-                  <form className="op-contact-form" onSubmit={e => void onRegisterContact(e)} style={{marginBottom: "20px", background: "rgba(0,0,0,0.25)", padding: "18px", borderRadius: "12px"}}>
+                  <form className="op-contact-form" onSubmit={e => void onRegisterContact(e)} style={{marginBottom: "20px", background: "var(--crm-card-soft)", padding: "18px", borderRadius: "12px"}}>
                     <h3 style={{margin: "0 0 12px", fontSize: "15px"}}>Cadastrar Novo Cliente</h3>
                     <div style={{display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "12px", marginBottom: "12px"}}>
-                      <label style={{fontSize: "13px", color: "#c2bed4"}}>
+                      <label style={{fontSize: "13px", color: "var(--crm-ink-2)"}}>
                         Nome do Cliente
                         <input
                           type="text"
@@ -175,10 +175,10 @@ export default function ContactsSection(props: ContactsSectionProps) {
                           value={contactName}
                           onChange={e => onContactNameChange(e.target.value)}
                           placeholder="Ex.: Maria Souza"
-                          style={{width: "100%", padding: "10px 12px", borderRadius: "8px", border: "1px solid #443c5e", background: "#121222", color: "white", marginTop: "4px"}}
+                          style={{width: "100%", padding: "10px 12px", borderRadius: "8px", border: "1px solid var(--crm-border)", background: "var(--crm-card)", color: "var(--crm-ink)", marginTop: "4px"}}
                         />
                       </label>
-                      <label style={{fontSize: "13px", color: "#c2bed4"}}>
+                      <label style={{fontSize: "13px", color: "var(--crm-ink-2)"}}>
                         Telefone (WhatsApp com DDD)
                         <input
                           type="tel"
@@ -186,7 +186,7 @@ export default function ContactsSection(props: ContactsSectionProps) {
                           value={contactPhone}
                           onChange={e => onContactPhoneChange(e.target.value)}
                           placeholder="Ex.: 51988887777"
-                          style={{width: "100%", padding: "10px 12px", borderRadius: "8px", border: "1px solid #443c5e", background: "#121222", color: "white", marginTop: "4px"}}
+                          style={{width: "100%", padding: "10px 12px", borderRadius: "8px", border: "1px solid var(--crm-border)", background: "var(--crm-card)", color: "var(--crm-ink)", marginTop: "4px"}}
                         />
                       </label>
                     </div>
@@ -197,8 +197,8 @@ export default function ContactsSection(props: ContactsSectionProps) {
                 )}
 
                 {contactNotice && (
-                  <div style={{padding: "12px 16px", borderRadius: "10px", background: "rgba(10, 46, 32, 0.8)", border: "1px solid #00db8c", color: "#b6f5dd", marginBottom: "16px", display: "flex", alignItems: "center", gap: "8px"}}>
-                    <CheckCircle2 size={16} color="#00db8c"/>
+                  <div style={{padding: "12px 16px", borderRadius: "10px", background: "rgba(10, 46, 32, 0.8)", border: "1px solid #00db8c", color: "var(--crm-success)", marginBottom: "16px", display: "flex", alignItems: "center", gap: "8px"}}>
+                    <CheckCircle2 size={16} color="var(--crm-success)"/>
                     <span>{contactNotice}</span>
                   </div>
                 )}
@@ -212,9 +212,9 @@ export default function ContactsSection(props: ContactsSectionProps) {
                         alignItems: "center",
                         justifyContent: "space-between",
                         padding: "14px 18px",
-                        background: "rgba(255,255,255,0.03)",
+                        background: "var(--crm-card-soft)",
                         borderRadius: "12px",
-                        border: "1px solid #332b49",
+                        border: "1px solid var(--crm-border)",
                         flexWrap: "wrap",
                         gap: "10px"
                       }}
@@ -235,16 +235,16 @@ export default function ContactsSection(props: ContactsSectionProps) {
                           )}
                         </div>
                         <div>
-                          <strong style={{color: "white", fontSize: "15px", display: "block"}}>{c.display_name || "Sem nome"}</strong>
-                          <span style={{color: "#8e87a2", fontSize: "13px"}}>{c.phone}</span>
+                          <strong style={{color: "var(--crm-ink)", fontSize: "15px", display: "block"}}>{c.display_name || "Sem nome"}</strong>
+                          <span style={{color: "var(--crm-muted)", fontSize: "13px"}}>{c.phone}</span>
                         </div>
                       </div>
-                      <span style={{fontSize: "12px", color: "#9ca3af"}}>
+                      <span style={{fontSize: "12px", color: "var(--crm-muted)"}}>
                         Cadastrado em {dateTime(c.created_at ?? undefined)}
                       </span>
                     </div>
                   )) : (
-                    <div style={{textAlign: "center", padding: "40px", color: "#8c879b"}}>
+                    <div style={{textAlign: "center", padding: "40px", color: "var(--crm-muted)"}}>
                       Nenhum contato cadastrado ainda.
                     </div>
                   )}

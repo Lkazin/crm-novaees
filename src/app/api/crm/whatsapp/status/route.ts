@@ -148,6 +148,11 @@ export async function GET(req: NextRequest) {
             headers: { apikey: supaKey, Authorization: "Bearer " + supaKey, "Content-Type": "application/json" },
             body: JSON.stringify({ status: "disconnected" })
           }).catch(() => {});
+          if (whatsappSlots) {
+            whatsappSlots = whatsappSlots.map((slot) =>
+              slot.instanceName === instanceName ? { ...slot, status: "disconnected" } : slot
+            );
+          }
         }
         return NextResponse.json({
           instanceName,
