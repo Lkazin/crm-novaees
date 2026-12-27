@@ -2816,7 +2816,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
   }
 
   return (
-    <div className={`${styles.clientSurface} ${embedded ? styles.workspace : `${styles.clientLight} nw-layout-shell`}`}>
+    <div className={`${styles.clientSurface} ${styles.clientLight} ${embedded ? styles.workspace : "nw-layout-shell"}`}>
       {checking || (loading && !data) ? (
         <ClientWorkspaceSkeleton embedded={embedded} />
       ) : !authenticated && embedded ? (
@@ -2855,7 +2855,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
 
           {embedded && <WorkspaceNavigation embedded items={navigationItems} active={activeTab} onSelect={selectWorkspaceSection} />}
           {/* CONTEÚDO PRINCIPAL (MAIN CONTENT) */}
-          <Content className={embedded ? styles.content : "nw-main-content nw-light-canvas"}>
+          <Content className={embedded ? `${styles.content} nw-light-canvas` : "nw-main-content nw-light-canvas"}>
             {/* Topbar com Nome da Loja e Status em Tempo Real */}
             <div className={styles.workspaceTopbar} style={{
               display: "flex",

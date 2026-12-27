@@ -29,7 +29,7 @@ export function SkeletonBox({
 // ============================================================================
 export function ClientWorkspaceSkeleton({ embedded = false }: { embedded?: boolean }) {
   return (
-    <div className={embedded ? "op-workspace" : "nw-layout-shell"} style={{ minHeight: "100vh", display: "flex", background: embedded ? "#080612" : "#f6f7fb" }}>
+    <div className={embedded ? "op-workspace nw-admin-light" : "nw-layout-shell"} style={{ minHeight: "100vh", display: "flex", background: "#f6f7fb" }}>
       {/* Sidebar Skeleton */}
       {!embedded && (
         <aside
@@ -195,25 +195,25 @@ export function ClientWorkspaceSkeleton({ embedded = false }: { embedded?: boole
 // ============================================================================
 export function MasterAdminSkeleton() {
   return (
-    <div style={{ minHeight: "100vh", display: "flex", background: "#06030b" }}>
+    <div className="nw-admin-light" style={{ minHeight: "100vh", display: "flex", background: "#f6f7fb" }}>
       {/* Sidebar Skeleton */}
       <aside
         style={{
-          width: "270px",
-          background: "#090510",
-          borderRight: "1px solid rgba(255, 255, 255, 0.07)",
-          padding: "24px 18px",
+          width: "268px",
+          background: "#ffffff",
+          borderRight: "1px solid #e2e8f0",
+          padding: "20px 16px",
           display: "flex",
           flexDirection: "column",
-          gap: "20px",
+          gap: "18px",
           flexShrink: 0
         }}
       >
         {/* Brand */}
-        <div style={{ display: "flex", alignItems: "center", gap: "12px", paddingBottom: "16px", borderBottom: "1px solid rgba(255, 255, 255, 0.06)" }}>
-          <SkeletonBox width="44px" height="44px" borderRadius="12px" />
+        <div style={{ display: "flex", alignItems: "center", gap: "12px", paddingBottom: "14px", borderBottom: "1px solid #f1f5f9" }}>
+          <SkeletonBox width="40px" height="40px" borderRadius="10px" />
           <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "6px" }}>
-            <SkeletonBox width="120px" height="17px" />
+            <SkeletonBox width="120px" height="16px" />
             <SkeletonBox width="80px" height="11px" />
           </div>
         </div>
@@ -221,12 +221,12 @@ export function MasterAdminSkeleton() {
         {/* Navigation Items */}
         <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
           {[1, 2, 3, 4, 5, 6].map(i => (
-            <SkeletonBox key={i} width="100%" height="42px" borderRadius="10px" />
+            <SkeletonBox key={i} width="100%" height="40px" borderRadius="10px" />
           ))}
         </div>
 
         {/* Master User Card */}
-        <div style={{ marginTop: "auto", padding: "14px", background: "rgba(255, 255, 255, 0.02)", borderRadius: "12px", border: "1px solid rgba(255, 255, 255, 0.06)", display: "flex", alignItems: "center", gap: "12px" }}>
+        <div style={{ marginTop: "auto", padding: "14px", background: "#f8fafc", borderRadius: "12px", border: "1px solid #e2e8f0", display: "flex", alignItems: "center", gap: "12px" }}>
           <SkeletonBox width="36px" height="36px" borderRadius="50%" />
           <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: "5px" }}>
             <SkeletonBox width="90px" height="13px" />
@@ -236,7 +236,7 @@ export function MasterAdminSkeleton() {
       </aside>
 
       {/* Main Admin Area */}
-      <main style={{ flex: 1, padding: "28px 36px", display: "flex", flexDirection: "column", gap: "22px", minWidth: 0 }}>
+      <main style={{ flex: 1, padding: "24px 32px", display: "flex", flexDirection: "column", gap: "20px", minWidth: 0 }}>
         {/* Topbar */}
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "14px" }}>
           <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
@@ -255,9 +255,9 @@ export function MasterAdminSkeleton() {
             <div
               key={i}
               style={{
-                background: "rgba(255, 255, 255, 0.02)",
-                border: "1px solid rgba(255, 255, 255, 0.06)",
-                borderRadius: "14px",
+                background: "#ffffff",
+                border: "1px solid #e2e8f0",
+                borderRadius: "16px",
                 padding: "20px",
                 display: "flex",
                 flexDirection: "column",
@@ -284,8 +284,8 @@ export function MasterAdminSkeleton() {
         </div>
 
         {/* Clients Table Skeleton */}
-        <div style={{ background: "rgba(255, 255, 255, 0.02)", border: "1px solid rgba(255, 255, 255, 0.06)", borderRadius: "16px", padding: "20px", display: "flex", flexDirection: "column", gap: "14px" }}>
-          <div style={{ display: "flex", justifyContent: "space-between", paddingBottom: "12px", borderBottom: "1px solid rgba(255, 255, 255, 0.05)" }}>
+        <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "16px", padding: "20px", display: "flex", flexDirection: "column", gap: "14px" }}>
+          <div style={{ display: "flex", justifyContent: "space-between", paddingBottom: "12px", borderBottom: "1px solid #f1f5f9" }}>
             <SkeletonBox width="140px" height="14px" />
             <SkeletonBox width="100px" height="14px" />
             <SkeletonBox width="90px" height="14px" />
@@ -294,7 +294,7 @@ export function MasterAdminSkeleton() {
           </div>
 
           {[1, 2, 3, 4, 5].map(i => (
-            <div key={i} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 0", borderBottom: "1px solid rgba(255, 255, 255, 0.03)" }}>
+            <div key={i} style={{ display: "flex", alignItems: "center", justifyContent: "space-between", padding: "14px 0", borderBottom: "1px solid #f8fafc" }}>
               <div style={{ display: "flex", alignItems: "center", gap: "12px", width: "220px" }}>
                 <SkeletonBox width="36px" height="36px" borderRadius="50%" />
                 <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>

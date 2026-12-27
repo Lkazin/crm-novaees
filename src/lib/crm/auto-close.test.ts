@@ -245,3 +245,38 @@ test("runAutoCloseForTenant: NUNCA encerra nem envia mensagem de bot em conversa
   assert.equal(sentMessages.length, 0);
   assert.equal(statusUpdates.length, 0);
 });
+
+test("runAutoCloseForTenant: NUNCA encerra conversa com status pending ou handoff pendente na fila humana", async () => {
+  const sentMessages: string[] = [];
+  const statusUpdates: Array<{ id: string; status: string; mode: string }> = [];
+
+  const deps: AutoCloseDeps = {
+    now: () => new Date("2026-12-27T15:00:00Z"),
+    fetchTenantSettings: async () => ({
+      enabled: true,
+      timeoutMinutes: 15,
+      message: DEFAULT_AUTOCLOSE_MESSAGE,
+      includeWaitingClient: true
+    }),
+    fetchActiveChannels: async () => [{ id: "ch1", instance_name: "inst-novaes" }],
+    fetchExpiredConversations: async () => [
+      { id: "conv-pending-status", contact_id: "ct1", channel_id: "ch1", mode: "ai", status: "pending", last_message_at: "2026-12-27T12:00:00Z" },
+      { id: "conv-pending-handoff", contact_id: "ct2", channel_id: "ch1", mode: "ai", status: "open", last_message_at: "2026-12-27T12:00:00Z" }
+    ],
+    hasPendingHandoff: async convId => convId === "conv-pending-handoff",
+    fetchContactPhone: async () => "555181964238",
+    sendWhatsappMessage: async (_p, text) => {
+      sentMessages.push(text);
+      return { ok: true };
+    },
+    updateConversationStatus: async (id, status, mode) => {
+      statusUpdates.push({ id, status, mode });
+    },
+    closeHandoffs: async () => {}
+  };
+
+  const res = await runAutoCloseForTenant("tenant-handoff-guard", deps);
+  assert.equal(res.closedCount, 0);
+  assert.equal(sentMessages.length, 0);
+  assert.equal(statusUpdates.length, 0);
+});

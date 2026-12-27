@@ -58,10 +58,80 @@ function normalizePhoneticTypos(norm: string): string {
 }
 
 /**
+ * Detects if the assistant's previous message offered to transfer/connect
+ * the customer to a human attendant, consultant, specialist, or team member.
+ */
+export function didAssistantOfferHumanHandoff(assistantMessage?: string): boolean {
+  if (!assistantMessage || typeof assistantMessage !== "string") return false;
+  const norm = normalizeText(assistantMessage);
+  if (!norm) return false;
+
+  const hasOfferCue = /\b(posso|quer|gostaria|deseja|prefere|se preferir|caso queira|se quiser|posso solicitar|posso chamar|posso transferir|posso encaminhar|posso passar|posso acionar|posso conectar)\b/.test(norm);
+  if (!hasOfferCue) return false;
+
+  const hasHumanTarget = /\b(atendimento humano|atendente|humano|humana|consultor|consultores|especialista|especialistas|gerente|suporte humano|alguem da (nossa )?equipe|equipe entre em contato|alguem do (nosso )?time|pessoa (real|da equipe))\b/.test(norm);
+  return hasHumanTarget;
+}
+
+/**
+ * Detects if a short customer reply affirms a human handoff offer
+ * (e.g. "Faça", "Sim", "Pode chamar", "Quero", "Por favor").
+ */
+export function isAffirmativeToHandoffOffer(customerText?: string): boolean {
+  if (!customerText || typeof customerText !== "string") return false;
+  const norm = normalizePhoneticTypos(normalizeText(customerText));
+  if (!norm || norm.length > 60) return false;
+
+  // Reject negations or hesitations immediately
+  if (/\b(nao|nunca|nem|deixa|dispenso|melhor nao|agora nao|outro dia|depois)\b/.test(norm)) {
+    return false;
+  }
+
+  const affirmativeRegex = /^(sim|s|ss|claro|com certeza|por favor|pfv|pfvr|pf|faca|faz|faca isso|faz isso|faca sim|faz sim|pode|pode sim|pode chamar|pode transferir|pode encaminhar|pode solicitar|pode passar|pode ser|pode fazer|chama|chame|transfere|transfira|encaminha|encaminhe|solicita|solicite|passa|passe|quero|quero sim|prefiro|prefiro sim|prefiro humano|aceito|ok|okay|beleza|blz|ta bom|ta|tudo bem|manda|manda la|bora|isso|isso mesmo|otimo|perfeito|por gentileza)(\s+(por favor|pfv|pfvr|pf|agora|sim|mesmo|entao|por gentileza|obrigado|obrigada|valeu))?$/;
+  return affirmativeRegex.test(norm);
+}
+
+/**
+ * Detects when the AI's own generated reply explicitly commits to transferring
+ * or forwarding the conversation to a human consultant/attendant/team
+ * (excluding conditional offers like "Se preferir, posso encaminhar...").
+ */
+export function detectAssistantHandoffCommitment(assistantReply?: string): boolean {
+  if (!assistantReply || typeof assistantReply !== "string") return false;
+  const sentences = assistantReply
+    .split(/(?<=[.!?\n])|\n+/)
+    .map(s => s.trim())
+    .filter(Boolean);
+
+  const conditionalOfferRegex = /\b(se preferir|se quiser|caso queira|se precisar|se desejar|posso solicitar|posso encaminhar|posso transferir|posso chamar|posso passar|posso acionar|gostaria que|quer que eu|deseja que eu|permite transferir|voce pode transferir|funcionalidade|recurso)\b/;
+  const humanTargetPattern = "(?:atendimento humano|atendentes?|humanos?|humanas?|consultores?|especialistas?|gerentes?|suporte humano|equipe|time|pessoa(?:\\s+da\\s+equipe)?)";
+  const activeTransferRegex = new RegExp(
+    `\\b(?:(?:vou|irei|estou|ja estou|ja|acabei de|estamos)\\s+(?:encaminhar|encaminhando|transferir|transferindo|passar|passando|chamar|chamando|acionar|acionando|direcionar|direcionando|solicitar|solicitando)|encaminhei|transferi|passei|chamei|acionei|direcionei|solicitei)\\b[^.!?]{0,70}\\b${humanTargetPattern}\\b`
+  );
+  const imminentHumanContactRegex = /\b(alguem da (nossa )?equipe|um (de nossos |dos nossos )?(consultores?|atendentes?|especialistas?|humanos?)|nossa equipe|nosso time)\b[^.!?]{0,50}\b(entrara em contato|vai entrar em contato|falar com voce|vai falar com voce|assumira|vai assumir|vai te atender|te atendera|continuara com voce)\b/;
+
+  for (const rawSentence of sentences) {
+    // Questions are offers/prompts, never completed transfer commitments
+    if (rawSentence.endsWith("?")) continue;
+    const norm = normalizeText(rawSentence);
+    if (!norm) continue;
+    if (conditionalOfferRegex.test(norm)) continue;
+
+    if (activeTransferRegex.test(norm) || imminentHumanContactRegex.test(norm)) {
+      return true;
+    }
+  }
+
+  return false;
+}
+
+/**
  * Detects customer dissatisfaction, complaints, delay protests, refund demands,
  * legal threats or explicit human requests in WhatsApp messages (including typos).
+ * When `lastAssistantMessage` is provided, also detects affirmative confirmations
+ * (e.g. "Faça", "Sim") right after the AI offered human support.
  */
-export function detectCustomerEscalation(text: string): EscalationResult {
+export function detectCustomerEscalation(text: string, lastAssistantMessage?: string): EscalationResult {
   if (!text || typeof text !== "string") {
     return { isEscalation: false };
   }
@@ -142,6 +212,18 @@ export function detectCustomerEscalation(text: string): EscalationResult {
       reason: "Solicitação de Atendente Humano",
       customerReply:
         "Claro! 😊 Vou encaminhar nossa conversa para um atendente da equipe, que continuará com você."
+    };
+  }
+
+  // 6. Affirmative confirmation right after AI offered human handoff
+  if (lastAssistantMessage && didAssistantOfferHumanHandoff(lastAssistantMessage) && isAffirmativeToHandoffOffer(text)) {
+    return {
+      isEscalation: true,
+      category: "human_request",
+      sentiment: "neutral",
+      reason: "Confirmação de Atendimento Humano pelo Cliente",
+      customerReply:
+        "Perfeito! 😊 Já encaminhei seu atendimento para um de nossos atendentes humanos. Em breve alguém da equipe continuará com você por aqui!"
     };
   }
 

@@ -147,15 +147,15 @@ export default function ProvidersWorkspace() {
       {/* FEEDBACK BANNERS */}
       {applySuccess && (
         <div style={{
-          background: "linear-gradient(135deg, rgba(34, 197, 94, 0.18), rgba(16, 185, 129, 0.12))",
-          border: "1px solid rgba(34, 197, 94, 0.5)",
+          background: "#ecfdf5",
+          border: "1px solid #a7f3d0",
           borderRadius: "14px",
           padding: "16px 20px",
           marginBottom: "24px",
           display: "flex",
           alignItems: "center",
           gap: "12px",
-          color: "#4ade80",
+          color: "#047857",
           fontSize: "14px",
           fontWeight: 700
         }}>
@@ -166,15 +166,15 @@ export default function ProvidersWorkspace() {
 
       {error && (
         <div style={{
-          background: "rgba(244, 63, 94, 0.14)",
-          border: "1px solid rgba(244, 63, 94, 0.4)",
+          background: "#fef2f2",
+          border: "1px solid #fecaca",
           borderRadius: "14px",
           padding: "14px 18px",
           marginBottom: "24px",
           display: "flex",
           alignItems: "center",
           gap: "12px",
-          color: "#fca5a5",
+          color: "#b91c1c",
           fontSize: "14px"
         }}>
           <AlertCircle size={20} />
@@ -184,12 +184,11 @@ export default function ProvidersWorkspace() {
 
       {/* CARD PRINCIPAL: DEFINIR E APLICAR MODELO PARA TODOS OS CLIENTES */}
       <section className="op-card" style={{
-        background: "linear-gradient(145deg, #1b162b, #120e1e)",
-        border: "1px solid rgba(236, 72, 153, 0.35)",
-        borderRadius: "18px",
-        padding: "28px",
-        marginBottom: "32px",
-        boxShadow: "0 10px 40px rgba(0,0,0,0.4)"
+        background: "#ffffff",
+        border: "1px solid #e2e8f0",
+        borderRadius: "16px",
+        padding: "26px",
+        marginBottom: "24px"
       }}>
         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "14px", marginBottom: "14px" }}>
           <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
@@ -197,19 +196,19 @@ export default function ProvidersWorkspace() {
               width: "44px",
               height: "44px",
               borderRadius: "12px",
-              background: "var(--grad-primary)",
+              background: "linear-gradient(135deg, #7c3aed, #6d28d9)",
               display: "grid",
               placeItems: "center",
-              boxShadow: "var(--glow-pink)"
+              boxShadow: "0 4px 14px rgba(124, 58, 237, 0.25)"
             }}>
-              <Sparkles size={22} color="white" />
+              <Sparkles size={22} color="#ffffff" />
             </div>
             <div>
-              <h2 style={{ margin: 0, fontSize: "20px", fontWeight: 800, color: "#fff" }}>
+              <h2 style={{ margin: 0, fontSize: "20px", fontWeight: 800, color: "#0f172a" }}>
                 Atribuição de IAs para os Clientes
               </h2>
-              <p style={{ margin: "2px 0 0", color: "#c2bed4", fontSize: "13px" }}>
-                O cliente final no WhatsApp vê apenas a marca <strong>NovaesWeb IA</strong>. O Master decide quais motores processam as mensagens.
+              <p style={{ margin: "2px 0 0", color: "#64748b", fontSize: "13px" }}>
+                O cliente final no WhatsApp vê apenas a marca <strong style={{ color: "#4c1d95" }}>NovaesWeb IA</strong>. O Master decide quais motores processam as mensagens.
               </p>
             </div>
           </div>
@@ -228,8 +227,9 @@ export default function ProvidersWorkspace() {
               textDecoration: "none",
               fontWeight: 700,
               fontSize: "13px",
-              color: "#f472b6",
-              border: "1px solid rgba(236, 72, 153, 0.4)"
+              color: "#6d28d9",
+              border: "1px solid #ddd6fe",
+              background: "#f5f3ff"
             }}
           >
             <ExternalLink size={15} />
@@ -239,22 +239,22 @@ export default function ProvidersWorkspace() {
 
         <div style={{
           display: "grid",
-          gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
-          gap: "20px",
+          gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))",
+          gap: "18px",
           marginTop: "22px",
-          marginBottom: "24px"
+          marginBottom: "22px"
         }}>
           {/* Modelo Principal */}
           <div style={{
-            background: "rgba(255, 255, 255, 0.03)",
-            border: "1px solid rgba(244, 63, 94, 0.3)",
+            background: "#f8fafc",
+            border: "1px solid #ddd6fe",
             borderRadius: "14px",
             padding: "18px"
           }}>
-            <label style={{ display: "block", fontSize: "14px", fontWeight: 800, color: "#f43f5e", marginBottom: "8px" }}>
+            <label style={{ display: "block", fontSize: "14px", fontWeight: 800, color: "#6d28d9", marginBottom: "6px" }}>
               ⚡ Modelo Principal (Primeira Escolha)
             </label>
-            <p style={{ fontSize: "12px", color: "#9ca3af", margin: "0 0 10px", lineHeight: "1.4" }}>
+            <p style={{ fontSize: "12px", color: "#64748b", margin: "0 0 10px", lineHeight: "1.45" }}>
               Processa todas as mensagens normais enviadas pelos clientes no WhatsApp.
             </p>
             <select
@@ -262,11 +262,11 @@ export default function ProvidersWorkspace() {
               onChange={e => setPrimaryModel(e.target.value)}
               style={{
                 width: "100%",
-                padding: "12px 14px",
+                padding: "11px 14px",
                 borderRadius: "10px",
-                background: "#161325",
-                border: "1px solid rgba(244, 63, 94, 0.4)",
-                color: "white",
+                background: "#ffffff",
+                border: "1px solid #cbd5e1",
+                color: "#0f172a",
                 fontSize: "14px",
                 fontWeight: 600
               }}
@@ -281,15 +281,15 @@ export default function ProvidersWorkspace() {
 
           {/* Modelo Reserva */}
           <div style={{
-            background: "rgba(255, 255, 255, 0.03)",
-            border: "1px solid rgba(139, 92, 246, 0.3)",
+            background: "#f8fafc",
+            border: "1px solid #e2e8f0",
             borderRadius: "14px",
             padding: "18px"
           }}>
-            <label style={{ display: "block", fontSize: "14px", fontWeight: 800, color: "#a78bfa", marginBottom: "8px" }}>
+            <label style={{ display: "block", fontSize: "14px", fontWeight: 800, color: "#5b21b6", marginBottom: "6px" }}>
               🛡️ Modelo Reserva (Fallback Automático)
             </label>
-            <p style={{ fontSize: "12px", color: "#9ca3af", margin: "0 0 10px", lineHeight: "1.4" }}>
+            <p style={{ fontSize: "12px", color: "#64748b", margin: "0 0 10px", lineHeight: "1.45" }}>
               Assume instantaneamente se o modelo principal sofrer lentidão ou atingir limite (HTTP 429).
             </p>
             <select
@@ -297,11 +297,11 @@ export default function ProvidersWorkspace() {
               onChange={e => setFallbackModel(e.target.value)}
               style={{
                 width: "100%",
-                padding: "12px 14px",
+                padding: "11px 14px",
                 borderRadius: "10px",
-                background: "#161325",
-                border: "1px solid rgba(139, 92, 246, 0.4)",
-                color: "white",
+                background: "#ffffff",
+                border: "1px solid #cbd5e1",
+                color: "#0f172a",
                 fontSize: "14px",
                 fontWeight: 600
               }}
@@ -316,7 +316,7 @@ export default function ProvidersWorkspace() {
         </div>
 
         {/* Botão de Aplicação em Massa */}
-        <div style={{ display: "flex", gap: "14px", alignItems: "center", flexWrap: "wrap", borderTop: "1px solid rgba(255,255,255,0.08)", paddingTop: "18px" }}>
+        <div style={{ display: "flex", gap: "14px", alignItems: "center", flexWrap: "wrap", borderTop: "1px solid #e2e8f0", paddingTop: "18px" }}>
           <button
             type="button"
             className="op-primary"
@@ -326,19 +326,19 @@ export default function ProvidersWorkspace() {
               display: "inline-flex",
               alignItems: "center",
               gap: "10px",
-              padding: "14px 28px",
-              fontWeight: 800,
-              fontSize: "15px",
+              padding: "13px 24px",
+              fontWeight: 700,
+              fontSize: "14px",
               borderRadius: "12px",
               cursor: "pointer"
             }}
           >
-            <Zap size={18} />
-            {applying ? "Aplicando para todas as lojas..." : "🚀 Aplicar estes modelos para TODOS os Clientes"}
+            <Zap size={17} />
+            {applying ? "Aplicando para todas as lojas..." : "Aplicar estes modelos para TODOS os Clientes"}
           </button>
 
-          <span style={{ fontSize: "12px", color: "#9ca3af", display: "flex", alignItems: "center", gap: "6px" }}>
-            <ShieldCheck size={16} color="#ec4899" />
+          <span style={{ fontSize: "12.5px", color: "#64748b", display: "flex", alignItems: "center", gap: "6px" }}>
+            <ShieldCheck size={16} color="#7c3aed" />
             Configuração multi-tenant sincronizada. As lojas não sofrem interrupção.
           </span>
         </div>
@@ -346,26 +346,26 @@ export default function ProvidersWorkspace() {
 
       {/* SEÇÃO DE TESTE CONTROLADO DE RESPOSTA */}
       <section className="op-card lab-console" style={{
-        background: "#161224",
-        border: "1px solid #2d2645",
-        borderRadius: "18px",
+        background: "#ffffff",
+        border: "1px solid #e2e8f0",
+        borderRadius: "16px",
         padding: "26px",
-        marginBottom: "32px"
+        marginBottom: "28px"
       }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "16px" }}>
-          <Play size={20} color="#f43f5e" />
-          <h2 style={{ margin: 0, fontSize: "18px", fontWeight: 800, color: "white" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: "10px", marginBottom: "10px" }}>
+          <Play size={19} color="#7c3aed" />
+          <h2 style={{ margin: 0, fontSize: "18px", fontWeight: 800, color: "#0f172a" }}>
             Simulador de Teste Rápido (Sem Envio ao WhatsApp)
           </h2>
         </div>
-        <p style={{ color: "#9ca3af", fontSize: "13px", marginTop: 0, marginBottom: "18px" }}>
+        <p style={{ color: "#64748b", fontSize: "13px", marginTop: 0, marginBottom: "18px" }}>
           Teste diretamente a velocidade de resposta e a naturalidade de qualquer modelo aprovado antes de aplicar para os clientes.
         </p>
 
         <form onSubmit={handleTestChat} style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
           <div style={{ display: "flex", gap: "14px", flexWrap: "wrap" }}>
             <div style={{ flex: "1 1 240px" }}>
-              <label style={{ display: "block", fontSize: "13px", fontWeight: 700, color: "#e2e8f0", marginBottom: "6px" }}>
+              <label style={{ display: "block", fontSize: "13px", fontWeight: 700, color: "#334155", marginBottom: "6px" }}>
                 Modelo a Testar:
               </label>
               <select
@@ -373,12 +373,12 @@ export default function ProvidersWorkspace() {
                 onChange={e => setTestModel(e.target.value)}
                 style={{
                   width: "100%",
-                  padding: "12px",
+                  padding: "11px 12px",
                   borderRadius: "10px",
-                  background: "#1c182d",
-                  border: "1px solid #3d335c",
-                  color: "white",
-                  fontSize: "13px"
+                  background: "#ffffff",
+                  border: "1px solid #cbd5e1",
+                  color: "#0f172a",
+                  fontSize: "13.5px"
                 }}
               >
                 {models.map(m => (
@@ -391,7 +391,7 @@ export default function ProvidersWorkspace() {
           </div>
 
           <div>
-            <label style={{ display: "block", fontSize: "13px", fontWeight: 700, color: "#e2e8f0", marginBottom: "6px" }}>
+            <label style={{ display: "block", fontSize: "13px", fontWeight: 700, color: "#334155", marginBottom: "6px" }}>
               Mensagem de Teste:
             </label>
             <textarea
@@ -403,15 +403,15 @@ export default function ProvidersWorkspace() {
                 width: "100%",
                 padding: "12px 14px",
                 borderRadius: "10px",
-                background: "#1c182d",
-                border: "1px solid #3d335c",
-                color: "white",
+                background: "#ffffff",
+                border: "1px solid #cbd5e1",
+                color: "#0f172a",
                 fontSize: "14px"
               }}
             />
           </div>
 
-          <div style={{ display: "flex", gap: "12px", alignItems: "center" }}>
+          <div style={{ display: "flex", gap: "12px", alignItems: "center", flexWrap: "wrap" }}>
             <button
               type="submit"
               className="op-primary"
@@ -420,7 +420,7 @@ export default function ProvidersWorkspace() {
                 display: "inline-flex",
                 alignItems: "center",
                 gap: "8px",
-                padding: "12px 22px",
+                padding: "11px 22px",
                 fontWeight: 700,
                 borderRadius: "10px"
               }}
@@ -428,30 +428,30 @@ export default function ProvidersWorkspace() {
               <Play size={16} />
               {testing ? "Consultando modelo..." : "Executar Teste"}
             </button>
-            <small style={{ color: "#9ca3af" }}>Nenhuma mensagem real de WhatsApp é enviada por este teste.</small>
+            <small style={{ color: "#64748b" }}>Nenhuma mensagem real de WhatsApp é enviada por este teste.</small>
           </div>
         </form>
 
         {testOutput && (
           <div style={{
             marginTop: "20px",
-            background: "rgba(255, 255, 255, 0.03)",
-            border: "1px solid rgba(236, 72, 153, 0.3)",
+            background: "#f8fafc",
+            border: "1px solid #ddd6fe",
             borderRadius: "12px",
             padding: "16px 18px"
           }}>
-            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "8px", alignItems: "center" }}>
-              <strong style={{ color: "#f43f5e", fontSize: "13px" }}>Resposta do Modelo:</strong>
+            <div style={{ display: "flex", justifyContent: "space-between", marginBottom: "8px", alignItems: "center", flexWrap: "wrap", gap: "8px" }}>
+              <strong style={{ color: "#6d28d9", fontSize: "13px" }}>Resposta do Modelo:</strong>
               {testOutput.latencyMs && (
-                <span style={{ background: "rgba(244, 63, 94, 0.15)", color: "#ec4899", padding: "2px 8px", borderRadius: "8px", fontSize: "11px", fontWeight: 800 }}>
+                <span style={{ background: "#f5f3ff", color: "#6d28d9", border: "1px solid #ddd6fe", padding: "2px 9px", borderRadius: "999px", fontSize: "11px", fontWeight: 800 }}>
                   Latência: {testOutput.latencyMs}ms
                 </span>
               )}
             </div>
-            <p style={{ margin: "0 0 10px", color: "white", fontSize: "14px", lineHeight: "1.5", whiteSpace: "pre-wrap" }}>
+            <p style={{ margin: "0 0 10px", color: "#0f172a", fontSize: "14px", lineHeight: "1.55", whiteSpace: "pre-wrap" }}>
               {testOutput.answer}
             </p>
-            <small style={{ color: "#9ca3af", fontSize: "11px" }}>
+            <small style={{ color: "#64748b", fontSize: "11.5px" }}>
               Modelo requisitado: {testOutput.requestedModel} · WhatsApp não enviado · Isolado no ambiente Master
             </small>
           </div>

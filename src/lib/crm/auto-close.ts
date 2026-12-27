@@ -35,6 +35,7 @@ export type AutoCloseDeps = {
   sendWhatsappMessage?: (phone: string, text: string, instanceName: string) => Promise<{ ok: boolean; error?: string }>;
   saveOutboundMessage?: (tenantId: string, conversationId: string, text: string) => Promise<void>;
   updateConversationStatus?: (conversationId: string, status: string, mode: string) => Promise<void>;
+  hasPendingHandoff?: (conversationId: string) => Promise<boolean>;
   closeHandoffs?: (conversationId: string) => Promise<void>;
   checkSurveySent?: (conversationId: string) => Promise<boolean>;
   markSurveySent?: (conversationId: string) => Promise<void>;
@@ -173,6 +174,19 @@ export const defaultAutoCloseDeps: AutoCloseDeps = {
     });
   },
 
+  hasPendingHandoff: async (conversationId: string) => {
+    try {
+      const { url, secret } = getSupabaseConfig();
+      if (!url || !secret) return false;
+      const rows = await supabaseFetch<Array<{ id: string }>>(
+        `crm_handoffs?conversation_id=eq.${encodeURIComponent(conversationId)}&status=in.(pending,accepted)&select=id&limit=1`
+      );
+      return Array.isArray(rows) && rows.length > 0;
+    } catch {
+      return false;
+    }
+  },
+
   closeHandoffs: async (conversationId: string) => {
     try {
       await supabaseFetch(`crm_handoffs?conversation_id=eq.${conversationId}&status=in.(pending,accepted)`, "PATCH", {
@@ -232,6 +246,7 @@ export async function runAutoCloseForTenant(
   const sendWhatsapp = deps.sendWhatsappMessage ?? defaultAutoCloseDeps.sendWhatsappMessage!;
   const saveMsg = deps.saveOutboundMessage ?? defaultAutoCloseDeps.saveOutboundMessage!;
   const updateStatus = deps.updateConversationStatus ?? defaultAutoCloseDeps.updateConversationStatus!;
+  const hasPendingHandoff = deps.hasPendingHandoff ?? defaultAutoCloseDeps.hasPendingHandoff!;
   const closeHandoffs = deps.closeHandoffs ?? defaultAutoCloseDeps.closeHandoffs!;
   const checkSurvey = deps.checkSurveySent ?? defaultAutoCloseDeps.checkSurveySent!;
   const markSurvey = deps.markSurveySent ?? defaultAutoCloseDeps.markSurveySent!;
@@ -278,7 +293,9 @@ export async function runAutoCloseForTenant(
 
   for (const conv of expiredConversations) {
     // Nunca encerrar automaticamente nem disparar mensagem de bot em conversas assumidas por humano
-    if (conv.mode === "human") continue;
+    // ou aguardando atendimento humano na fila (crm_handoffs pending/accepted).
+    if (conv.mode === "human" || conv.status === "pending") continue;
+    if (await hasPendingHandoff(conv.id)) continue;
     const phone = await getPhone(conv.contact_id);
     let messageSent = false;
     let sendError: string | undefined;

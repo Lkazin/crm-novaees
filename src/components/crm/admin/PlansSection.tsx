@@ -41,8 +41,8 @@ export function PlansSection({
   return (
     <section>
       <div style={{
-        background: "linear-gradient(135deg, rgba(236, 72, 153, 0.12), rgba(139, 92, 246, 0.12))",
-        border: "1px solid rgba(236, 72, 153, 0.3)",
+        background: "linear-gradient(135deg, #f5f3ff 0%, #ede9fe 100%)",
+        border: "1px solid #ddd6fe",
         borderRadius: "14px",
         padding: "16px 20px",
         marginBottom: "24px",
@@ -50,13 +50,13 @@ export function PlansSection({
         alignItems: "center",
         gap: "12px"
       }}>
-        <Zap size={24} color="#ec4899"/>
-        <div style={{fontSize: "14px", color: "#e2e8f0", lineHeight: "1.5"}}>
-          <strong>Sincronização Automática Master:</strong> Ao editar um plano e confirmar a aplicação, as novas cotas e recursos são refletidos automaticamente em todas as lojas vinculadas elegíveis, preservando com segurança as exceções contratuais individuais.
+        <Zap size={22} color="#7c3aed"/>
+        <div style={{fontSize: "14px", color: "#334155", lineHeight: "1.5"}}>
+          <strong style={{color: "#4c1d95"}}>Sincronização Automática Master:</strong> Ao editar um plano e confirmar a aplicação, as novas cotas e recursos são refletidos automaticamente em todas as lojas vinculadas elegíveis, preservando com segurança as exceções contratuais individuais.
         </div>
       </div>
 
-      <div style={{display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))", gap: "20px", marginBottom: "28px"}}>
+      <div style={{display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(290px, 1fr))", gap: "20px", marginBottom: "28px"}}>
         {plans.map(p => {
           const enrolled = clientCountsMap[p.id] ?? planDistribution[p.name] ?? 0;
           const isActive = p.isActive !== false;
@@ -64,54 +64,54 @@ export function PlansSection({
             <div key={p.id} className="op-card" style={{
               padding: "20px",
               borderRadius: "16px",
-              border: p.isPopular ? "1px solid rgba(236, 72, 153, 0.5)" : "1px solid rgba(255,255,255,0.08)",
-              background: p.isPopular ? "linear-gradient(160deg, rgba(236,72,153,0.08), rgba(139,92,246,0.06))" : "rgba(255,255,255,0.02)",
+              border: p.isPopular ? "2px solid #7c3aed" : "1px solid #e2e8f0",
+              background: p.isPopular ? "linear-gradient(180deg, #faf8ff 0%, #ffffff 42%)" : "#ffffff",
               position: "relative"
             }}>
-              <div style={{display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "12px"}}>
+              <div style={{display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "12px", gap: "8px"}}>
                 <div>
-                  <div style={{display: "flex", alignItems: "center", gap: "8px"}}>
-                    <strong style={{fontSize: "17px", color: "white"}}>{p.name}</strong>
+                  <div style={{display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap"}}>
+                    <strong style={{fontSize: "17px", color: "#0f172a"}}>{p.name}</strong>
                     {p.isPopular && (
-                      <span style={{fontSize: "10px", fontWeight: 700, color: "#ec4899", border: "1px solid rgba(236,72,153,0.4)", padding: "2px 6px", borderRadius: "6px"}}>RECOMENDADO</span>
+                      <span style={{fontSize: "10px", fontWeight: 800, color: "#6d28d9", background: "#f5f3ff", border: "1px solid #ddd6fe", padding: "2px 7px", borderRadius: "999px"}}>RECOMENDADO</span>
                     )}
                   </div>
-                  <div style={{fontSize: "12px", color: "#9ca3af", marginTop: "2px"}}>ID: {p.id}</div>
+                  <div style={{fontSize: "12px", color: "#64748b", marginTop: "2px"}}>ID: {p.id}</div>
                 </div>
                 <span style={{
                   fontSize: "11px",
                   fontWeight: 700,
-                  padding: "3px 8px",
-                  borderRadius: "6px",
-                  color: isActive ? "#22c55e" : "#f43f5e",
-                  border: `1px solid ${isActive ? "rgba(34,197,94,0.4)" : "rgba(244,63,94,0.4)"}`,
-                  background: isActive ? "rgba(34,197,94,0.1)" : "rgba(244,63,94,0.1)"
+                  padding: "3px 9px",
+                  borderRadius: "999px",
+                  color: isActive ? "#047857" : "#be123c",
+                  border: `1px solid ${isActive ? "#a7f3d0" : "#fecdd3"}`,
+                  background: isActive ? "#ecfdf5" : "#fff1f2"
                 }}>{isActive ? "ATIVO" : "INATIVO"}</span>
               </div>
 
               <PlanPricing price={p.price} trial={p.id === "crm-trial"} />
 
-              <p style={{fontSize: "13px", color: "#c2bed4", lineHeight: "1.5", marginBottom: "14px", minHeight: "54px"}}>{p.description}</p>
+              <p style={{fontSize: "13px", color: "#475569", lineHeight: "1.5", marginBottom: "14px", minHeight: "54px"}}>{p.description}</p>
 
-              <div style={{display: "grid", gap: "6px", marginBottom: "16px", fontSize: "12px", color: "#e2e8f0"}}>
-                <div style={{display: "flex", justifyContent: "space-between", borderTop: "1px solid rgba(255,255,255,0.06)", paddingTop: "6px"}}>
-                  <span style={{color: "#9ca3af"}}>{p.id === "crm-trial" ? "Respostas IA / 7 dias" : "Respostas IA / mês"}</span>
+              <div style={{display: "grid", gap: "6px", marginBottom: "16px", fontSize: "12.5px", color: "#0f172a"}}>
+                <div style={{display: "flex", justifyContent: "space-between", borderTop: "1px solid #f1f5f9", paddingTop: "6px"}}>
+                  <span style={{color: "#64748b"}}>{p.id === "crm-trial" ? "Respostas IA / 7 dias" : "Respostas IA / mês"}</span>
                   <strong>{p.quotaLimit.toLocaleString("pt-BR")}</strong>
                 </div>
-                <div style={{display: "flex", justifyContent: "space-between", borderTop: "1px solid rgba(255,255,255,0.06)", paddingTop: "6px"}}>
-                  <span style={{color: "#9ca3af"}}>WhatsApp conectados</span>
+                <div style={{display: "flex", justifyContent: "space-between", borderTop: "1px solid #f1f5f9", paddingTop: "6px"}}>
+                  <span style={{color: "#64748b"}}>WhatsApp conectados</span>
                   <strong>{p.maxWhatsAppConnections ?? 1}</strong>
                 </div>
-                <div style={{display: "flex", justifyContent: "space-between", borderTop: "1px solid rgba(255,255,255,0.06)", paddingTop: "6px"}}>
-                  <span style={{color: "#9ca3af"}}>Operadores</span>
+                <div style={{display: "flex", justifyContent: "space-between", borderTop: "1px solid #f1f5f9", paddingTop: "6px"}}>
+                  <span style={{color: "#64748b"}}>Operadores</span>
                   <strong>{p.maxOperators ?? 1}</strong>
                 </div>
-                <div style={{display: "flex", justifyContent: "space-between", borderTop: "1px solid rgba(255,255,255,0.06)", paddingTop: "6px"}}>
-                  <span style={{color: "#9ca3af"}}>Recursos técnicos</span>
+                <div style={{display: "flex", justifyContent: "space-between", borderTop: "1px solid #f1f5f9", paddingTop: "6px"}}>
+                  <span style={{color: "#64748b"}}>Recursos técnicos</span>
                   <strong>{(p.allowedFeatures ?? p.features).length} de 18</strong>
                 </div>
-                <div style={{display: "flex", justifyContent: "space-between", borderTop: "1px solid rgba(255,255,255,0.06)", paddingTop: "6px"}}>
-                  <span style={{color: "#9ca3af"}}>Lojas neste plano</span>
+                <div style={{display: "flex", justifyContent: "space-between", borderTop: "1px solid #f1f5f9", paddingTop: "6px"}}>
+                  <span style={{color: "#64748b"}}>Lojas neste plano</span>
                   <strong>{enrolled}</strong>
                 </div>
               </div>
@@ -120,8 +120,9 @@ export function PlansSection({
                 <div style={{
                   fontSize: "11px",
                   fontWeight: 700,
-                  color: "#fbbf24",
-                  border: "1px dashed rgba(251,191,36,0.5)",
+                  color: "#b45309",
+                  background: "#fffbeb",
+                  border: "1px dashed #f59e0b",
                   borderRadius: "8px",
                   padding: "6px 10px",
                   marginBottom: "12px",
@@ -180,7 +181,7 @@ export function PlansSection({
                   type="button"
                   className="op-btn op-btn-ghost"
                   onClick={() => onDeletePlan(p)}
-                  style={{fontSize: "12px", padding: "7px 10px", color: "#f43f5e", borderColor: "rgba(244,63,94,0.4)", display: "flex", alignItems: "center", gap: "5px"}}
+                  style={{fontSize: "12px", padding: "7px 10px", color: "#dc2626", borderColor: "#fecaca", background: "#fef2f2", display: "flex", alignItems: "center", gap: "5px"}}
                 >
                   <Trash2 size={13}/> Excluir
                 </button>
@@ -193,12 +194,12 @@ export function PlansSection({
       <div className="op-card" style={{padding: "20px", borderRadius: "16px"}}>
         <div style={{display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px"}}>
           <div>
-            <strong style={{fontSize: "15px", color: "white"}}>Tabela de Exceções Contratuais</strong>
-            <p style={{fontSize: "12px", color: "#9ca3af", margin: "2px 0 0"}}>Lojas com contrato personalizado, fora do padrão do plano.</p>
+            <strong style={{fontSize: "15px", color: "#0f172a"}}>Tabela de Exceções Contratuais</strong>
+            <p style={{fontSize: "12px", color: "#64748b", margin: "2px 0 0"}}>Lojas com contrato personalizado, fora do padrão do plano.</p>
           </div>
         </div>
         {clients.filter(c => Boolean(c.plan.customQuotaOverride)).length === 0 ? (
-          <p style={{fontSize: "13px", color: "#9ca3af", margin: 0}}>Nenhuma exceção contratual registrada.</p>
+          <p style={{fontSize: "13px", color: "#64748b", margin: 0}}>Nenhuma exceção contratual registrada.</p>
         ) : (
           <div style={{display: "grid", gap: "10px"}}>
             {clients.filter(c => Boolean(c.plan.customQuotaOverride)).map(c => {
@@ -208,26 +209,27 @@ export function PlansSection({
                   display: "flex",
                   justifyContent: "space-between",
                   alignItems: "center",
+                  flexWrap: "wrap",
                   gap: "12px",
                   padding: "12px 14px",
                   borderRadius: "10px",
-                  border: "1px solid rgba(255,255,255,0.07)",
-                  background: "rgba(255,255,255,0.02)"
+                  border: "1px solid #e2e8f0",
+                  background: "#f8fafc"
                 }}>
                   <div>
-                    <strong style={{fontSize: "13px", color: "white"}}>{c.name}</strong>
-                    <div style={{fontSize: "11px", color: "#9ca3af"}}>
+                    <strong style={{fontSize: "13px", color: "#0f172a"}}>{c.name}</strong>
+                    <div style={{fontSize: "11.5px", color: "#475569"}}>
                       Plano {c.plan.name} · Franquia personalizada: {c.plan.customQuotaOverride} mensagens
                     </div>
                     {c.plan.exceptionReason && (
-                      <div style={{fontSize: "11px", color: "#fbbf24", marginTop: "2px"}}>Motivo: {c.plan.exceptionReason}</div>
+                      <div style={{fontSize: "11.5px", color: "#b45309", marginTop: "2px"}}>Motivo: {c.plan.exceptionReason}</div>
                     )}
                   </div>
                   <button
                     type="button"
                     className="op-btn op-btn-ghost"
                     onClick={() => onOpenAssignModal(c)}
-                    style={{fontSize: "12px", padding: "7px 10px", flexShrink: 0}}
+                    style={{fontSize: "12px", padding: "7px 10px", flexShrink: 0, display: "inline-flex", alignItems: "center", gap: "5px"}}
                   >
                     {hasException ? <><Check size={13}/> Alterar Plano</> : "Alterar Plano"}
                   </button>

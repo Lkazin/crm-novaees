@@ -3,7 +3,12 @@ import assert from "node:assert/strict";
 import { buildSystemPrompt } from "./ai";
 import { sanitizeAiReply, SAFE_HANDOFF_REPLY, mixesCatalogs, isOutOfScopeRequest, buildOutOfScopeReply } from "./commercial-guard";
 import { selectKnowledgeArticles, scoreArticle, tokenize } from "./knowledge";
-import { detectCustomerEscalation } from "./escalation";
+import {
+  detectCustomerEscalation,
+  didAssistantOfferHumanHandoff,
+  isAffirmativeToHandoffOffer,
+  detectAssistantHandoffCommitment
+} from "./escalation";
 
 const BASE = "Plano Essencial de site: R$ 69,00/mes. Plano Premium do CRM IA: R$ 89,90/mes com 1.200 mensagens mensais.";
 
@@ -172,4 +177,35 @@ test("escopo fechado recusa pesquisa no Google e tarefas externas fora da base d
   assert.ok(reply.includes("Loja X"));
   const p = buildSystemPrompt({ storeName: "Loja X", storeInfo: "Vestido R$ 120,00" });
   assert.ok(p.includes("# 0. ESCOPO FECHADO DE ATENDIMENTO"));
+});
+
+test("confirmacao curta apos oferta de atendente humano aciona escalonamento real", () => {
+  const offer =
+    "Sinto muito que tenha tido essa impressão. Sou o assistente virtual da NovaesWeb e estou aqui para ajudar, mas se preferir, posso solicitar que alguém da nossa equipe entre em contato com você agora mesmo.\n\nComo prefere seguir? 😊";
+  assert.equal(didAssistantOfferHumanHandoff(offer), true);
+  assert.equal(isAffirmativeToHandoffOffer("Faça"), true);
+  assert.equal(isAffirmativeToHandoffOffer("Pode chamar"), true);
+  assert.equal(isAffirmativeToHandoffOffer("Não precisa"), false);
+
+  const escalated = detectCustomerEscalation("Faça", offer);
+  assert.equal(escalated.isEscalation, true);
+  assert.equal(escalated.category, "human_request");
+
+  // Sem oferta anterior, "Faça" nao deve escalar sozinho
+  assert.equal(detectCustomerEscalation("Faça", "Qual plano você prefere?").isEscalation, false);
+  // Recusa explicita nao escala mesmo apos oferta
+  assert.equal(detectCustomerEscalation("Não obrigado", offer).isEscalation, false);
+});
+
+test("detectAssistantHandoffCommitment identifica promessa real de transferencia sem falso positivo em ofertas", () => {
+  const realCommit =
+    "Perfeito, já estou registrando seu pedido aqui!\n\n💜 Vou encaminhar seu atendimento para um de nossos consultores humanos e em breve alguém da equipe entrará em contato com você.";
+  assert.equal(detectAssistantHandoffCommitment(realCommit), true);
+  assert.equal(detectAssistantHandoffCommitment("Já chamei um atendente da equipe para falar com você!"), true);
+
+  // Ofertas condicionais ou perguntas NAO devem acionar compromisso de handoff
+  const offer =
+    "Se preferir, posso solicitar que alguém da nossa equipe entre em contato com você agora mesmo. Como prefere seguir? 😊";
+  assert.equal(detectAssistantHandoffCommitment(offer), false);
+  assert.equal(detectAssistantHandoffCommitment("Nosso CRM permite transferir para atendimento humano quando quiser."), false);
 });

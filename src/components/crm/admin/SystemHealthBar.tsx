@@ -19,7 +19,7 @@ export function SystemHealthBar({
   if (!health && loading) {
     return (
       <div className="nw-health-strip" aria-busy="true" aria-label="Verificando saúde das integrações">
-        <span style={{ fontSize: "12px", color: "#94a3b8", display: "inline-flex", alignItems: "center", gap: "8px" }}>
+        <span style={{ fontSize: "12px", color: "#64748b", display: "inline-flex", alignItems: "center", gap: "8px" }}>
           <Activity size={14} className="nw-spin" /> Verificando estado real das integrações e IAs...
         </span>
       </div>
@@ -33,8 +33,8 @@ export function SystemHealthBar({
   return (
     <section className="nw-health-strip" aria-label="Indicadores reais de funcionamento">
       <div style={{ display: "flex", alignItems: "center", gap: "8px", marginRight: "4px" }}>
-        <Activity size={15} color="#ec4899" />
-        <span style={{ fontSize: "12px", fontWeight: 800, color: "#f8fafc", letterSpacing: "0.2px" }}>
+        <Activity size={15} color="#7c3aed" />
+        <span style={{ fontSize: "12px", fontWeight: 800, color: "#0f172a", letterSpacing: "0.2px" }}>
           Status Real:
         </span>
       </div>
@@ -85,16 +85,14 @@ export function SystemHealthBar({
         disabled={loading}
         aria-label="Atualizar status das integrações"
         title={`Última checagem: ${new Date(health.checkedAt).toLocaleTimeString("pt-BR")}`}
+        className="op-refresh"
         style={{
           marginLeft: "auto",
           display: "inline-flex",
           alignItems: "center",
           gap: "6px",
-          padding: "5px 10px",
+          padding: "5px 11px",
           borderRadius: "8px",
-          background: "rgba(255, 255, 255, 0.05)",
-          border: "1px solid rgba(255, 255, 255, 0.1)",
-          color: "#cbd5e1",
           fontSize: "11.5px",
           fontWeight: 600,
           cursor: "pointer"

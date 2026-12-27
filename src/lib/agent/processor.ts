@@ -16,7 +16,7 @@ import {
   handoffToHuman,
   resolveChannelForInstance
 } from "@/lib/crm/supabase-ingest";
-import { detectCustomerEscalation } from "./escalation";
+import { detectCustomerEscalation, detectAssistantHandoffCommitment } from "./escalation";
 import { getEffectiveTenantPlan, invalidateEffectivePlanCache } from "@/lib/crm/plans";
 import { resolveChannelSlot } from "@/lib/crm/whatsapp-slots";
 
@@ -491,6 +491,12 @@ export async function processWebhook(
         escText: string,
         escItems: Array<{ id: string; text: string }>
       ) => {
+        // Checa permissao de envio ANTES de mudar a conversa para mode="human",
+        // senao outboundAllowed enxerga o proprio handoff e bloqueia o aviso ao cliente.
+        if (deps.maySend && !(await deps.maySend(incoming))) {
+          await markItemsDone(escItems);
+          return false;
+        }
         const urgent = esc.isEscalation && (esc.sentiment === "urgent" || esc.sentiment === "frustrated");
         const convId = await (deps.handoff ?? handoffToHuman)(
           incoming.instance,
@@ -518,12 +524,6 @@ export async function processWebhook(
         }
 
         const escalationReply = !convId ? HANDOFF_FAILURE_REPLY : esc.customerReply || "Claro! 😊 Vou encaminhar nossa conversa para um atendente da equipe, que continuará com você.";
-        // B3: a escalacao tambem e um envio ao cliente. Sem esta checagem ela saia
-        // mesmo com a loja suspensa ou a conversa bloqueada.
-        if (deps.maySend && !(await deps.maySend(incoming))) {
-          await markItemsDone(escItems);
-          return false;
-        }
         await (deps.send ?? sendText)(incoming.number, escalationReply, cfg, incoming.instance);
         await markItemsDone(escItems);
         try {
@@ -538,16 +538,19 @@ export async function processWebhook(
 
       const combinedText = items.map(it => it.text.trim()).filter(Boolean).join("\n") || incoming.text;
 
-      // 6. Check for customer dissatisfaction, complaints, delays, refund demands or human handoff
-      const escalation = detectCustomerEscalation(combinedText);
-      const isUrgent = escalation.isEscalation && (escalation.sentiment === "urgent" || escalation.sentiment === "frustrated");
-
-      // 7. Check if conversation is already in human mode or channel paused
+      // 6. Fetch conversation context first so escalation can also recognize confirmations
+      // (e.g. "Faça", "Sim") to a human-handoff offer in the previous assistant message.
       const convContext = await (deps.fetchConvContext ?? fetchConversationContext)(incoming.instance, incoming.number, 10);
       if (convContext.channelStatus === "paused") {
         await clearInflightItems();
         return { status: "disabled", reason: "channel_paused_by_plan" };
       }
+
+      const lastAssistantMsg = [...(convContext.history ?? [])]
+        .reverse()
+        .find(m => m.role === "assistant")?.content;
+      const escalation = detectCustomerEscalation(combinedText, lastAssistantMsg);
+      const isUrgent = escalation.isEscalation && (escalation.sentiment === "urgent" || escalation.sentiment === "frustrated");
 
       if (convContext.mode === "human") {
         // Exclusively human attendance: NEVER consumes AI quota!
@@ -648,6 +651,7 @@ export async function processWebhook(
       try {
         const genStartMs = Date.now();
         let answer = "";
+        let commercialGuardHandedOff = false;
 
         if (isOutOfScopeRequest(combinedText, context)) {
           answer = buildOutOfScopeReply(context.storeName);
@@ -716,6 +720,7 @@ export async function processWebhook(
                 false,
                 "Informação comercial não confirmada na base — encaminhado para equipe"
               ).catch(() => null);
+              commercialGuardHandedOff = Boolean(transferred);
               if (!transferred) answer = HANDOFF_FAILURE_REPLY;
             }
           } catch {
@@ -812,9 +817,41 @@ export async function processWebhook(
           await persistOutboundInSupabase(incoming.instance, incoming.number, deliveredText, externalId);
         } catch {}
 
+        // Rede de seguranca: se a propria IA prometeu encaminhar/transferir para um
+        // consultor/atendente humano na resposta enviada, efetiva o handoff no banco
+        // imediatamente (mode="human", status="pending", crm_handoffs) para travar
+        // a IA e impedir que o encerramento automatico dispare.
+        let aiCommittedHandoff = commercialGuardHandedOff;
+        if (!aiCommittedHandoff && detectAssistantHandoffCommitment(answer)) {
+          aiCommittedHandoff = true;
+          const handoffConvId = await (deps.handoff ?? handoffToHuman)(
+            incoming.instance,
+            incoming.number,
+            false,
+            "IA encaminhou atendimento para equipe humana"
+          ).catch(() => null);
+          if (handoffConvId) {
+            try {
+              await redis.set(
+                `crm:escalation:${handoffConvId}`,
+                JSON.stringify({
+                  category: "human_request",
+                  reason: "IA encaminhou atendimento para equipe humana",
+                  sentiment: "neutral",
+                  priority: "high",
+                  text: combinedText.slice(0, 300),
+                  timestamp: new Date().toISOString()
+                }),
+                "EX",
+                86400 * 7
+              );
+            } catch {}
+          }
+        }
+
         // 12. Queue drain: check if consecutive messages arrived while AI was generating/sending
         let followUpContextHistory = [...(context.history ?? []), { role: "user" as const, content: combinedText }, { role: "assistant" as const, content: answer }];
-        try {
+        if (!aiCommittedHandoff) try {
           const hasLlen = typeof (redis as unknown as { llen?: unknown }).llen === "function";
           for (let drainPass = 0; hasLlen && drainPass < 3; drainPass++) {
             const remainingCount = await redis.llen(bufferKey);
@@ -834,7 +871,10 @@ export async function processWebhook(
               await clearInflightItems(extraItems);
               break;
             }
-            const extraEscalation = detectCustomerEscalation(extraText);
+            const lastDrainAssistantMsg = [...followUpContextHistory]
+              .reverse()
+              .find(m => m.role === "assistant")?.content;
+            const extraEscalation = detectCustomerEscalation(extraText, lastDrainAssistantMsg);
             if (extraEscalation.isEscalation) {
               await performEscalation(extraEscalation, extraText, extraItems);
               break;
@@ -924,6 +964,32 @@ export async function processWebhook(
               const deliveredFollowUp = followUpBubbles.slice(0, Math.max(1, followBubblesSent)).join("\n\n");
               await persistOutboundInSupabase(incoming.instance, incoming.number, deliveredFollowUp, extId);
               followUpContextHistory = [...followUpContextHistory, { role: "user", content: extraText }, { role: "assistant", content: followUp }];
+              if (detectAssistantHandoffCommitment(followUp)) {
+                const handoffConvId = await (deps.handoff ?? handoffToHuman)(
+                  incoming.instance,
+                  incoming.number,
+                  false,
+                  "IA encaminhou atendimento para equipe humana"
+                ).catch(() => null);
+                if (handoffConvId) {
+                  try {
+                    await redis.set(
+                      `crm:escalation:${handoffConvId}`,
+                      JSON.stringify({
+                        category: "human_request",
+                        reason: "IA encaminhou atendimento para equipe humana",
+                        sentiment: "neutral",
+                        priority: "high",
+                        text: extraText.slice(0, 300),
+                        timestamp: new Date().toISOString()
+                      }),
+                      "EX",
+                      86400 * 7
+                    );
+                  } catch {}
+                }
+                break;
+              }
             } finally {
               // So devolve a franquia quando NADA saiu. Se ao menos uma bolha chegou
               // ao cliente, a reserva fica (mesma regra do fluxo principal).

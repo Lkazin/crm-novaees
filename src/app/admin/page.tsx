@@ -41,30 +41,31 @@ import {
   Search, DollarSign, Users, AlertTriangle, ShieldAlert, LogOut, ChevronRight,
   Zap, Sparkles, Check, Copy, Edit3, Eye, History, Layers, Sliders, Info,
   CheckSquare, Square, Crown, Bot, BarChart3, MessageCircle, BookOpen, Mail, Lock, EyeOff, LogIn, X,
-  PanelLeftClose, PanelLeftOpen, Radio, Megaphone, Download, Activity
+  PanelLeftClose, PanelLeftOpen, Radio, Megaphone, Download, Activity, Menu
 } from "lucide-react";
 
 const brl = (n: number | null | undefined) =>
   n === null || n === undefined ? "—" : "R$ " + n.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-function FinCard({ label, value, hint, color = "#fff", unavailable, icon, trend }: {
+function FinCard({ label, value, hint, color = "#0f172a", unavailable, icon, trend }: {
   label: string; value: string | number; hint?: string; color?: string; unavailable?: boolean; icon?: React.ReactNode; trend?: string;
 }) {
+  const safeColor = color === "#fff" || color === "white" || color === "#ffffff" ? "#0f172a" : color;
   return (
     <div className="nw-metric-card" style={{ opacity: unavailable ? 0.65 : 1 }}>
       {icon && <div className="nw-metric-card-icon">{icon}</div>}
       <div>
-        <span style={{ fontSize: "11px", color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.6px", fontWeight: 700 }}>
+        <span style={{ fontSize: "11px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.6px", fontWeight: 700 }}>
           {label}
         </span>
-        <strong style={{ display: "block", fontSize: "26px", color: unavailable ? "#9ca3af" : color, marginTop: "6px", fontWeight: 800, letterSpacing: "-0.5px" }}>
+        <strong style={{ display: "block", fontSize: "26px", color: unavailable ? "#94a3b8" : safeColor, marginTop: "6px", fontWeight: 800, letterSpacing: "-0.5px" }}>
           {value}
         </strong>
       </div>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", marginTop: "2px" }}>
-        {hint && <small style={{ color: "#9ca3af", fontSize: "11px", lineHeight: 1.3 }}>{hint}</small>}
+        {hint && <small style={{ color: "#64748b", fontSize: "11.5px", lineHeight: 1.35 }}>{hint}</small>}
         {trend && (
-          <span style={{ fontSize: "10px", fontWeight: 800, padding: "2px 6px", borderRadius: "6px", background: "rgba(52, 211, 153, 0.15)", color: "#34d399", whiteSpace: "nowrap" }}>
+          <span style={{ fontSize: "10.5px", fontWeight: 800, padding: "2px 7px", borderRadius: "999px", background: "#ecfdf5", color: "#047857", border: "1px solid #a7f3d0", whiteSpace: "nowrap" }}>
             {trend}
           </span>
         )}
@@ -313,6 +314,7 @@ export default function AdminCRM() {
   const [clients, setClients] = useState<Client[]>([]);
   const [upgradeRequests, setUpgradeRequests] = useState<UpgradeRequestItem[]>([]);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     try {
@@ -738,6 +740,7 @@ export default function AdminCRM() {
   const navigateCrm = useCallback((tab: CrmTab) => {
     setCurrentNav("crm");
     setCrmActiveTab(tab);
+    setMobileMenuOpen(false);
     if (typeof window !== "undefined") {
       try {
         sessionStorage.setItem("crm_master_last_section", "crm");
@@ -784,6 +787,7 @@ export default function AdminCRM() {
 
   function navigateSection(section: MasterSection) {
     setCurrentNav(section);
+    setMobileMenuOpen(false);
     if (section === "security") {
       void fetchMasterRecoverySettings();
       void fetchClientRecoveryList();
@@ -2461,29 +2465,37 @@ export default function AdminCRM() {
   }
 
   return (
-    <div className="nw-layout-shell">
-      {/* MENU LATERAL FIXO MASTER (SIDEBAR) */}
-      <aside className={`nw-sidebar ${sidebarCollapsed ? "collapsed" : ""}`}>
+    <div className="nw-layout-shell nw-admin-light">
+      {mobileMenuOpen && (
+        <button
+          type="button"
+          className="nw-admin-mobile-backdrop"
+          aria-label="Fechar menu lateral"
+          onClick={() => setMobileMenuOpen(false)}
+        />
+      )}
+      {/* MENU LATERAL MINIMALISTA MASTER (SIDEBAR + DRAWER MOBILE) */}
+      <aside className={`nw-sidebar ${sidebarCollapsed ? "collapsed" : ""} ${mobileMenuOpen ? "mobile-open" : ""}`}>
         <div className="nw-sidebar-brand" style={{display: "flex", alignItems: "center", justifyContent: sidebarCollapsed ? "center" : "space-between", gap: "10px"}}>
           <div style={{display: "flex", alignItems: "center", gap: "10px", minWidth: 0}}>
             <img
               src="/novaes-crm-logo.jpg"
               alt="Novaes CRM IA"
               style={{
-                width: "38px",
-                height: "38px",
+                width: "36px",
+                height: "36px",
                 borderRadius: "10px",
                 objectFit: "cover",
-                border: "1px solid rgba(236, 72, 153, 0.4)",
-                boxShadow: "0 0 15px rgba(236, 72, 153, 0.3)",
+                border: "1px solid #ddd6fe",
+                boxShadow: "0 2px 8px rgba(124, 58, 237, 0.16)",
                 flexShrink: 0
               }}
             />
             <div className="nw-sidebar-brand-text">
-              <strong style={{display: "block", fontSize: "15px", color: "#fff", letterSpacing: "-0.3px", fontWeight: 800, whiteSpace: "nowrap"}}>
-                Novaes <span style={{background: "linear-gradient(90deg, #ec4899, #ef4444)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent"}}>CRM IA</span>
+              <strong style={{display: "block", fontSize: "15px", color: "#0f172a", letterSpacing: "-0.3px", fontWeight: 800, whiteSpace: "nowrap"}}>
+                Novaes <span style={{background: "linear-gradient(135deg, #7c3aed, #6d28d9)", WebkitBackgroundClip: "text", WebkitTextFillColor: "transparent"}}>CRM IA</span>
               </strong>
-              <small style={{display: "block", fontSize: "10px", color: "#f43f5e", fontWeight: 800, letterSpacing: "0.6px", textTransform: "uppercase"}}>
+              <small style={{display: "block", fontSize: "10px", color: "#7c3aed", fontWeight: 800, letterSpacing: "0.6px", textTransform: "uppercase"}}>
                 Painel Master
               </small>
             </div>
@@ -2497,13 +2509,21 @@ export default function AdminCRM() {
           >
             {sidebarCollapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
           </button>
+          <button
+            type="button"
+            className="nw-mobile-sidebar-close"
+            onClick={() => setMobileMenuOpen(false)}
+            aria-label="Fechar menu"
+          >
+            <X size={16} />
+          </button>
         </div>
 
-        {/* Navegação Master Simplificada e Sem Duplicações */}
+        {/* Navegação Master Minimalista */}
         <nav className="nw-sidebar-nav" aria-label="Menu do Master">
           {/* HUB 1: GESTÃO COMERCIAL */}
           <div className="nw-sidebar-group-header">
-            <Building2 size={13} style={{ color: "#ec4899" }}/>
+            <Building2 size={13} style={{ color: "#7c3aed" }}/>
             <span>Gestão Comercial</span>
           </div>
 
@@ -2514,12 +2534,12 @@ export default function AdminCRM() {
             title="Empresas, Clientes & Logins"
             onClick={() => navigateSection("clients")}
           >
-            <Building2 size={18}/>
+            <Building2 size={17}/>
             <span>Empresas &amp; Clientes</span>
             {sidebarCollapsed ? (
               clients.length > 0 && <span className="nw-nav-badge-dot" title={`${clients.length} lojas`} />
             ) : (
-              <span style={{marginLeft: "auto", background: "rgba(255,255,255,0.15)", padding: "2px 8px", borderRadius: "10px", fontSize: "11px", fontWeight: 700}}>
+              <span style={{marginLeft: "auto", background: "#f1f5f9", color: "#475569", border: "1px solid #e2e8f0", padding: "1px 8px", borderRadius: "999px", fontSize: "11px", fontWeight: 700}}>
                 {clients.length}
               </span>
             )}
@@ -2532,13 +2552,13 @@ export default function AdminCRM() {
             title="Faturamento & Métricas"
             onClick={() => navigateSection("kpis")}
           >
-            <DollarSign size={18}/>
+            <DollarSign size={17}/>
             <span>Faturamento &amp; Métricas</span>
             {overdueCount > 0 && (
               sidebarCollapsed ? (
-                <span className="nw-nav-badge-dot" style={{ background: "#ef4444", boxShadow: "0 0 6px #ef4444" }} title={`${overdueCount} em atraso`} />
+                <span className="nw-nav-badge-dot" style={{ background: "#ef4444" }} title={`${overdueCount} em atraso`} />
               ) : (
-                <span style={{marginLeft: "auto", background: "rgba(239, 68, 68, 0.2)", color: "#f87171", border: "1px solid rgba(239, 68, 68, 0.4)", padding: "2px 8px", borderRadius: "10px", fontSize: "11px", fontWeight: 800}}>
+                <span style={{marginLeft: "auto", background: "#fef2f2", color: "#b91c1c", border: "1px solid #fecaca", padding: "1px 8px", borderRadius: "999px", fontSize: "11px", fontWeight: 700}}>
                   {overdueCount} atraso{overdueCount > 1 ? "s" : ""}
                 </span>
               )
@@ -2552,10 +2572,10 @@ export default function AdminCRM() {
             title="Planos & Franquias"
             onClick={() => navigateSection("plans")}
           >
-            <CreditCard size={18}/>
+            <CreditCard size={17}/>
             <span>Planos &amp; Franquias</span>
             {!sidebarCollapsed && (
-              <span style={{marginLeft: "auto", background: "rgba(168, 85, 247, 0.2)", color: "#c084fc", padding: "2px 8px", borderRadius: "10px", fontSize: "11px", fontWeight: 700}}>
+              <span style={{marginLeft: "auto", background: "#f5f3ff", color: "#6d28d9", border: "1px solid #ddd6fe", padding: "1px 8px", borderRadius: "999px", fontSize: "11px", fontWeight: 700}}>
                 {plans.length}
               </span>
             )}
@@ -2568,38 +2588,38 @@ export default function AdminCRM() {
             title="Recargas & PIX"
             onClick={() => navigateSection("recharges")}
           >
-            <Coins size={18}/>
+            <Coins size={17}/>
             <span>Recargas &amp; PIX</span>
             {adminRecharges.filter(r => r.status === "pending").length > 0 ? (
               sidebarCollapsed ? (
-                <span className="nw-nav-badge-dot" style={{ background: "#f59e0b", boxShadow: "0 0 6px #f59e0b" }} title={`${adminRecharges.filter(r => r.status === "pending").length} pendente(s)`} />
+                <span className="nw-nav-badge-dot" style={{ background: "#f59e0b" }} title={`${adminRecharges.filter(r => r.status === "pending").length} pendente(s)`} />
               ) : (
                 <span style={{
                   marginLeft: "auto",
-                  background: "rgba(245, 158, 11, 0.2)",
-                  color: "#fcd34d",
-                  border: "1px solid rgba(245, 158, 11, 0.4)",
-                  padding: "2px 8px",
-                  borderRadius: "10px",
+                  background: "#fffbeb",
+                  color: "#b45309",
+                  border: "1px solid #fde68a",
+                  padding: "1px 8px",
+                  borderRadius: "999px",
                   fontSize: "11px",
-                  fontWeight: 800
+                  fontWeight: 700
                 }}>
                   {adminRecharges.filter(r => r.status === "pending").length} pendente{adminRecharges.filter(r => r.status === "pending").length > 1 ? "s" : ""}
                 </span>
               )
             ) : !sidebarCollapsed ? (
-              <span style={{marginLeft: "auto", background: "rgba(0, 219, 140, 0.15)", color: "#00db8c", padding: "2px 8px", borderRadius: "10px", fontSize: "11px", fontWeight: 700}}>
+              <span style={{marginLeft: "auto", background: "#ecfdf5", color: "#047857", border: "1px solid #a7f3d0", padding: "1px 8px", borderRadius: "999px", fontSize: "11px", fontWeight: 700}}>
                 {adminRecharges.filter(r => r.status === "paid").length}
               </span>
             ) : null}
           </button>
 
           {/* DIVISOR DE GRUPO */}
-          <div style={{height: "1px", background: "rgba(255,255,255,0.08)", margin: "10px 4px"}}/>
+          <div style={{height: "1px", background: "#f1f5f9", margin: "8px 4px"}}/>
 
           {/* HUB 2: SISTEMA & IA */}
           <div className="nw-sidebar-group-header">
-            <BrainCircuit size={13} style={{ color: "#a855f7" }}/>
+            <BrainCircuit size={13} style={{ color: "#7c3aed" }}/>
             <span>Sistema &amp; IA</span>
           </div>
 
@@ -2610,7 +2630,7 @@ export default function AdminCRM() {
             title="Provedores de IA & OmniRoute"
             onClick={() => navigateSection("providers")}
           >
-            <BrainCircuit size={18}/>
+            <BrainCircuit size={17}/>
             <span>Provedores de IA</span>
           </button>
 
@@ -2621,22 +2641,22 @@ export default function AdminCRM() {
             title="Segurança & Recuperação de Senha"
             onClick={() => navigateSection("security")}
           >
-            <KeyRound size={18}/>
+            <KeyRound size={17}/>
             <span>Recuperação de Senha</span>
             {masterRecoveryVerified ? (
-              !sidebarCollapsed && <span style={{marginLeft: "auto", color: "#34d399", fontSize: "11px", fontWeight: 700}}>✅ Ativo</span>
+              !sidebarCollapsed && <span style={{marginLeft: "auto", color: "#047857", background: "#ecfdf5", border: "1px solid #a7f3d0", padding: "1px 7px", borderRadius: "999px", fontSize: "10.5px", fontWeight: 700}}>Ativo</span>
             ) : (
-              !sidebarCollapsed && <span style={{marginLeft: "auto", color: "#f59e0b", fontSize: "11px", fontWeight: 700}}>⚠️ Pendente</span>
+              !sidebarCollapsed && <span style={{marginLeft: "auto", color: "#b45309", background: "#fffbeb", border: "1px solid #fde68a", padding: "1px 7px", borderRadius: "999px", fontSize: "10.5px", fontWeight: 700}}>Pendente</span>
             )}
           </button>
 
           {/* DIVISOR DE GRUPO */}
-          <div style={{height: "1px", background: "rgba(255,255,255,0.08)", margin: "10px 4px"}}/>
+          <div style={{height: "1px", background: "#f1f5f9", margin: "8px 4px"}}/>
 
           {/* HUB 3: CRM PRÓPRIO — OPERAÇÃO NOVAESWEB */}
           <div className="nw-sidebar-group-header">
-            <Crown size={13} style={{ color: "#ec4899" }}/>
-            <span style={{ color: "#ec4899" }}>Operação Própria</span>
+            <Crown size={13} style={{ color: "#7c3aed" }}/>
+            <span style={{ color: "#6d28d9" }}>Operação Própria</span>
           </div>
 
           <button
@@ -2646,10 +2666,10 @@ export default function AdminCRM() {
             title="CRM NovaesWeb (Atendimentos, WhatsApp e IA)"
             onClick={() => navigateCrm(crmActiveTab || "atendimentos")}
           >
-            <MessageCircle size={18}/>
+            <MessageCircle size={17}/>
             <span>CRM NovaesWeb</span>
             {!sidebarCollapsed && (
-              <span style={{ marginLeft: "auto", fontSize: "10px", color: "#34d399", background: "rgba(52,211,153,0.15)", border: "1px solid rgba(52,211,153,0.3)", padding: "1px 7px", borderRadius: "8px", fontWeight: 700 }}>
+              <span style={{ marginLeft: "auto", fontSize: "10.5px", color: "#047857", background: "#ecfdf5", border: "1px solid #a7f3d0", padding: "1px 7px", borderRadius: "999px", fontWeight: 700 }}>
                 Ativo
               </span>
             )}
@@ -2659,17 +2679,17 @@ export default function AdminCRM() {
         {/* Rodapé da Sidebar Master */}
         <div className="nw-sidebar-footer">
           <div style={{
-            background: "rgba(244, 63, 94, 0.08)",
-            border: "1px solid rgba(244, 63, 94, 0.25)",
+            background: "#f5f3ff",
+            border: "1px solid #ddd6fe",
             borderRadius: "12px",
             padding: "10px 12px",
             fontSize: "12px"
           }}>
-            <div style={{display: "flex", alignItems: "center", gap: "8px", color: "#f43f5e", fontWeight: 700, marginBottom: "4px"}}>
+            <div style={{display: "flex", alignItems: "center", gap: "7px", color: "#6d28d9", fontWeight: 700, marginBottom: "3px"}}>
               <ShieldCheck size={15}/> Central Master
             </div>
-            <p style={{margin: 0, color: "#9ca3af", fontSize: "11px", lineHeight: "1.4"}}>
-              Acesso restrito e irrestrito da administração.
+            <p style={{margin: 0, color: "#64748b", fontSize: "11px", lineHeight: "1.4"}}>
+              Administração geral da plataforma.
             </p>
           </div>
 
@@ -2677,37 +2697,43 @@ export default function AdminCRM() {
             type="button"
             onClick={handleMasterLogout}
             title="Sair do Master"
+            className="op-refresh"
             style={{
               width: "100%",
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
               gap: "8px",
-              padding: "10px",
+              padding: "9px 10px",
               borderRadius: "10px",
-              background: "rgba(255,255,255,0.05)",
-              border: "1px solid rgba(255,255,255,0.1)",
-              color: "#e2e8f0",
               fontSize: "13px",
               fontWeight: 600,
               cursor: "pointer"
             }}
           >
-            <LogOut size={16}/> {!sidebarCollapsed && <span>Sair do Master</span>}
+            <LogOut size={15}/> {!sidebarCollapsed && <span>Sair do Master</span>}
           </button>
         </div>
       </aside>
 
       {/* ÁREA PRINCIPAL MASTER */}
       <main className="nw-main-content">
-        {/* TOPBAR EXECUTIVA MASTER (REDESIGN) */}
+        {/* TOPBAR EXECUTIVA MASTER */}
         <header className="nw-topbar">
           <div className="nw-topbar-left">
+            <button
+              type="button"
+              className="nw-mobile-menu-btn"
+              onClick={() => setMobileMenuOpen(true)}
+              aria-label="Abrir menu de navegação"
+            >
+              <Menu size={19} />
+            </button>
             <div className="nw-breadcrumb">
               <span className="nw-breadcrumb-root">
-                <ShieldCheck size={14} style={{ color: "#ec4899" }} /> Master
+                <ShieldCheck size={14} style={{ color: "#7c3aed" }} /> Master
               </span>
-              <ChevronRight size={14} style={{ color: "#64748b" }} />
+              <ChevronRight size={14} style={{ color: "#94a3b8" }} />
               <span className="nw-breadcrumb-current">{MASTER_SECTIONS[currentNav].title}</span>
             </div>
           </div>
@@ -2792,10 +2818,10 @@ export default function AdminCRM() {
         {currentNav !== "crm" && (
           <div style={{display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "20px", flexWrap: "wrap", gap: "16px"}}>
             <div>
-              <h1 style={{fontSize: "28px", fontWeight: 800, margin: "0 0 6px", letterSpacing: "-0.5px"}}>
+              <h1 style={{fontSize: "26px", fontWeight: 800, margin: "0 0 5px", letterSpacing: "-0.5px", color: "#0f172a"}}>
                 {MASTER_SECTIONS[currentNav].title}
               </h1>
-              <p style={{color: "#c2bed4", margin: 0, fontSize: "14px"}}>
+              <p style={{color: "#64748b", margin: 0, fontSize: "14px"}}>
                 {MASTER_SECTIONS[currentNav].description}
               </p>
             </div>
@@ -2919,12 +2945,13 @@ export default function AdminCRM() {
             style={{
               display: "inline-flex",
               flexWrap: "wrap",
-              gap: "8px",
-              padding: "6px",
+              gap: "6px",
+              padding: "5px",
               marginBottom: "20px",
-              borderRadius: "14px",
-              background: "rgba(255, 255, 255, 0.04)",
-              border: "1px solid rgba(255, 255, 255, 0.09)"
+              borderRadius: "12px",
+              background: "#ffffff",
+              border: "1px solid #e2e8f0",
+              boxShadow: "0 1px 3px rgba(15, 23, 42, 0.04)"
             }}
           >
             {([
@@ -2944,13 +2971,13 @@ export default function AdminCRM() {
                     display: "inline-flex",
                     alignItems: "center",
                     gap: "8px",
-                    padding: "9px 16px",
-                    borderRadius: "10px",
-                    border: active ? "1px solid rgba(236, 72, 153, 0.5)" : "1px solid transparent",
-                    background: active ? "linear-gradient(135deg, rgba(236, 72, 153, 0.25), rgba(168, 85, 247, 0.25))" : "transparent",
-                    color: active ? "#fff" : "#cbd5e1",
+                    padding: "8px 15px",
+                    borderRadius: "9px",
+                    border: active ? "1px solid #6d28d9" : "1px solid transparent",
+                    background: active ? "linear-gradient(135deg, #7c3aed, #6d28d9)" : "transparent",
+                    color: active ? "#ffffff" : "#475569",
                     fontSize: "13px",
-                    fontWeight: active ? 800 : 600,
+                    fontWeight: active ? 700 : 600,
                     cursor: "pointer"
                   }}
                 >
@@ -2961,8 +2988,8 @@ export default function AdminCRM() {
                     borderRadius: "999px",
                     fontSize: "11px",
                     fontWeight: 700,
-                    background: active ? "rgba(255,255,255,0.18)" : "rgba(255,255,255,0.08)",
-                    color: active ? "#fff" : "#94a3b8"
+                    background: active ? "rgba(255,255,255,0.22)" : "#f1f5f9",
+                    color: active ? "#ffffff" : "#64748b"
                   }}>
                     {tab.count}
                   </span>
@@ -2990,11 +3017,11 @@ export default function AdminCRM() {
               marginBottom: "22px",
               padding: "18px 22px",
               border: "1px solid rgba(245, 158, 11, 0.5)",
-              background: "rgba(45, 28, 10, 0.45)"
+              background: "#fffbeb"
             }}
           >
             <div style={{display: "flex", alignItems: "center", gap: "10px", marginBottom: "12px"}}>
-              <Sparkles size={20} color="#fbbf24"/>
+              <Sparkles size={20} color="#b45309"/>
               <h3 style={{margin: 0, fontSize: "16px", fontWeight: 800, color: "#fef08a"}}>
                 Solicitações de Upgrade Pendentes ({upgradeRequests.filter(r => r.status === "pending").length})
               </h3>
@@ -3018,7 +3045,7 @@ export default function AdminCRM() {
                     }}
                   >
                     <div>
-                      <strong style={{color: "#fff", fontSize: "14px"}}>
+                      <strong style={{color: "#0f172a", fontSize: "14px"}}>
                         {reqItem.storeName}
                       </strong>{" "}
                       {reqItem.reason?.includes("IMPLANTAÇÃO VIP") && (
@@ -3038,12 +3065,12 @@ export default function AdminCRM() {
                           ⭐ IMPLANTAÇÃO VIP (+R$ 197)
                         </span>
                       )}
-                      <span style={{fontSize: "12px", color: "#cbd5e1"}}>
+                      <span style={{fontSize: "12px", color: "#475569"}}>
                         solicitou upgrade de <strong>{reqItem.currentPlanName}</strong> para{" "}
-                        <strong style={{color: "#ec4899"}}>{reqItem.targetPlanName}</strong>
+                        <strong style={{color: "#7c3aed"}}>{reqItem.targetPlanName}</strong>
                       </span>
                       {reqItem.reason && (
-                        <small style={{display: "block", color: "#9ca3af", marginTop: "3px"}}>
+                        <small style={{display: "block", color: "#64748b", marginTop: "3px"}}>
                           Motivo/Recurso desejado: {reqItem.reason}
                         </small>
                       )}
@@ -3097,42 +3124,42 @@ export default function AdminCRM() {
             {/* CARDS DE RESUMO DE CLIENTES */}
             <div style={{display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "16px", marginBottom: "24px"}}>
               <div className="op-card" style={{padding: "18px"}}>
-                <span style={{fontSize: "12px", color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.5px"}}>Total de Clientes</span>
-                <strong style={{display: "block", fontSize: "28px", color: "white", marginTop: "4px"}}>{customers.length}</strong>
-                <small style={{color: "#ec4899", fontSize: "12px"}}>Titulares responsáveis cadastrados</small>
+                <span style={{fontSize: "12px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px"}}>Total de Clientes</span>
+                <strong style={{display: "block", fontSize: "28px", color: "#0f172a", marginTop: "4px"}}>{customers.length}</strong>
+                <small style={{color: "#7c3aed", fontSize: "12px"}}>Titulares responsáveis cadastrados</small>
               </div>
 
               <div className="op-card" style={{padding: "18px"}}>
-                <span style={{fontSize: "12px", color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.5px"}}>Aguardando Empresa</span>
-                <strong style={{display: "block", fontSize: "28px", color: "#fbbf24", marginTop: "4px"}}>
+                <span style={{fontSize: "12px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px"}}>Aguardando Empresa</span>
+                <strong style={{display: "block", fontSize: "28px", color: "#b45309", marginTop: "4px"}}>
                   {customers.filter(c => c.linkedStores.length === 0).length}
                 </strong>
-                <small style={{color: "#fbbf24", fontSize: "12px"}}>Prontos para criar loja na Etapa 2</small>
+                <small style={{color: "#b45309", fontSize: "12px"}}>Prontos para criar loja na Etapa 2</small>
               </div>
 
               <div className="op-card" style={{padding: "18px"}}>
-                <span style={{fontSize: "12px", color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.5px"}}>Com Empresa Ativa</span>
-                <strong style={{display: "block", fontSize: "28px", color: "#00db8c", marginTop: "4px"}}>
+                <span style={{fontSize: "12px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px"}}>Com Empresa Ativa</span>
+                <strong style={{display: "block", fontSize: "28px", color: "#059669", marginTop: "4px"}}>
                   {customers.filter(c => c.linkedStores.length > 0).length}
                 </strong>
-                <small style={{color: "#00db8c", fontSize: "12px"}}>Vinculados a 1 ou mais lojas</small>
+                <small style={{color: "#059669", fontSize: "12px"}}>Vinculados a 1 ou mais lojas</small>
               </div>
 
               <div className="op-card" style={{padding: "18px"}}>
-                <span style={{fontSize: "12px", color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.5px"}}>Multi-Empresas</span>
-                <strong style={{display: "block", fontSize: "28px", color: "#a855f7", marginTop: "4px"}}>
+                <span style={{fontSize: "12px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px"}}>Multi-Empresas</span>
+                <strong style={{display: "block", fontSize: "28px", color: "#7c3aed", marginTop: "4px"}}>
                   {customers.filter(c => c.linkedStores.length > 1).length}
                 </strong>
-                <small style={{color: "#a855f7", fontSize: "12px"}}>Responsáveis por múltiplas lojas</small>
+                <small style={{color: "#7c3aed", fontSize: "12px"}}>Responsáveis por múltiplas lojas</small>
               </div>
             </div>
 
             {/* FORMULÁRIO COMERCIAL DE CLIENTE RESPONSÁVEL (ETAPA 1 — SEM SENHA/LOGIN) */}
             {customerFormOpen && (
-              <div className="op-card" style={{padding: "26px", marginBottom: "26px", border: "1px solid #ec4899", boxShadow: "0 8px 30px rgba(236,72,153,0.15)"}}>
+              <div className="op-card" style={{padding: "26px", marginBottom: "26px", border: "1px solid #7c3aed", boxShadow: "0 8px 30px rgba(124, 58, 237,0.15)"}}>
                 <div style={{display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "18px"}}>
                   <div style={{display: "flex", alignItems: "center", gap: "10px"}}>
-                    <Users size={22} color="#ec4899"/>
+                    <Users size={22} color="#7c3aed"/>
                     <h3 style={{margin: 0, fontSize: "20px", fontWeight: 800}}>
                       {editingCustomerId ? "Editar Cliente Responsável" : "1. Cadastrar Cliente Responsável (Dados Comerciais)"}
                     </h3>
@@ -3142,7 +3169,7 @@ export default function AdminCRM() {
                   </button>
                 </div>
 
-                <p style={{fontSize: "13px", color: "#aba8bf", margin: "0 0 18px", lineHeight: "1.5"}}>
+                <p style={{fontSize: "13px", color: "#64748b", margin: "0 0 18px", lineHeight: "1.5"}}>
                   Cadastre apenas os dados comerciais do titular responsável (sem criar senha e sem exigir empresa neste momento). Depois, selecione este cliente em <strong>2. Empresas &amp; Lojas</strong>.
                 </p>
 
@@ -3155,7 +3182,7 @@ export default function AdminCRM() {
                       value={customerFullName}
                       onChange={e => setCustomerFullName(e.target.value)}
                       required
-                      style={{width: "100%", padding: "12px", borderRadius: "8px", border: "1px solid #443c5e", background: "#121222", color: "white"}}
+                      style={{width: "100%", padding: "12px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0f172a"}}
                     />
                   </div>
 
@@ -3167,7 +3194,7 @@ export default function AdminCRM() {
                       value={customerEmail}
                       onChange={e => setCustomerEmail(e.target.value)}
                       required
-                      style={{width: "100%", padding: "12px", borderRadius: "8px", border: "1px solid #443c5e", background: "#121222", color: "white"}}
+                      style={{width: "100%", padding: "12px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0f172a"}}
                     />
                   </div>
 
@@ -3178,7 +3205,7 @@ export default function AdminCRM() {
                       placeholder="Ex: 51981964238"
                       value={customerWhatsapp}
                       onChange={e => setCustomerWhatsapp(e.target.value)}
-                      style={{width: "100%", padding: "12px", borderRadius: "8px", border: "1px solid #443c5e", background: "#121222", color: "white"}}
+                      style={{width: "100%", padding: "12px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0f172a"}}
                     />
                   </div>
 
@@ -3189,7 +3216,7 @@ export default function AdminCRM() {
                       placeholder="000.000.000-00 ou 00.000.000/0000-00"
                       value={customerDocument}
                       onChange={e => setCustomerDocument(e.target.value)}
-                      style={{width: "100%", padding: "12px", borderRadius: "8px", border: "1px solid #443c5e", background: "#121222", color: "white"}}
+                      style={{width: "100%", padding: "12px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0f172a"}}
                     />
                   </div>
 
@@ -3200,7 +3227,7 @@ export default function AdminCRM() {
                       placeholder="Ex: Sócio proprietário da rede de pizzarias, atendimento preferencial pelo WhatsApp"
                       value={customerNotes}
                       onChange={e => setCustomerNotes(e.target.value)}
-                      style={{width: "100%", padding: "12px", borderRadius: "8px", border: "1px solid #443c5e", background: "#121222", color: "white"}}
+                      style={{width: "100%", padding: "12px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0f172a"}}
                     />
                   </div>
 
@@ -3226,7 +3253,7 @@ export default function AdminCRM() {
                   placeholder="Pesquisar cliente por nome, e-mail, WhatsApp ou CPF/CNPJ..."
                   value={customerSearchTerm}
                   onChange={e => setCustomerSearchTerm(e.target.value)}
-                  style={{width: "100%", padding: "12px 14px 12px 42px", borderRadius: "10px", border: "1px solid #332b49", background: "#151222", color: "white", fontSize: "14px"}}
+                  style={{width: "100%", padding: "12px 14px 12px 42px", borderRadius: "10px", border: "1px solid #e2e8f0", background: "#f8fafc", color: "#0f172a", fontSize: "14px"}}
                 />
               </div>
 
@@ -3305,7 +3332,7 @@ export default function AdminCRM() {
                       <div style={{display: "flex", alignItems: "center", gap: "16px", minWidth: "260px"}}>
                         <div style={{
                           width: "48px", height: "48px", borderRadius: "12px",
-                          background: hasStores ? "rgba(0,219,140,0.15)" : "rgba(236,72,153,0.15)",
+                          background: hasStores ? "rgba(0,219,140,0.15)" : "rgba(124, 58, 237,0.15)",
                           display: "grid", placeItems: "center",
                           color: hasStores ? "#00db8c" : "#ec4899",
                           fontWeight: 800, fontSize: "18px"
@@ -3315,7 +3342,7 @@ export default function AdminCRM() {
 
                         <div>
                           <div style={{display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap"}}>
-                            <strong style={{fontSize: "17px", color: "white"}}>{cust.name}</strong>
+                            <strong style={{fontSize: "17px", color: "#0f172a"}}>{cust.name}</strong>
                             <span style={{
                               background: hasStores ? "rgba(0,219,140,0.2)" : "rgba(251,191,36,0.2)",
                               color: hasStores ? "#00db8c" : "#fbbf24",
@@ -3332,10 +3359,10 @@ export default function AdminCRM() {
                             </span>
                           </div>
 
-                          <div style={{display: "flex", alignItems: "center", gap: "14px", marginTop: "4px", fontSize: "13px", color: "#c4bed6", flexWrap: "wrap"}}>
-                            <span>E-mail: <strong style={{color: "#fff"}}>{cust.email}</strong></span>
+                          <div style={{display: "flex", alignItems: "center", gap: "14px", marginTop: "4px", fontSize: "13px", color: "#475569", flexWrap: "wrap"}}>
+                            <span>E-mail: <strong style={{color: "#0f172a"}}>{cust.email}</strong></span>
                             {cust.whatsapp && (
-                              <span>• WhatsApp: <strong style={{color: "#00db8c"}}>{cust.whatsapp}</strong></span>
+                              <span>• WhatsApp: <strong style={{color: "#059669"}}>{cust.whatsapp}</strong></span>
                             )}
                             {cust.document && (
                               <span>• CPF/CNPJ: <strong>{cust.document}</strong></span>
@@ -3343,15 +3370,15 @@ export default function AdminCRM() {
                           </div>
 
                           {cust.notes && (
-                            <div style={{marginTop: "4px", fontSize: "12px", color: "#9ca3af"}}>
+                            <div style={{marginTop: "4px", fontSize: "12px", color: "#64748b"}}>
                               Nota: {cust.notes}
                             </div>
                           )}
 
                           <div style={{marginTop: "8px", display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap"}}>
-                            <span style={{fontSize: "12px", color: "#8e87a2"}}>Empresas vinculadas:</span>
+                            <span style={{fontSize: "12px", color: "#64748b"}}>Empresas vinculadas:</span>
                             {cust.linkedStores.length === 0 ? (
-                              <span style={{fontSize: "11.5px", color: "#fbbf24", background: "rgba(251,191,36,0.1)", padding: "2px 8px", borderRadius: "6px"}}>
+                              <span style={{fontSize: "11.5px", color: "#b45309", background: "rgba(251,191,36,0.1)", padding: "2px 8px", borderRadius: "6px"}}>
                                 Nenhuma empresa criada ainda
                               </span>
                             ) : (
@@ -3407,29 +3434,29 @@ export default function AdminCRM() {
             {/* CARDS DE RESUMO DE USUÁRIOS */}
             <div style={{display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "16px", marginBottom: "24px"}}>
               <div className="op-card" style={{padding: "18px"}}>
-                <span style={{fontSize: "12px", color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.5px"}}>Total de Logins</span>
-                <strong style={{display: "block", fontSize: "28px", color: "white", marginTop: "4px"}}>{users.length}</strong>
-                <small style={{color: "#a855f7", fontSize: "12px"}}>Acessos autenticados no sistema</small>
+                <span style={{fontSize: "12px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px"}}>Total de Logins</span>
+                <strong style={{display: "block", fontSize: "28px", color: "#0f172a", marginTop: "4px"}}>{users.length}</strong>
+                <small style={{color: "#7c3aed", fontSize: "12px"}}>Acessos autenticados no sistema</small>
               </div>
 
               <div className="op-card" style={{padding: "18px"}}>
-                <span style={{fontSize: "12px", color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.5px"}}>Aguardando Loja</span>
-                <strong style={{display: "block", fontSize: "28px", color: "#fbbf24", marginTop: "4px"}}>
+                <span style={{fontSize: "12px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px"}}>Aguardando Loja</span>
+                <strong style={{display: "block", fontSize: "28px", color: "#b45309", marginTop: "4px"}}>
                   {users.filter(u => u.status === "waiting_store").length}
                 </strong>
-                <small style={{color: "#fbbf24", fontSize: "12px"}}>Login sem empresa vinculada</small>
+                <small style={{color: "#b45309", fontSize: "12px"}}>Login sem empresa vinculada</small>
               </div>
 
               <div className="op-card" style={{padding: "18px"}}>
-                <span style={{fontSize: "12px", color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.5px"}}>Lojas Vinculadas</span>
-                <strong style={{display: "block", fontSize: "28px", color: "#00db8c", marginTop: "4px"}}>
+                <span style={{fontSize: "12px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px"}}>Lojas Vinculadas</span>
+                <strong style={{display: "block", fontSize: "28px", color: "#059669", marginTop: "4px"}}>
                   {users.filter(u => u.status === "linked").length}
                 </strong>
-                <small style={{color: "#00db8c", fontSize: "12px"}}>Operando empresas ativas</small>
+                <small style={{color: "#059669", fontSize: "12px"}}>Operando empresas ativas</small>
               </div>
 
               <div className="op-card" style={{padding: "18px"}}>
-                <span style={{fontSize: "12px", color: "#9ca3af", textTransform: "uppercase", letterSpacing: "0.5px"}}>Acessos Bloqueados</span>
+                <span style={{fontSize: "12px", color: "#64748b", textTransform: "uppercase", letterSpacing: "0.5px"}}>Acessos Bloqueados</span>
                 <strong style={{display: "block", fontSize: "28px", color: "#f43f5e", marginTop: "4px"}}>
                   {users.filter(u => u.status === "blocked").length}
                 </strong>
@@ -3442,7 +3469,7 @@ export default function AdminCRM() {
               <div className="op-card" style={{padding: "26px", marginBottom: "26px", border: "1px solid #a855f7", boxShadow: "0 8px 30px rgba(168,85,247,0.15)"}}>
                 <div style={{display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "18px"}}>
                   <div style={{display: "flex", alignItems: "center", gap: "10px"}}>
-                    <UserPlus size={22} color="#a855f7"/>
+                    <UserPlus size={22} color="#7c3aed"/>
                     <h3 style={{margin: 0, fontSize: "20px", fontWeight: 800}}>3. Criar Login &amp; Vincular Acesso à Empresa</h3>
                   </div>
                   <button type="button" className="op-refresh" onClick={() => setUserFormOpen(false)} style={{padding: "4px 12px", fontSize: "12px"}}>
@@ -3450,15 +3477,15 @@ export default function AdminCRM() {
                   </button>
                 </div>
 
-                <p style={{fontSize: "13px", color: "#aba8bf", margin: "0 0 18px", lineHeight: "1.5"}}>
+                <p style={{fontSize: "13px", color: "#64748b", margin: "0 0 18px", lineHeight: "1.5"}}>
                   Selecione a empresa criada na Etapa 2, defina a senha de acesso do cliente e configure o perfil e as permissões de operação. Um mesmo cliente pode acessar múltiplas empresas com segurança.
                 </p>
 
                 <form onSubmit={handleCreateUser} style={{display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "18px"}}>
                   {/* SELETOR DE EMPRESA / LOJA PARA VINCULAR O LOGIN */}
                   <div style={{gridColumn: "1 / -1", background: "rgba(168,85,247,0.08)", border: "1px solid rgba(168,85,247,0.3)", borderRadius: "10px", padding: "16px"}}>
-                    <label style={{fontSize: "13px", fontWeight: 700, color: "#fff", display: "flex", alignItems: "center", gap: "6px", marginBottom: "8px"}}>
-                      <Building2 size={16} color="#a855f7"/> Empresa / Loja para Vincular o Acesso
+                    <label style={{fontSize: "13px", fontWeight: 700, color: "#0f172a", display: "flex", alignItems: "center", gap: "6px", marginBottom: "8px"}}>
+                      <Building2 size={16} color="#7c3aed"/> Empresa / Loja para Vincular o Acesso
                     </label>
                     <select
                       value={selectedLoginTenantId}
@@ -3479,7 +3506,7 @@ export default function AdminCRM() {
                           setUserWhatsapp(foundStore.businessDetails?.businessWhatsapp || foundCust?.whatsapp || "");
                         }
                       }}
-                      style={{width: "100%", padding: "12px", borderRadius: "8px", border: "1px solid #443c5e", background: "#121222", color: "white", fontSize: "14px"}}
+                      style={{width: "100%", padding: "12px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0f172a", fontSize: "14px"}}
                     >
                       <option value="">-- Selecione a Empresa / Loja Criada --</option>
                       {clients.filter(c => !c.isMasterOwnTenant).map(c => (
@@ -3498,7 +3525,7 @@ export default function AdminCRM() {
                       value={userFullName}
                       onChange={e => setUserFullName(e.target.value)}
                       required
-                      style={{width: "100%", padding: "12px", borderRadius: "8px", border: "1px solid #443c5e", background: "#121222", color: "white"}}
+                      style={{width: "100%", padding: "12px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0f172a"}}
                     />
                   </div>
 
@@ -3510,7 +3537,7 @@ export default function AdminCRM() {
                       value={userEmail}
                       onChange={e => setUserEmail(e.target.value)}
                       required
-                      style={{width: "100%", padding: "12px", borderRadius: "8px", border: "1px solid #443c5e", background: "#121222", color: "white"}}
+                      style={{width: "100%", padding: "12px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0f172a"}}
                     />
                   </div>
 
@@ -3522,9 +3549,9 @@ export default function AdminCRM() {
                       value={userWhatsapp}
                       onChange={e => setUserWhatsapp(e.target.value)}
                       required
-                      style={{width: "100%", padding: "12px", borderRadius: "8px", border: "1px solid #443c5e", background: "#121222", color: "white"}}
+                      style={{width: "100%", padding: "12px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0f172a"}}
                     />
-                    <small style={{color: "#8e87a2", fontSize: "11px"}}>Usado para envio de códigos de recuperação e avisos de acesso.</small>
+                    <small style={{color: "#64748b", fontSize: "11px"}}>Usado para envio de códigos de recuperação e avisos de acesso.</small>
                   </div>
 
                   <div>
@@ -3536,7 +3563,7 @@ export default function AdminCRM() {
                         setUserAccessRole(r);
                         setUserPermissions(applyRolePresetPermissions(r));
                       }}
-                      style={{width: "100%", padding: "12px", borderRadius: "8px", border: "1px solid #443c5e", background: "#121222", color: "white"}}
+                      style={{width: "100%", padding: "12px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0f172a"}}
                     >
                       <option value="owner">Titular / Proprietário (Acesso Total)</option>
                       <option value="admin">Administrador / Gerente</option>
@@ -3546,12 +3573,12 @@ export default function AdminCRM() {
                   </div>
 
                   {/* PERMISSÕES GRANULARES DO ACESSO */}
-                  <div style={{gridColumn: "1 / -1", background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "10px", padding: "14px 16px"}}>
-                    <span style={{fontSize: "12px", fontWeight: 700, color: "#cbd5e1", textTransform: "uppercase", letterSpacing: "0.5px", display: "block", marginBottom: "10px"}}>
+                  <div style={{gridColumn: "1 / -1", background: "#f8fafc", border: "1px solid #e2e8f0", borderRadius: "10px", padding: "14px 16px"}}>
+                    <span style={{fontSize: "12px", fontWeight: 700, color: "#475569", textTransform: "uppercase", letterSpacing: "0.5px", display: "block", marginBottom: "10px"}}>
                       Permissões Liberadas neste Acesso
                     </span>
                     <div style={{display: "flex", flexWrap: "wrap", gap: "16px"}}>
-                      <label style={{display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#e2e8f0", cursor: "pointer"}}>
+                      <label style={{display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#334155", cursor: "pointer"}}>
                         <input
                           type="checkbox"
                           checked={userPermissions.canManageAi}
@@ -3559,7 +3586,7 @@ export default function AdminCRM() {
                         />
                         Treinar IA &amp; Base de Conhecimento
                       </label>
-                      <label style={{display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#e2e8f0", cursor: "pointer"}}>
+                      <label style={{display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#334155", cursor: "pointer"}}>
                         <input
                           type="checkbox"
                           checked={userPermissions.canManageWhatsapp}
@@ -3567,7 +3594,7 @@ export default function AdminCRM() {
                         />
                         Conectar WhatsApp &amp; Atender Chat
                       </label>
-                      <label style={{display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#e2e8f0", cursor: "pointer"}}>
+                      <label style={{display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#334155", cursor: "pointer"}}>
                         <input
                           type="checkbox"
                           checked={userPermissions.canManageTeam}
@@ -3575,7 +3602,7 @@ export default function AdminCRM() {
                         />
                         Gerenciar Equipe &amp; Horários
                       </label>
-                      <label style={{display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#e2e8f0", cursor: "pointer"}}>
+                      <label style={{display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#334155", cursor: "pointer"}}>
                         <input
                           type="checkbox"
                           checked={userPermissions.canViewReports}
@@ -3583,7 +3610,7 @@ export default function AdminCRM() {
                         />
                         Relatórios &amp; Métricas
                       </label>
-                      <label style={{display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#e2e8f0", cursor: "pointer"}}>
+                      <label style={{display: "flex", alignItems: "center", gap: "6px", fontSize: "13px", color: "#334155", cursor: "pointer"}}>
                         <input
                           type="checkbox"
                           checked={userPermissions.canManageBilling}
@@ -3601,7 +3628,7 @@ export default function AdminCRM() {
                         <button
                           type="button"
                           onClick={handleGenerateStrongPassword}
-                          style={{background: "none", border: "none", color: "#a855f7", fontSize: "12px", fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", gap: "4px"}}
+                          style={{background: "none", border: "none", color: "#7c3aed", fontSize: "12px", fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", gap: "4px"}}
                         >
                           <Sparkles size={13}/> 🎲 Gerar Senha Forte
                         </button>
@@ -3614,12 +3641,12 @@ export default function AdminCRM() {
                           onChange={e => setUserInitialPassword(e.target.value)}
                           required={!users.some(u => u.email.trim().toLowerCase() === userEmail.trim().toLowerCase())}
                           minLength={6}
-                          style={{width: "100%", padding: "12px 40px 12px 12px", borderRadius: "8px", border: "1px solid #443c5e", background: "#121222", color: "white"}}
+                          style={{width: "100%", padding: "12px 40px 12px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0f172a"}}
                         />
                         <button
                           type="button"
                           onClick={() => setShowUserPassword(!showUserPassword)}
-                          style={{position: "absolute", right: "12px", top: "50%", transform: "translateY(-50%)", background: "none", border: "none", color: "#8e87a2", cursor: "pointer"}}
+                          style={{position: "absolute", right: "12px", top: "50%", transform: "translateY(-50%)", background: "none", border: "none", color: "#64748b", cursor: "pointer"}}
                         >
                           {showUserPassword ? <EyeOff size={16}/> : <Eye size={16}/>}
                         </button>
@@ -3635,7 +3662,7 @@ export default function AdminCRM() {
                         onChange={e => setUserConfirmPassword(e.target.value)}
                         required={!users.some(u => u.email.trim().toLowerCase() === userEmail.trim().toLowerCase())}
                         minLength={6}
-                        style={{width: "100%", padding: "12px", borderRadius: "8px", border: "1px solid #443c5e", background: "#121222", color: "white"}}
+                        style={{width: "100%", padding: "12px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0f172a"}}
                       />
                     </div>
                   </div>
@@ -3658,7 +3685,7 @@ export default function AdminCRM() {
                   placeholder="Pesquisar por nome, e-mail ou WhatsApp..."
                   value={userSearchTerm}
                   onChange={e => setUserSearchTerm(e.target.value)}
-                  style={{width: "100%", padding: "12px 14px 12px 42px", borderRadius: "10px", border: "1px solid #332b49", background: "#151222", color: "white", fontSize: "14px"}}
+                  style={{width: "100%", padding: "12px 14px 12px 42px", borderRadius: "10px", border: "1px solid #e2e8f0", background: "#f8fafc", color: "#0f172a", fontSize: "14px"}}
                 />
               </div>
 
@@ -3742,7 +3769,7 @@ export default function AdminCRM() {
                       <div style={{display: "flex", alignItems: "center", gap: "16px", minWidth: "260px"}}>
                         <div style={{
                           width: "48px", height: "48px", borderRadius: "12px",
-                          background: isBlocked ? "rgba(244,63,94,0.15)" : isWaitingStore ? "rgba(251,191,36,0.15)" : "rgba(0,219,140,0.15)",
+                          background: isBlocked ? "rgba(239, 68, 68, 0.08)" : isWaitingStore ? "rgba(251,191,36,0.15)" : "rgba(0,219,140,0.15)",
                           display: "grid", placeItems: "center",
                           color: isBlocked ? "#f43f5e" : isWaitingStore ? "#fbbf24" : "#00db8c",
                           fontWeight: 800, fontSize: "18px"
@@ -3752,7 +3779,7 @@ export default function AdminCRM() {
 
                         <div>
                           <div style={{display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap"}}>
-                            <strong style={{fontSize: "17px", color: "white"}}>{user.name}</strong>
+                            <strong style={{fontSize: "17px", color: "#0f172a"}}>{user.name}</strong>
                             <span style={{
                               background: isBlocked ? "rgba(244,63,94,0.2)" : isWaitingStore ? "rgba(251,191,36,0.2)" : "rgba(0,219,140,0.2)",
                               color: isBlocked ? "#f43f5e" : isWaitingStore ? "#fbbf24" : "#00db8c",
@@ -3763,7 +3790,7 @@ export default function AdminCRM() {
                             {user.accessRole && (
                               <span style={{
                                 background: "rgba(168,85,247,0.2)",
-                                color: "#c084fc",
+                                color: "#7c3aed",
                                 padding: "2px 8px", borderRadius: "6px", fontSize: "11px", fontWeight: 700
                               }}>
                                 Perfil: {user.accessRole.toUpperCase()}
@@ -3771,18 +3798,18 @@ export default function AdminCRM() {
                             )}
                           </div>
 
-                          <div style={{display: "flex", alignItems: "center", gap: "14px", marginTop: "4px", fontSize: "13px", color: "#c4bed6", flexWrap: "wrap"}}>
-                            <span>E-mail: <strong style={{color: "#fff"}}>{user.email}</strong></span>
+                          <div style={{display: "flex", alignItems: "center", gap: "14px", marginTop: "4px", fontSize: "13px", color: "#475569", flexWrap: "wrap"}}>
+                            <span>E-mail: <strong style={{color: "#0f172a"}}>{user.email}</strong></span>
                             {user.whatsapp && (
-                              <span>• WhatsApp: <strong style={{color: "#00db8c"}}>{user.whatsapp}</strong></span>
+                              <span>• WhatsApp: <strong style={{color: "#059669"}}>{user.whatsapp}</strong></span>
                             )}
                           </div>
 
                           {/* Lojas Vinculadas */}
                           <div style={{marginTop: "8px", display: "flex", alignItems: "center", gap: "6px", flexWrap: "wrap"}}>
-                            <span style={{fontSize: "12px", color: "#8e87a2"}}>Empresas ({user.linkedTenants.length}):</span>
+                            <span style={{fontSize: "12px", color: "#64748b"}}>Empresas ({user.linkedTenants.length}):</span>
                             {user.linkedTenants.length === 0 ? (
-                              <span style={{fontSize: "11.5px", color: "#fbbf24", background: "rgba(251,191,36,0.1)", padding: "2px 8px", borderRadius: "6px"}}>
+                              <span style={{fontSize: "11.5px", color: "#b45309", background: "rgba(251,191,36,0.1)", padding: "2px 8px", borderRadius: "6px"}}>
                                 Nenhuma loja vinculada até o momento
                               </span>
                             ) : (
@@ -3794,7 +3821,7 @@ export default function AdminCRM() {
                                       type="button"
                                       title="Desvincular esta empresa deste login"
                                       onClick={() => handleUnlinkStoreFromUser(user, t.tenantId, t.tenantName)}
-                                      style={{background: "none", border: "none", color: "#fda4af", cursor: "pointer", padding: 0, fontSize: "11px", fontWeight: 800}}
+                                      style={{background: "none", border: "none", color: "#e11d48", cursor: "pointer", padding: 0, fontSize: "11px", fontWeight: 800}}
                                     >
                                       ×
                                     </button>
@@ -3816,7 +3843,7 @@ export default function AdminCRM() {
                             setLinkStoreTenantId("");
                             setLinkStoreRole("owner");
                           }}
-                          style={{padding: "8px 12px", borderRadius: "8px", fontSize: "12px", fontWeight: 700, color: "#c084fc", borderColor: "rgba(168,85,247,0.4)", display: "flex", alignItems: "center", gap: "6px"}}
+                          style={{padding: "8px 12px", borderRadius: "8px", fontSize: "12px", fontWeight: 700, color: "#7c3aed", borderColor: "rgba(168,85,247,0.4)", display: "flex", alignItems: "center", gap: "6px"}}
                         >
                           <Building2 size={14}/> + Vincular Empresa
                         </button>
@@ -3891,17 +3918,17 @@ export default function AdminCRM() {
                   <h3 style={{margin: "0 0 8px", fontSize: "18px", fontWeight: 800}}>
                     Vincular Empresa a {linkStoreModalUser.name}
                   </h3>
-                  <p style={{margin: "0 0 16px", fontSize: "13px", color: "#9ca3af"}}>
+                  <p style={{margin: "0 0 16px", fontSize: "13px", color: "#64748b"}}>
                     Permite que este mesmo login acesse e gerencie mais de uma empresa no painel com alternador seguro de loja.
                   </p>
                   <form onSubmit={handleLinkStoreToExistingUser} style={{display: "flex", flexDirection: "column", gap: "14px"}}>
                     <div>
-                      <label style={{fontSize: "12px", color: "#cbd5e1", display: "block", marginBottom: "4px"}}>Selecione a Empresa *</label>
+                      <label style={{fontSize: "12px", color: "#475569", display: "block", marginBottom: "4px"}}>Selecione a Empresa *</label>
                       <select
                         value={linkStoreTenantId}
                         onChange={e => setLinkStoreTenantId(e.target.value)}
                         required
-                        style={{width: "100%", padding: "11px", borderRadius: "8px", border: "1px solid #443c5e", background: "#121222", color: "white"}}
+                        style={{width: "100%", padding: "11px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0f172a"}}
                       >
                         <option value="">-- Escolha uma empresa --</option>
                         {clients
@@ -3912,11 +3939,11 @@ export default function AdminCRM() {
                       </select>
                     </div>
                     <div>
-                      <label style={{fontSize: "12px", color: "#cbd5e1", display: "block", marginBottom: "4px"}}>Papel na Empresa</label>
+                      <label style={{fontSize: "12px", color: "#475569", display: "block", marginBottom: "4px"}}>Papel na Empresa</label>
                       <select
                         value={linkStoreRole}
                         onChange={e => setLinkStoreRole(e.target.value as "owner" | "admin" | "agent" | "viewer")}
-                        style={{width: "100%", padding: "11px", borderRadius: "8px", border: "1px solid #443c5e", background: "#121222", color: "white"}}
+                        style={{width: "100%", padding: "11px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0f172a"}}
                       >
                         <option value="owner">Titular / Proprietário</option>
                         <option value="admin">Administrador</option>
@@ -3944,7 +3971,7 @@ export default function AdminCRM() {
                   </h3>
                   <form onSubmit={handleSaveUserPermissions} style={{display: "flex", flexDirection: "column", gap: "14px"}}>
                     <div>
-                      <label style={{fontSize: "12px", color: "#cbd5e1", display: "block", marginBottom: "4px"}}>Papel / Nível</label>
+                      <label style={{fontSize: "12px", color: "#475569", display: "block", marginBottom: "4px"}}>Papel / Nível</label>
                       <select
                         value={permModalRole}
                         onChange={e => {
@@ -3952,7 +3979,7 @@ export default function AdminCRM() {
                           setPermModalRole(r);
                           setPermModalFlags(applyRolePresetPermissions(r));
                         }}
-                        style={{width: "100%", padding: "11px", borderRadius: "8px", border: "1px solid #443c5e", background: "#121222", color: "white"}}
+                        style={{width: "100%", padding: "11px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0f172a"}}
                       >
                         <option value="owner">Titular / Proprietário</option>
                         <option value="admin">Administrador</option>
@@ -3960,24 +3987,24 @@ export default function AdminCRM() {
                         <option value="viewer">Visualizador</option>
                       </select>
                     </div>
-                    <div style={{display: "flex", flexDirection: "column", gap: "10px", background: "rgba(255,255,255,0.03)", padding: "14px", borderRadius: "8px"}}>
-                      <label style={{display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", color: "#e2e8f0"}}>
+                    <div style={{display: "flex", flexDirection: "column", gap: "10px", background: "#f8fafc", padding: "14px", borderRadius: "8px"}}>
+                      <label style={{display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", color: "#334155"}}>
                         <input type="checkbox" checked={permModalFlags.canManageAi} onChange={e => setPermModalFlags({...permModalFlags, canManageAi: e.target.checked})}/>
                         Treinar IA &amp; Base de Conhecimento
                       </label>
-                      <label style={{display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", color: "#e2e8f0"}}>
+                      <label style={{display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", color: "#334155"}}>
                         <input type="checkbox" checked={permModalFlags.canManageWhatsapp} onChange={e => setPermModalFlags({...permModalFlags, canManageWhatsapp: e.target.checked})}/>
                         Conectar WhatsApp &amp; Atender Conversas
                       </label>
-                      <label style={{display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", color: "#e2e8f0"}}>
+                      <label style={{display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", color: "#334155"}}>
                         <input type="checkbox" checked={permModalFlags.canManageTeam} onChange={e => setPermModalFlags({...permModalFlags, canManageTeam: e.target.checked})}/>
                         Gerenciar Equipe &amp; Horários
                       </label>
-                      <label style={{display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", color: "#e2e8f0"}}>
+                      <label style={{display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", color: "#334155"}}>
                         <input type="checkbox" checked={permModalFlags.canViewReports} onChange={e => setPermModalFlags({...permModalFlags, canViewReports: e.target.checked})}/>
                         Visualizar Relatórios &amp; CSAT
                       </label>
-                      <label style={{display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", color: "#e2e8f0"}}>
+                      <label style={{display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", color: "#334155"}}>
                         <input type="checkbox" checked={permModalFlags.canManageBilling} onChange={e => setPermModalFlags({...permModalFlags, canManageBilling: e.target.checked})}/>
                         Gerenciar Assinatura, Planos &amp; Recargas PIX
                       </label>
@@ -4000,10 +4027,10 @@ export default function AdminCRM() {
           <section>
             {/* FORMULÁRIO DE CADASTRO DE LOJA (ETAPA 2) */}
             {formOpen && (
-              <div className="op-card" style={{padding: "26px", marginBottom: "26px", border: "1px solid #ec4899", boxShadow: "0 8px 30px rgba(236,72,153,0.15)"}}>
+              <div className="op-card" style={{padding: "26px", marginBottom: "26px", border: "1px solid #7c3aed", boxShadow: "0 8px 30px rgba(124, 58, 237,0.15)"}}>
                 <div style={{display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "18px"}}>
                   <div style={{display: "flex", alignItems: "center", gap: "10px"}}>
-                    <PlusCircle size={22} color="#ec4899"/>
+                    <PlusCircle size={22} color="#7c3aed"/>
                     <h3 style={{margin: 0, fontSize: "20px", fontWeight: 800}}>Cadastrar Nova Empresa / Loja</h3>
                   </div>
                   <button type="button" className="op-refresh" onClick={() => setFormOpen(false)} style={{padding: "4px 12px", fontSize: "12px"}}>
@@ -4013,10 +4040,10 @@ export default function AdminCRM() {
 
                 <form onSubmit={handleCreateClient} style={{display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(280px, 1fr))", gap: "18px"}}>
                   {/* SELETOR DE CLIENTE RESPONSÁVEL (BUSCA DA TABELA/CATÁLOGO DE CLIENTES — ETAPA 1) */}
-                  <div style={{gridColumn: "1 / -1", background: "rgba(236,72,153,0.06)", border: "1px solid rgba(236,72,153,0.25)", borderRadius: "10px", padding: "16px"}}>
+                  <div style={{gridColumn: "1 / -1", background: "rgba(124, 58, 237,0.06)", border: "1px solid rgba(124, 58, 237,0.25)", borderRadius: "10px", padding: "16px"}}>
                     <div style={{display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px", flexWrap: "wrap", gap: "6px"}}>
-                      <label style={{fontSize: "13px", fontWeight: 700, color: "#fff", display: "flex", alignItems: "center", gap: "6px"}}>
-                        <UserCheck size={16} color="#ec4899"/> Selecionar Cliente Responsável (Cadastrado em 1. Clientes)
+                      <label style={{fontSize: "13px", fontWeight: 700, color: "#0f172a", display: "flex", alignItems: "center", gap: "6px"}}>
+                        <UserCheck size={16} color="#7c3aed"/> Selecionar Cliente Responsável (Cadastrado em 1. Clientes)
                       </label>
                       <button
                         type="button"
@@ -4024,7 +4051,7 @@ export default function AdminCRM() {
                           navigateSection("customers");
                           setCustomerFormOpen(true);
                         }}
-                        style={{background: "none", border: "none", color: "#ec4899", fontSize: "12px", fontWeight: 700, cursor: "pointer", textDecoration: "underline"}}
+                        style={{background: "none", border: "none", color: "#7c3aed", fontSize: "12px", fontWeight: 700, cursor: "pointer", textDecoration: "underline"}}
                       >
                         + Cadastrar Novo Cliente Primeiro (Etapa 1)
                       </button>
@@ -4046,7 +4073,7 @@ export default function AdminCRM() {
                           setSelectedUserId("");
                         }
                       }}
-                      style={{width: "100%", padding: "12px", borderRadius: "8px", border: "1px solid #443c5e", background: "#121222", color: "white", fontSize: "14px"}}
+                      style={{width: "100%", padding: "12px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0f172a", fontSize: "14px"}}
                     >
                       <option value="">-- Selecione o Cliente Responsável na Lista --</option>
                       {customers.map(c => (
@@ -4061,7 +4088,7 @@ export default function AdminCRM() {
                       if (!selCust) return null;
                       return (
                         <div style={{marginTop: "10px", padding: "10px 14px", borderRadius: "8px", background: "rgba(0,219,140,0.1)", border: "1px solid rgba(0,219,140,0.3)", display: "flex", alignItems: "center", gap: "10px", fontSize: "13px", color: "#b9f5dc"}}>
-                          <CheckCircle2 size={16} color="#00db8c"/>
+                          <CheckCircle2 size={16} color="#059669"/>
                           <span>
                             Cliente Responsável selecionado: <strong>{selCust.name}</strong> ({selCust.email}).{" "}
                             {selCust.hasLogin
@@ -4082,7 +4109,7 @@ export default function AdminCRM() {
                       value={storeName}
                       onChange={e => setStoreName(e.target.value)}
                       required
-                      style={{width: "100%", padding: "12px", borderRadius: "8px", border: "1px solid #443c5e", background: "#121222", color: "white"}}
+                      style={{width: "100%", padding: "12px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0f172a"}}
                     />
                   </div>
 
@@ -4094,7 +4121,7 @@ export default function AdminCRM() {
                       placeholder="Ex: 51999998888"
                       value={businessWhatsapp}
                       onChange={e => setBusinessWhatsapp(e.target.value)}
-                      style={{width: "100%", padding: "12px", borderRadius: "8px", border: "1px solid #443c5e", background: "#121222", color: "white"}}
+                      style={{width: "100%", padding: "12px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0f172a"}}
                     />
                   </div>
 
@@ -4106,7 +4133,7 @@ export default function AdminCRM() {
                       placeholder="Ex: Pizzaria / Delivery, Clínica, Loja de Roupas"
                       value={niche}
                       onChange={e => setNiche(e.target.value)}
-                      style={{width: "100%", padding: "12px", borderRadius: "8px", border: "1px solid #443c5e", background: "#121222", color: "white"}}
+                      style={{width: "100%", padding: "12px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0f172a"}}
                     />
                   </div>
 
@@ -4118,7 +4145,7 @@ export default function AdminCRM() {
                       placeholder="00.000.000/0000-00"
                       value={clientDocument}
                       onChange={e => setClientDocument(e.target.value)}
-                      style={{width: "100%", padding: "12px", borderRadius: "8px", border: "1px solid #443c5e", background: "#121222", color: "white"}}
+                      style={{width: "100%", padding: "12px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0f172a"}}
                     />
                   </div>
 
@@ -4130,7 +4157,7 @@ export default function AdminCRM() {
                       placeholder="Ex: Sofia (padrão)"
                       value={agentName}
                       onChange={e => setAgentName(e.target.value)}
-                      style={{width: "100%", padding: "12px", borderRadius: "8px", border: "1px solid #443c5e", background: "#121222", color: "white"}}
+                      style={{width: "100%", padding: "12px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0f172a"}}
                     />
                   </div>
 
@@ -4144,7 +4171,7 @@ export default function AdminCRM() {
                           placeholder="contato@empresa.com.br"
                           value={email}
                           onChange={e => setEmail(e.target.value)}
-                          style={{width: "100%", padding: "12px", borderRadius: "8px", border: "1px solid #443c5e", background: "#121222", color: "white"}}
+                          style={{width: "100%", padding: "12px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0f172a"}}
                         />
                       </div>
 
@@ -4156,7 +4183,7 @@ export default function AdminCRM() {
                           value={password}
                           onChange={e => setPassword(e.target.value)}
                           minLength={6}
-                          style={{width: "100%", padding: "12px", borderRadius: "8px", border: "1px solid #443c5e", background: "#121222", color: "white"}}
+                          style={{width: "100%", padding: "12px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0f172a"}}
                         />
                       </div>
                     </>
@@ -4184,7 +4211,7 @@ export default function AdminCRM() {
                           setQuotaLimit(sel.quotaLimit);
                         }
                       }}
-                      style={{width: "100%", padding: "12px", borderRadius: "8px", border: "1px solid #443c5e", background: "#121222", color: "white"}}
+                      style={{width: "100%", padding: "12px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0f172a"}}
                     >
                       <option value="Teste Grátis (7 Dias)">🎁 Teste Grátis (7 Dias — 50 respostas IA)</option>
                       {plans.filter(p => p.id !== "crm-trial" && p.isActive !== false).map(p => (
@@ -4202,7 +4229,7 @@ export default function AdminCRM() {
                       value={dueDate}
                       onChange={e => setDueDate(e.target.value)}
                       required
-                      style={{width: "100%", padding: "12px", borderRadius: "8px", border: "1px solid #443c5e", background: "#121222", color: "white"}}
+                      style={{width: "100%", padding: "12px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0f172a"}}
                     />
                   </div>
 
@@ -4211,7 +4238,7 @@ export default function AdminCRM() {
                     <select
                       value={paymentStatus}
                       onChange={e => setPaymentStatus(e.target.value as "paid" | "pending")}
-                      style={{width: "100%", padding: "12px", borderRadius: "8px", border: "1px solid #443c5e", background: "#121222", color: "white"}}
+                      style={{width: "100%", padding: "12px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0f172a"}}
                     >
                       <option value="paid">PAGO (Acesso Liberado)</option>
                       <option value="pending">PENDENTE (Aguardando)</option>
@@ -4226,7 +4253,7 @@ export default function AdminCRM() {
                       onChange={e => setAutoBlock(e.target.checked)}
                       style={{width: "18px", height: "18px", accentColor: "#ec4899"}}
                     />
-                    <label htmlFor="autoBlock" style={{fontSize: "14px", color: "#e2e8f0", cursor: "pointer"}}>
+                    <label htmlFor="autoBlock" style={{fontSize: "14px", color: "#334155", cursor: "pointer"}}>
                       <strong>Bloqueio Automático por Inadimplência:</strong> Suspender automaticamente as respostas da IA caso a mensalidade vença sem confirmação de pagamento.
                     </label>
                   </div>
@@ -4249,7 +4276,7 @@ export default function AdminCRM() {
                   placeholder="Pesquisar loja por nome ou e-mail..."
                   value={searchTerm}
                   onChange={e => setSearchTerm(e.target.value)}
-                  style={{width: "100%", padding: "12px 14px 12px 42px", borderRadius: "10px", border: "1px solid #332b49", background: "#151222", color: "white", fontSize: "14px"}}
+                  style={{width: "100%", padding: "12px 14px 12px 42px", borderRadius: "10px", border: "1px solid #e2e8f0", background: "#f8fafc", color: "#0f172a", fontSize: "14px"}}
                 />
               </div>
 
@@ -4291,9 +4318,9 @@ export default function AdminCRM() {
                   style={{
                     padding: "7px 12px",
                     borderRadius: "10px",
-                    background: "#141124",
-                    border: "1px solid rgba(255, 255, 255, 0.14)",
-                    color: "#e2e8f0",
+                    background: "#f8fafc",
+                    border: "1px solid #e2e8f0",
+                    color: "#334155",
                     fontSize: "12.5px",
                     fontWeight: 600,
                     minHeight: "36px"
@@ -4355,7 +4382,7 @@ export default function AdminCRM() {
                       <div style={{display: "flex", alignItems: "center", gap: "16px", minWidth: "260px"}}>
                         <div style={{
                           width: "48px", height: "48px", borderRadius: "12px",
-                          background: isBlocked ? "rgba(244,63,94,0.15)" : "rgba(236,72,153,0.15)",
+                          background: isBlocked ? "rgba(239, 68, 68, 0.08)" : "rgba(124, 58, 237,0.15)",
                           display: "grid", placeItems: "center",
                           color: isBlocked ? "#f43f5e" : "#ec4899",
                           fontWeight: 800, fontSize: "18px"
@@ -4365,11 +4392,11 @@ export default function AdminCRM() {
 
                         <div>
                           <div style={{display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap"}}>
-                            <strong style={{fontSize: "17px", color: "white"}}>{client.name}</strong>
+                            <strong style={{fontSize: "17px", color: "#0f172a"}}>{client.name}</strong>
                             {client.isMasterOwnTenant && (
                               <span style={{
                                 background: "rgba(251, 191, 36, 0.2)",
-                                color: "#fbbf24",
+                                color: "#b45309",
                                 border: "1px solid rgba(251, 191, 36, 0.4)",
                                 padding: "2px 8px", borderRadius: "6px", fontSize: "11px", fontWeight: 800
                               }}>
@@ -4386,7 +4413,7 @@ export default function AdminCRM() {
                             {!client.isMasterOwnTenant && client.hasLogin === false && (
                               <span style={{
                                 background: "rgba(168,85,247,0.2)",
-                                color: "#c084fc",
+                                color: "#7c3aed",
                                 border: "1px solid rgba(168,85,247,0.4)",
                                 padding: "2px 8px", borderRadius: "6px", fontSize: "11px", fontWeight: 700
                               }}>
@@ -4395,8 +4422,8 @@ export default function AdminCRM() {
                             )}
                           </div>
 
-                          <span style={{fontSize: "13px", color: "#8e87a2", display: "block", marginTop: "2px"}}>
-                            {client.ownerName ? <>Responsável: <strong style={{color: "#fff"}}>{client.ownerName}</strong> • </> : null}
+                          <span style={{fontSize: "13px", color: "#64748b", display: "block", marginTop: "2px"}}>
+                            {client.ownerName ? <>Responsável: <strong style={{color: "#0f172a"}}>{client.ownerName}</strong> • </> : null}
                             E-mail: <strong>{client.email}</strong>
                           </span>
 
@@ -4407,12 +4434,12 @@ export default function AdminCRM() {
                             </span>
                             <span>•</span>
                             <span style={{display: "flex", alignItems: "center", gap: "4px"}}>
-                              <Users size={13} color="#a855f7"/>
+                              <Users size={13} color="#7c3aed"/>
                               Operadores: <strong>{client.operatorsCount ?? 1}/{client.maxOperators ?? client.plan.maxOperators ?? 1}</strong>
                             </span>
                             <span>•</span>
                             <span style={{display: "flex", alignItems: "center", gap: "4px"}}>
-                              <Bot size={13} color="#ec4899"/>
+                              <Bot size={13} color="#7c3aed"/>
                               Consumo IA: <strong>{client.plan.quotaUsed ?? 0}/{client.plan.customQuotaOverride || client.plan.quotaLimit || 200}</strong>
                             </span>
                             <span>•</span>
@@ -4424,12 +4451,12 @@ export default function AdminCRM() {
                           {isBlocked && (client.plan.adminSuspensionReason || client.plan.adminInternalNote) && (
                             <div style={{marginTop: "6px", display: "flex", flexDirection: "column", gap: "2px"}}>
                               {client.plan.adminSuspensionReason && (
-                                <span style={{fontSize: "11.5px", color: "#fda4af"}}>
+                                <span style={{fontSize: "11.5px", color: "#e11d48"}}>
                                   🚫 <strong>Motivo público (exibido ao cliente):</strong> {client.plan.adminSuspensionReason}
                                 </span>
                               )}
                               {client.plan.adminInternalNote && (
-                                <span style={{fontSize: "11.5px", color: "#fbbf24"}}>
+                                <span style={{fontSize: "11.5px", color: "#b45309"}}>
                                   🔒 <strong>Nota interna Master:</strong> {client.plan.adminInternalNote}
                                 </span>
                               )}
@@ -4469,7 +4496,7 @@ export default function AdminCRM() {
                             <div style={{marginTop: "6px"}}>
                               <span style={{
                                 background: "rgba(168, 85, 247, 0.15)",
-                                color: "#c084fc",
+                                color: "#7c3aed",
                                 border: "1px solid rgba(168, 85, 247, 0.3)",
                                 padding: "2px 8px",
                                 borderRadius: "6px",
@@ -4485,7 +4512,7 @@ export default function AdminCRM() {
                               {client.plan.trialStatus === "expired" ? (
                                 <span style={{
                                   background: "rgba(239, 68, 68, 0.2)",
-                                  color: "#f87171",
+                                  color: "#dc2626",
                                   border: "1px solid rgba(239, 68, 68, 0.4)",
                                   padding: "3px 9px",
                                   borderRadius: "6px",
@@ -4497,7 +4524,7 @@ export default function AdminCRM() {
                               ) : client.plan.trialStatus === "quota_exhausted" ? (
                                 <span style={{
                                   background: "rgba(245, 158, 11, 0.2)",
-                                  color: "#fbbf24",
+                                  color: "#b45309",
                                   border: "1px solid rgba(245, 158, 11, 0.4)",
                                   padding: "3px 9px",
                                   borderRadius: "6px",
@@ -4509,7 +4536,7 @@ export default function AdminCRM() {
                               ) : (
                                 <span style={{
                                   background: "rgba(168, 85, 247, 0.2)",
-                                  color: "#c084fc",
+                                  color: "#7c3aed",
                                   border: "1px solid rgba(168, 85, 247, 0.4)",
                                   padding: "3px 9px",
                                   borderRadius: "6px",
@@ -4529,7 +4556,7 @@ export default function AdminCRM() {
                         <div style={{textAlign: "right", marginRight: "6px"}}>
                           <span style={{
                             display: "inline-block",
-                            background: client.plan.isTrial ? "rgba(168, 85, 247, 0.15)" : "rgba(236, 72, 153, 0.15)",
+                            background: client.plan.isTrial ? "rgba(168, 85, 247, 0.15)" : "rgba(124, 58, 237, 0.15)",
                             color: client.plan.isTrial ? "#c084fc" : "#ec4899",
                             padding: "4px 10px",
                             borderRadius: "8px",
@@ -4538,10 +4565,10 @@ export default function AdminCRM() {
                           }}>
                             {client.plan.name}
                           </span>
-                          <strong style={{display: "block", fontSize: "16px", color: "white", marginTop: "2px"}}>
+                          <strong style={{display: "block", fontSize: "16px", color: "#0f172a", marginTop: "2px"}}>
                             {client.plan.isTrial ? "Gratuito (7 dias)" : `R$ ${client.plan.price}/mês`}
                           </strong>
-                          <small style={{color: "#8e87a2", fontSize: "11px"}}>
+                          <small style={{color: "#64748b", fontSize: "11px"}}>
                             {client.plan.isTrial ? "50 respostas da IA de teste" : `${client.plan.customQuotaOverride || client.plan.quotaLimit || 200} mensagens IA`}
                           </small>
                         </div>
@@ -4581,7 +4608,7 @@ export default function AdminCRM() {
                                 fontSize: "12px",
                                 fontWeight: 800,
                                 borderRadius: "8px",
-                                boxShadow: "0 0 12px rgba(236, 72, 153, 0.35)"
+                                boxShadow: "0 0 12px rgba(124, 58, 237, 0.35)"
                               }}
                               onClick={() => handleOpenAssignModal(client)}
                             >
@@ -4614,7 +4641,7 @@ export default function AdminCRM() {
                             type="button"
                             className="op-refresh"
                             title="Ficha Financeira e Cobrança"
-                            style={{padding: "8px 12px", color: "#ec4899", borderColor: "rgba(236,72,153,0.3)"}}
+                            style={{padding: "8px 12px", color: "#7c3aed", borderColor: "rgba(124, 58, 237,0.3)"}}
                             onClick={() => setFinanceModalClient(client)}
                           >
                             <DollarSign size={15}/>
@@ -4682,8 +4709,8 @@ export default function AdminCRM() {
             {/* Filtros */}
             <div className="op-card" style={{padding: "16px 18px", borderRadius: "14px", display: "flex", flexWrap: "wrap", gap: "12px", alignItems: "flex-end"}}>
               {(() => {
-                const sel: React.CSSProperties = {padding: "9px 10px", borderRadius: "8px", border: "1px solid #443c5e", background: "#121222", color: "white", fontSize: "13px"};
-                const lab: React.CSSProperties = {fontSize: "11px", color: "#9ca3af", display: "block", marginBottom: "4px", fontWeight: 700, textTransform: "uppercase"};
+                const sel: React.CSSProperties = {padding: "9px 10px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0f172a", fontSize: "13px"};
+                const lab: React.CSSProperties = {fontSize: "11px", color: "#64748b", display: "block", marginBottom: "4px", fontWeight: 700, textTransform: "uppercase"};
                 return (
                   <>
                     <div>
@@ -4736,7 +4763,7 @@ export default function AdminCRM() {
                 );
               })()}
               <div style={{marginLeft: "auto", display: "flex", alignItems: "center", gap: "12px"}}>
-                <small style={{color: "#9ca3af", fontSize: "11px"}}>
+                <small style={{color: "#64748b", fontSize: "11px"}}>
                   Atualizado: {(finRefreshedAt ?? new Date(finance.generatedAt)).toLocaleString("pt-BR")}
                 </small>
                 <button type="button" className="op-refresh" onClick={refreshFinance} disabled={finLoading}
@@ -4747,17 +4774,17 @@ export default function AdminCRM() {
             </div>
 
             {loading && clients.length === 0 ? (
-              <div className="op-card" style={{padding: "28px", textAlign: "center", color: "#9ca3af"}}>Carregando indicadores financeiros...</div>
+              <div className="op-card" style={{padding: "28px", textAlign: "center", color: "#64748b"}}>Carregando indicadores financeiros...</div>
             ) : finance.totals.companies === 0 && clients.filter(c => !c.isMasterOwnTenant).length === 0 ? (
-              <div className="op-card" style={{padding: "28px", textAlign: "center", color: "#9ca3af"}}>
+              <div className="op-card" style={{padding: "28px", textAlign: "center", color: "#64748b"}}>
                 Nenhuma empresa cadastrada ainda. Os indicadores aparecem assim que houver clientes reais.
               </div>
             ) : (
               <>
                 {/* Alertas */}
                 {(finance.alerts.overdueClients.length > 0 || finance.alerts.pendingRecharges > 0 || finance.alerts.duplicatePayments > 0 || finance.alerts.dueSoon.length > 0) && (
-                  <div className="op-card" style={{padding: "14px 18px", borderRadius: "14px", border: "1px solid rgba(245,158,11,0.4)", background: "rgba(245,158,11,0.06)", display: "flex", flexDirection: "column", gap: "6px", fontSize: "13px", color: "#fcd34d"}}>
-                    <strong style={{color: "#fff"}}>⚠️ Alertas financeiros</strong>
+                  <div className="op-card" style={{padding: "14px 18px", borderRadius: "14px", border: "1px solid rgba(245,158,11,0.4)", background: "rgba(245,158,11,0.06)", display: "flex", flexDirection: "column", gap: "6px", fontSize: "13px", color: "#b45309"}}>
+                    <strong style={{color: "#0f172a"}}>⚠️ Alertas financeiros</strong>
                     {finance.alerts.overdueClients.length > 0 && <span>🔴 {finance.alerts.overdueClients.length} empresa(s) em atraso ({brl(finance.money.overdueAmount)}). Mais antiga: {finance.alerts.overdueClients[0].name}, {finance.alerts.overdueClients[0].daysOverdue} dia(s).</span>}
                     {finance.alerts.dueSoon.length > 0 && <span>🟡 {finance.alerts.dueSoon.length} cobrança(s) vencendo em 7 dias ({brl(finance.money.dueNext7Days)}).</span>}
                     {finance.alerts.pendingRecharges > 0 && <span>⏳ {finance.alerts.pendingRecharges} recarga(s) aguardando sua conferência.</span>}
@@ -4767,12 +4794,12 @@ export default function AdminCRM() {
 
                 {/* Clientes */}
                 <div>
-                  <h3 style={{fontSize: "14px", fontWeight: 800, margin: "0 0 10px", color: "#c4bed6", textTransform: "uppercase", letterSpacing: "0.6px"}}>Clientes</h3>
+                  <h3 style={{fontSize: "14px", fontWeight: 800, margin: "0 0 10px", color: "#475569", textTransform: "uppercase", letterSpacing: "0.6px"}}>Clientes</h3>
                   <div style={{display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(190px, 1fr))", gap: "14px"}}>
                     <FinCard label="Empresas cadastradas" value={finance.totals.companies} hint="Exclui a loja própria da NovaesWeb" />
-                    <FinCard label="Clientes ativos" value={finance.totals.active} color="#00db8c" hint="Não suspensos nem cancelados (inclui testes)" />
-                    <FinCard label="Clientes pagantes" value={finance.totals.paying} color="#00db8c" hint="Ativos em plano pago, fora do teste" />
-                    <FinCard label="Em teste grátis" value={finance.totals.trial} color="#a855f7" hint="Não contam como pagantes" />
+                    <FinCard label="Clientes ativos" value={finance.totals.active} color="#059669" hint="Não suspensos nem cancelados (inclui testes)" />
+                    <FinCard label="Clientes pagantes" value={finance.totals.paying} color="#059669" hint="Ativos em plano pago, fora do teste" />
+                    <FinCard label="Em teste grátis" value={finance.totals.trial} color="#7c3aed" hint="Não contam como pagantes" />
                     <FinCard label="Inadimplentes" value={finance.totals.overdue} color={finance.totals.overdue > 0 ? "#f43f5e" : "#fff"} hint="Cobrança vencida e não paga" />
                     <FinCard label="Suspensos" value={finance.totals.suspended} color={finance.totals.suspended > 0 ? "#f59e0b" : "#fff"} />
                     <FinCard label="Cancelados" value={finance.totals.canceled} />
@@ -4784,10 +4811,10 @@ export default function AdminCRM() {
 
                 {/* Financeiro */}
                 <div>
-                  <h3 style={{fontSize: "14px", fontWeight: 800, margin: "0 0 10px", color: "#c4bed6", textTransform: "uppercase", letterSpacing: "0.6px"}}>Financeiro</h3>
+                  <h3 style={{fontSize: "14px", fontWeight: 800, margin: "0 0 10px", color: "#475569", textTransform: "uppercase", letterSpacing: "0.6px"}}>Financeiro</h3>
                   <div style={{display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))", gap: "14px"}}>
-                    <FinCard label="Receita recebida (período)" value={brl(finance.money.receivedInPeriod)} color="#00db8c" hint="Somente pagamentos confirmados" />
-                    <FinCard label="MRR contratado" value={brl(finance.money.mrr)} color="#ec4899" hint="Mensalidade contratada dos pagantes — não é caixa" />
+                    <FinCard label="Receita recebida (período)" value={brl(finance.money.receivedInPeriod)} color="#059669" hint="Somente pagamentos confirmados" />
+                    <FinCard label="MRR contratado" value={brl(finance.money.mrr)} color="#7c3aed" hint="Mensalidade contratada dos pagantes — não é caixa" />
                     <FinCard label="Contas a receber" value={brl(finance.money.receivable)} hint="Cobranças em aberto de planos pagos" />
                     <FinCard label="Total em atraso" value={brl(finance.money.overdueAmount)} color={finance.money.overdueAmount > 0 ? "#f43f5e" : "#fff"} />
                     <FinCard label="Vencem em 7 dias" value={brl(finance.money.dueNext7Days)} hint={`${finance.money.dueNext7DaysCount} cobrança(s)`} />
@@ -4795,11 +4822,11 @@ export default function AdminCRM() {
                     <FinCard label="Renovações (receita)" value={brl(finance.money.recurringRevenue)} hint="Pagamentos seguintes ao primeiro" />
                     <FinCard label="Upgrades (receita)" value="Indisponível" unavailable hint="Pagamentos ainda não são classificados como upgrade" />
                     <FinCard label="Adicionais/serviços extras" value="Indisponível" unavailable hint="Sem registro de serviços extras" />
-                    <FinCard label="Recargas de IA (receita)" value={brl(finance.money.rechargeRevenue)} color="#00db8c" hint="Recargas aprovadas no período" />
+                    <FinCard label="Recargas de IA (receita)" value={brl(finance.money.rechargeRevenue)} color="#059669" hint="Recargas aprovadas no período" />
                     <FinCard label="Ticket médio contratado" value={brl(finance.money.averageTicket)} hint="MRR ÷ clientes pagantes" />
                     <FinCard label="Despesas (período)" value={brl(finance.money.expenses)} color="#f43f5e" hint="Despesas pagas registradas" />
                     <FinCard label="Lucro operacional estimado" value={brl(finance.money.operatingProfit)} color={finance.money.operatingProfit !== null && finance.money.operatingProfit >= 0 ? "#00db8c" : "#f43f5e"} hint="Receita realizada − despesas" />
-                    <FinCard label="Margem operacional" value={finance.money.operatingMargin !== null ? `${finance.money.operatingMargin.toFixed(1)}%` : "—"} color="#a855f7" hint="Lucro ÷ receita realizada" />
+                    <FinCard label="Margem operacional" value={finance.money.operatingMargin !== null ? `${finance.money.operatingMargin.toFixed(1)}%` : "—"} color="#7c3aed" hint="Lucro ÷ receita realizada" />
                     <FinCard label="Custo de IA (período)" value={finance.money.aiCost !== null ? brl(finance.money.aiCost) : "—"} color="#38bdf8" hint={finance.money.aiCost !== null ? "Custo real de inferência medido" : "Aguardando medição — defina USD_BRL_RATE"} />
                     <FinCard label="Lucro líquido (real)" value={finance.money.netProfit !== null ? brl(finance.money.netProfit) : "—"} color={finance.money.netProfit !== null && finance.money.netProfit >= 0 ? "#00db8c" : "#f43f5e"} hint="Receita − despesas − custo de IA" />
                     <FinCard label="Margem líquida" value={finance.money.netMargin !== null ? `${finance.money.netMargin.toFixed(1)}%` : "—"} color="#22d3ee" hint="Lucro líquido ÷ receita realizada" />
@@ -4808,12 +4835,12 @@ export default function AdminCRM() {
 
                 {/* Previsão */}
                 <div className="op-card" style={{padding: "20px", borderRadius: "14px"}}>
-                  <h3 style={{fontSize: "16px", fontWeight: 800, margin: "0 0 4px", color: "white"}}>Previsão de cobranças</h3>
-                  <small style={{color: "#9ca3af", fontSize: "12px"}}>Calculada pelos contratos e vencimentos reais. É uma previsão, não dinheiro garantido nem receita recebida.</small>
+                  <h3 style={{fontSize: "16px", fontWeight: 800, margin: "0 0 4px", color: "#0f172a"}}>Previsão de cobranças</h3>
+                  <small style={{color: "#64748b", fontSize: "12px"}}>Calculada pelos contratos e vencimentos reais. É uma previsão, não dinheiro garantido nem receita recebida.</small>
                   <div style={{display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(160px, 1fr))", gap: "12px", marginTop: "12px"}}>
                     {([["Próximos 30 dias", finance.forecast.d30], ["Próximos 60 dias", finance.forecast.d60], ["Próximos 90 dias", finance.forecast.d90]] as const).map(([l, v]) => (
-                      <div key={l} style={{padding: "12px 14px", borderRadius: "10px", background: "rgba(255,255,255,0.03)", border: "1px solid #332b49"}}>
-                        <span style={{fontSize: "12px", color: "#9ca3af"}}>{l}</span>
+                      <div key={l} style={{padding: "12px 14px", borderRadius: "10px", background: "#f8fafc", border: "1px solid #e2e8f0"}}>
+                        <span style={{fontSize: "12px", color: "#64748b"}}>{l}</span>
                         <strong style={{display: "block", fontSize: "20px", color: "#c4b5fd"}}>{brl(v)}</strong>
                       </div>
                     ))}
@@ -4822,16 +4849,16 @@ export default function AdminCRM() {
 
                 {/* Distribuição por plano */}
                 <div className="op-card" style={{padding: "24px"}}>
-                  <h3 style={{fontSize: "18px", fontWeight: 800, margin: "0 0 4px", color: "white"}}>Distribuição de Clientes por Plano</h3>
-                  <small style={{color: "#9ca3af", fontSize: "12px"}}>A receita de cada plano soma os contratos reais das empresas (inclusive valores negociados), não o preço de tabela × quantidade.</small>
+                  <h3 style={{fontSize: "18px", fontWeight: 800, margin: "0 0 4px", color: "#0f172a"}}>Distribuição de Clientes por Plano</h3>
+                  <small style={{color: "#64748b", fontSize: "12px"}}>A receita de cada plano soma os contratos reais das empresas (inclusive valores negociados), não o preço de tabela × quantidade.</small>
                   <div style={{display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "16px", marginTop: "14px"}}>
                     {finance.plans.map(p => (
-                      <div key={p.planId} style={{padding: "16px", background: "rgba(255,255,255,0.03)", borderRadius: "12px", border: "1px solid #332b49"}}>
-                        <strong style={{fontSize: "16px", color: "white", display: "block"}}>{p.name}</strong>
-                        <span style={{fontSize: "13px", color: "#ec4899", fontWeight: 700}}>
+                      <div key={p.planId} style={{padding: "16px", background: "#f8fafc", borderRadius: "12px", border: "1px solid #e2e8f0"}}>
+                        <strong style={{fontSize: "16px", color: "#0f172a", display: "block"}}>{p.name}</strong>
+                        <span style={{fontSize: "13px", color: "#7c3aed", fontWeight: 700}}>
                           {p.catalogPrice === null ? "Contrato individual" : `Tabela: R$ ${p.catalogPrice}/mês`}
                         </span>
-                        <div style={{height: "6px", borderRadius: "4px", background: "#241e38", margin: "10px 0 8px", overflow: "hidden"}}>
+                        <div style={{height: "6px", borderRadius: "4px", background: "#e2e8f0", margin: "10px 0 8px", overflow: "hidden"}}>
                           <div style={{width: `${Math.min(100, p.percent)}%`, height: "100%", background: "linear-gradient(90deg, #a855f7, #ec4899, #f43f5e)"}} />
                         </div>
                         {([
@@ -4842,12 +4869,12 @@ export default function AdminCRM() {
                           ["Canceladas", p.canceled],
                           ["Novas no período", p.newInPeriod]
                         ] as const).map(([l, v]) => (
-                          <div key={l} style={{marginTop: "3px", display: "flex", justifyContent: "space-between", fontSize: "13px", color: "#9ca3af"}}>
-                            <span>{l}:</span><strong style={{color: "white"}}>{v}</strong>
+                          <div key={l} style={{marginTop: "3px", display: "flex", justifyContent: "space-between", fontSize: "13px", color: "#64748b"}}>
+                            <span>{l}:</span><strong style={{color: "#0f172a"}}>{v}</strong>
                           </div>
                         ))}
-                        <div style={{marginTop: "6px", display: "flex", justifyContent: "space-between", fontSize: "13px", color: "#9ca3af"}}>
-                          <span>Receita recorrente:</span><strong style={{color: "#00db8c"}}>{brl(p.mrr)}</strong>
+                        <div style={{marginTop: "6px", display: "flex", justifyContent: "space-between", fontSize: "13px", color: "#64748b"}}>
+                          <span>Receita recorrente:</span><strong style={{color: "#059669"}}>{brl(p.mrr)}</strong>
                         </div>
                       </div>
                     ))}
@@ -4857,12 +4884,12 @@ export default function AdminCRM() {
                 {/* Inadimplência e vencimentos */}
                 {(finance.alerts.overdueClients.length > 0 || finance.alerts.dueSoon.length > 0) && (
                   <div className="op-card" style={{padding: "20px", borderRadius: "14px"}}>
-                    <h3 style={{fontSize: "16px", fontWeight: 800, margin: "0 0 10px", color: "white"}}>Atrasos e próximos vencimentos</h3>
+                    <h3 style={{fontSize: "16px", fontWeight: 800, margin: "0 0 10px", color: "#0f172a"}}>Atrasos e próximos vencimentos</h3>
                     <div style={{display: "flex", flexDirection: "column", gap: "6px", fontSize: "13px"}}>
                       {finance.alerts.overdueClients.map(o => {
                         const targetClient = clients.find(c => c.id === o.id);
                         return (
-                          <div key={o.id} style={{display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 12px", borderRadius: "8px", background: "rgba(244,63,94,0.08)", color: "#fca5a5", flexWrap: "wrap", gap: "8px"}}>
+                          <div key={o.id} style={{display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 12px", borderRadius: "8px", background: "rgba(244,63,94,0.08)", color: "#dc2626", flexWrap: "wrap", gap: "8px"}}>
                             <div>
                               <span>🔴 <strong>{o.name}</strong> — {o.daysOverdue} dia(s) em atraso</span>
                               <span style={{marginLeft: "10px", color: "#f43f5e", fontWeight: 700}}>{brl(o.amount)}</span>
@@ -4888,7 +4915,7 @@ export default function AdminCRM() {
                                   if (phone) window.open(`https://wa.me/55${phone}?text=${encodeURIComponent(msg)}`, "_blank");
                                   else alert("WhatsApp não cadastrado na ficha da empresa.");
                                 }}
-                                style={{padding: "4px 8px", fontSize: "11px", borderRadius: "6px", background: "#22c55e", color: "#fff"}}
+                                style={{padding: "4px 8px", fontSize: "11px", borderRadius: "6px", background: "#22c55e", color: "#0f172a"}}
                               >
                                 Cobrar no WhatsApp
                               </button>
@@ -4897,7 +4924,7 @@ export default function AdminCRM() {
                         );
                       })}
                       {finance.alerts.dueSoon.map(o => (
-                        <div key={o.tenantId} style={{display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 12px", borderRadius: "8px", background: "rgba(245,158,11,0.08)", color: "#fcd34d", flexWrap: "wrap", gap: "8px"}}>
+                        <div key={o.tenantId} style={{display: "flex", justifyContent: "space-between", alignItems: "center", padding: "8px 12px", borderRadius: "8px", background: "rgba(245,158,11,0.08)", color: "#b45309", flexWrap: "wrap", gap: "8px"}}>
                           <span>🟡 {o.name} — vence em {o.dueDate.split("-").reverse().join("/")}</span><strong>{brl(o.amount)}</strong>
                         </div>
                       ))}
@@ -4909,8 +4936,8 @@ export default function AdminCRM() {
                 <div className="op-card" style={{padding: "20px", borderRadius: "14px"}}>
                   <div style={{display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "14px", flexWrap: "wrap", gap: "10px"}}>
                     <div>
-                      <h3 style={{fontSize: "16px", fontWeight: 800, margin: 0, color: "white"}}>Despesas Operacionais NovaesWeb</h3>
-                      <small style={{color: "#9ca3af", fontSize: "12px"}}>Custos de IA, servidores, infraestrutura e ferramentas para apuração do lucro real.</small>
+                      <h3 style={{fontSize: "16px", fontWeight: 800, margin: 0, color: "#0f172a"}}>Despesas Operacionais NovaesWeb</h3>
+                      <small style={{color: "#64748b", fontSize: "12px"}}>Custos de IA, servidores, infraestrutura e ferramentas para apuração do lucro real.</small>
                     </div>
                     <button
                       type="button"
@@ -4928,9 +4955,9 @@ export default function AdminCRM() {
                     </div>
                   ) : (
                     <div style={{overflowX: "auto"}}>
-                      <table style={{width: "100%", borderCollapse: "collapse", fontSize: "13px", color: "#c4bed6"}}>
+                      <table style={{width: "100%", borderCollapse: "collapse", fontSize: "13px", color: "#475569"}}>
                         <thead>
-                          <tr style={{borderBottom: "1px solid #332b49", textAlign: "left", color: "#9ca3af", fontSize: "11px", textTransform: "uppercase"}}>
+                          <tr style={{borderBottom: "1px solid #e2e8f0", textAlign: "left", color: "#64748b", fontSize: "11px", textTransform: "uppercase"}}>
                             <th style={{padding: "8px 10px"}}>Descrição</th>
                             <th style={{padding: "8px 10px"}}>Categoria</th>
                             <th style={{padding: "8px 10px"}}>Valor</th>
@@ -4941,10 +4968,10 @@ export default function AdminCRM() {
                         </thead>
                         <tbody>
                           {operationalExpenses.map(exp => (
-                            <tr key={exp.id} style={{borderBottom: "1px solid rgba(255,255,255,0.04)"}}>
-                              <td style={{padding: "8px 10px", color: "white", fontWeight: 600}}>
+                            <tr key={exp.id} style={{borderBottom: "1px solid #e2e8f0"}}>
+                              <td style={{padding: "8px 10px", color: "#0f172a", fontWeight: 600}}>
                                 {exp.description}
-                                {exp.supplier && <span style={{display: "block", fontSize: "11px", color: "#9ca3af"}}>{exp.supplier}</span>}
+                                {exp.supplier && <span style={{display: "block", fontSize: "11px", color: "#64748b"}}>{exp.supplier}</span>}
                               </td>
                               <td style={{padding: "8px 10px", textTransform: "capitalize"}}>{exp.category}</td>
                               <td style={{padding: "8px 10px", color: "#f43f5e", fontWeight: 700}}>{brl(exp.amount)}</td>
@@ -4979,7 +5006,7 @@ export default function AdminCRM() {
                                       setError("Erro de comunicação ao atualizar despesa.");
                                     }
                                   }}
-                                  style={{background: "none", border: "none", color: "#a855f7", cursor: "pointer", fontSize: "12px", textDecoration: "underline", marginRight: "10px"}}
+                                  style={{background: "none", border: "none", color: "#7c3aed", cursor: "pointer", fontSize: "12px", textDecoration: "underline", marginRight: "10px"}}
                                 >
                                   {exp.status === "paid" ? "Marcar Pendente" : "Marcar Paga"}
                                 </button>
@@ -5020,8 +5047,8 @@ export default function AdminCRM() {
                 <div className="op-card" style={{padding: "24px", borderRadius: "16px"}}>
                   <div style={{display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px", flexWrap: "wrap", gap: "10px"}}>
                     <div>
-                      <h3 style={{fontSize: "18px", fontWeight: 800, margin: 0, color: "white"}}>Central Geral de Cobranças das Lojas</h3>
-                      <small style={{color: "#9ca3af", fontSize: "12px"}}>Controle consolidado das faturas e mensalidades de todos os lojistas do CRM.</small>
+                      <h3 style={{fontSize: "18px", fontWeight: 800, margin: 0, color: "#0f172a"}}>Central Geral de Cobranças das Lojas</h3>
+                      <small style={{color: "#64748b", fontSize: "12px"}}>Controle consolidado das faturas e mensalidades de todos os lojistas do CRM.</small>
                     </div>
                     <div style={{display: "flex", gap: "8px", flexWrap: "wrap"}}>
                       <button
@@ -5073,9 +5100,9 @@ export default function AdminCRM() {
                           type="button"
                           className={`nw-chip-btn ${billingFilter === "overdue" ? "active" : ""}`}
                           onClick={() => setBillingFilter("overdue")}
-                          style={billingFilter === "overdue" ? { borderColor: "#ef4444", background: "rgba(239,68,68,0.2)", color: "#fca5a5" } : {}}
+                          style={billingFilter === "overdue" ? { borderColor: "#ef4444", background: "rgba(239,68,68,0.2)", color: "#dc2626" } : {}}
                         >
-                          🔴 Em Atraso <span className="nw-chip-badge" style={{ background: "rgba(239,68,68,0.3)", color: "#fca5a5" }}>{overdueCountTotal}</span>
+                          🔴 Em Atraso <span className="nw-chip-badge" style={{ background: "rgba(239,68,68,0.3)", color: "#dc2626" }}>{overdueCountTotal}</span>
                         </button>
                         <button
                           type="button"
@@ -5098,9 +5125,9 @@ export default function AdminCRM() {
                   })()}
 
                   <div style={{overflowX: "auto"}}>
-                    <table style={{width: "100%", borderCollapse: "collapse", fontSize: "13px", color: "#c4bed6"}}>
+                    <table style={{width: "100%", borderCollapse: "collapse", fontSize: "13px", color: "#475569"}}>
                       <thead>
-                        <tr style={{borderBottom: "1px solid #332b49", textAlign: "left", color: "#9ca3af", fontSize: "11px", textTransform: "uppercase"}}>
+                        <tr style={{borderBottom: "1px solid #e2e8f0", textAlign: "left", color: "#64748b", fontSize: "11px", textTransform: "uppercase"}}>
                           <th style={{padding: "10px"}}>Loja / Empresa</th>
                           <th style={{padding: "10px"}}>Responsável</th>
                           <th style={{padding: "10px"}}>Plano</th>
@@ -5121,11 +5148,11 @@ export default function AdminCRM() {
                           const isPaid = c.plan.status === "paid";
                           const isOverdue = c.plan.isOverdue;
                           return (
-                            <tr key={c.id} style={{borderBottom: "1px solid rgba(255,255,255,0.04)"}}>
-                              <td style={{padding: "10px", color: "white", fontWeight: 700}}>
+                            <tr key={c.id} style={{borderBottom: "1px solid #e2e8f0"}}>
+                              <td style={{padding: "10px", color: "#0f172a", fontWeight: 700}}>
                                 {c.name}
                                 {c.businessDetails?.document && (
-                                  <span style={{display: "block", fontSize: "11px", color: "#9ca3af", fontWeight: 400}}>
+                                  <span style={{display: "block", fontSize: "11px", color: "#64748b", fontWeight: 400}}>
                                     {c.businessDetails.document}
                                   </span>
                                 )}
@@ -5134,11 +5161,11 @@ export default function AdminCRM() {
                                 {c.businessDetails?.ownerName || c.ownerName || c.email || "—"}
                               </td>
                               <td style={{padding: "10px"}}>
-                                <span style={{color: "#ec4899", fontWeight: 600}}>
+                                <span style={{color: "#7c3aed", fontWeight: 600}}>
                                   {c.plan.isTrial ? "Teste Grátis" : c.plan.name}
                                 </span>
                               </td>
-                              <td style={{padding: "10px", color: "#fff", fontWeight: 700}}>
+                              <td style={{padding: "10px", color: "#0f172a", fontWeight: 700}}>
                                 {c.plan.isTrial ? "R$ 0,00" : `R$ ${c.plan.price}`}
                               </td>
                               <td style={{padding: "10px"}}>
@@ -5149,7 +5176,7 @@ export default function AdminCRM() {
                                   padding: "3px 8px", borderRadius: "6px", fontSize: "11px", fontWeight: 700,
                                   background: c.plan.isTrial
                                     ? "rgba(168, 85, 247, 0.15)"
-                                    : isPaid ? "rgba(0,219,140,0.15)" : isOverdue ? "rgba(244,63,94,0.15)" : "rgba(245,158,11,0.15)",
+                                    : isPaid ? "rgba(0,219,140,0.15)" : isOverdue ? "rgba(239, 68, 68, 0.08)" : "rgba(245,158,11,0.15)",
                                   color: c.plan.isTrial
                                     ? "#a855f7"
                                     : isPaid ? "#00db8c" : isOverdue ? "#f43f5e" : "#fcd34d"
@@ -5164,8 +5191,8 @@ export default function AdminCRM() {
                                     onClick={() => setFinanceModalClient(c)}
                                     style={{
                                       padding: "4px 8px", borderRadius: "6px", fontSize: "11px",
-                                      background: "rgba(255,255,255,0.06)", border: "1px solid rgba(255,255,255,0.1)",
-                                      color: "#fff", cursor: "pointer"
+                                      background: "#f8fafc", border: "1px solid #e2e8f0",
+                                      color: "#0f172a", cursor: "pointer"
                                     }}
                                   >
                                     Ficha
@@ -5180,7 +5207,7 @@ export default function AdminCRM() {
                                       style={{
                                         padding: "4px 8px", borderRadius: "6px", fontSize: "11px",
                                         background: "rgba(0,219,140,0.15)", border: "1px solid rgba(0,219,140,0.3)",
-                                        color: "#00db8c", cursor: "pointer", fontWeight: 700
+                                        color: "#059669", cursor: "pointer", fontWeight: 700
                                       }}
                                     >
                                       Dar Baixa
@@ -5230,12 +5257,12 @@ export default function AdminCRM() {
             <div style={{display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "16px"}}>
               <div className="op-card" style={{
                 padding: "20px",
-                border: adminRecharges.filter(r => r.status === "pending").length > 0 ? "1px solid rgba(245, 158, 11, 0.4)" : "1px solid rgba(255, 255, 255, 0.08)",
-                background: adminRecharges.filter(r => r.status === "pending").length > 0 ? "rgba(245, 158, 11, 0.06)" : "rgba(22, 19, 39, 0.65)",
+                border: adminRecharges.filter(r => r.status === "pending").length > 0 ? "1px solid rgba(245, 158, 11, 0.4)" : "1px solid #e2e8f0",
+                background: adminRecharges.filter(r => r.status === "pending").length > 0 ? "#fffbeb" : "#ffffff",
                 borderRadius: "16px"
               }}>
                 <div style={{display: "flex", justifyContent: "space-between", alignItems: "flex-start"}}>
-                  <span style={{fontSize: "12px", color: "#c4bed6", textTransform: "uppercase", letterSpacing: "0.5px", fontWeight: 700}}>
+                  <span style={{fontSize: "12px", color: "#475569", textTransform: "uppercase", letterSpacing: "0.5px", fontWeight: 700}}>
                     Recargas Pendentes
                   </span>
                   <div style={{width: "36px", height: "36px", borderRadius: "10px", background: "rgba(245, 158, 11, 0.15)", display: "grid", placeItems: "center"}}>
@@ -5250,42 +5277,42 @@ export default function AdminCRM() {
                 </small>
               </div>
 
-              <div className="op-card" style={{padding: "20px", background: "rgba(22, 19, 39, 0.65)", borderRadius: "16px"}}>
+              <div className="op-card" style={{padding: "20px", background: "#ffffff", borderRadius: "16px"}}>
                 <div style={{display: "flex", justifyContent: "space-between", alignItems: "flex-start"}}>
-                  <span style={{fontSize: "12px", color: "#c4bed6", textTransform: "uppercase", letterSpacing: "0.5px", fontWeight: 700}}>
+                  <span style={{fontSize: "12px", color: "#475569", textTransform: "uppercase", letterSpacing: "0.5px", fontWeight: 700}}>
                     Receita com Recargas
                   </span>
                   <div style={{width: "36px", height: "36px", borderRadius: "10px", background: "rgba(0, 219, 140, 0.15)", display: "grid", placeItems: "center"}}>
-                    <DollarSign size={18} color="#00db8c"/>
+                    <DollarSign size={18} color="#059669"/>
                   </div>
                 </div>
-                <strong style={{display: "block", fontSize: "34px", color: "#00db8c", marginTop: "8px", fontWeight: 900}}>
+                <strong style={{display: "block", fontSize: "34px", color: "#059669", marginTop: "8px", fontWeight: 900}}>
                   R$ {adminRecharges.filter(r => r.status === "paid").reduce((s, r) => s + (Number(r.pricePaid) || 0), 0).toFixed(2).replace(".", ",")}
                 </strong>
-                <small style={{color: "#aba8bf", fontSize: "12px"}}>Faturamento confirmado em créditos</small>
+                <small style={{color: "#64748b", fontSize: "12px"}}>Faturamento confirmado em créditos</small>
               </div>
 
-              <div className="op-card" style={{padding: "20px", background: "rgba(22, 19, 39, 0.65)", borderRadius: "16px"}}>
+              <div className="op-card" style={{padding: "20px", background: "#ffffff", borderRadius: "16px"}}>
                 <div style={{display: "flex", justifyContent: "space-between", alignItems: "flex-start"}}>
-                  <span style={{fontSize: "12px", color: "#c4bed6", textTransform: "uppercase", letterSpacing: "0.5px", fontWeight: 700}}>
+                  <span style={{fontSize: "12px", color: "#475569", textTransform: "uppercase", letterSpacing: "0.5px", fontWeight: 700}}>
                     Créditos IA Liberados
                   </span>
-                  <div style={{width: "36px", height: "36px", borderRadius: "10px", background: "rgba(236, 72, 153, 0.15)", display: "grid", placeItems: "center"}}>
-                    <Bot size={18} color="#ec4899"/>
+                  <div style={{width: "36px", height: "36px", borderRadius: "10px", background: "rgba(124, 58, 237, 0.15)", display: "grid", placeItems: "center"}}>
+                    <Bot size={18} color="#7c3aed"/>
                   </div>
                 </div>
-                <strong style={{display: "block", fontSize: "34px", color: "#fff", marginTop: "8px", fontWeight: 900}}>
+                <strong style={{display: "block", fontSize: "34px", color: "#0f172a", marginTop: "8px", fontWeight: 900}}>
                   {adminRecharges.filter(r => r.status === "paid").reduce((s, r) => s + (Number(r.messagesAdded) || 0), 0).toLocaleString("pt-BR")}
                 </strong>
-                <small style={{color: "#aba8bf", fontSize: "12px"}}>Mensagens extras de IA ativadas</small>
+                <small style={{color: "#64748b", fontSize: "12px"}}>Mensagens extras de IA ativadas</small>
               </div>
             </div>
 
             {/* Painel da Chave PIX Ativa */}
             <div className="op-card" style={{
               padding: "20px 24px",
-              background: "linear-gradient(135deg, rgba(236, 72, 153, 0.12), rgba(139, 92, 246, 0.1))",
-              border: "1px solid rgba(236, 72, 153, 0.35)",
+              background: "linear-gradient(135deg, rgba(124, 58, 237, 0.12), rgba(139, 92, 246, 0.1))",
+              border: "1px solid rgba(124, 58, 237, 0.35)",
               borderRadius: "16px",
               display: "flex",
               justifyContent: "space-between",
@@ -5294,16 +5321,16 @@ export default function AdminCRM() {
               gap: "16px"
             }}>
               <div>
-                <span style={{fontSize: "11px", color: "#ec4899", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.5px"}}>
+                <span style={{fontSize: "11px", color: "#7c3aed", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.5px"}}>
                   Chave PIX Vigente da NovaesWeb (Visível para todos os lojistas)
                 </span>
                 <div style={{display: "flex", alignItems: "center", gap: "10px", marginTop: "4px"}}>
-                  <strong style={{fontSize: "18px", color: "#fff"}}>{pixConfig.pixKey}</strong>
-                  <span style={{fontSize: "11px", background: "rgba(255,255,255,0.1)", padding: "2px 8px", borderRadius: "6px", color: "#d1c8e6", textTransform: "uppercase", fontWeight: 700}}>
+                  <strong style={{fontSize: "18px", color: "#0f172a"}}>{pixConfig.pixKey}</strong>
+                  <span style={{fontSize: "11px", background: "#f1f5f9", padding: "2px 8px", borderRadius: "6px", color: "#d1c8e6", textTransform: "uppercase", fontWeight: 700}}>
                     {pixConfig.keyType}
                   </span>
                 </div>
-                <div style={{fontSize: "13px", color: "#c4bed6", marginTop: "4px"}}>
+                <div style={{fontSize: "13px", color: "#475569", marginTop: "4px"}}>
                   <span>Favorecido: <strong>{pixConfig.beneficiaryName}</strong></span>
                   {pixConfig.bankName && <span style={{marginLeft: "12px"}}>Banco: <strong>{pixConfig.bankName}</strong></span>}
                 </div>
@@ -5322,10 +5349,10 @@ export default function AdminCRM() {
             <div className="op-card" style={{padding: "24px", borderRadius: "16px"}}>
               <div style={{display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "18px", flexWrap: "wrap", gap: "12px"}}>
                 <div>
-                  <h3 style={{margin: 0, fontSize: "18px", fontWeight: 800, color: "#fff"}}>
+                  <h3 style={{margin: 0, fontSize: "18px", fontWeight: 800, color: "#0f172a"}}>
                     Fila de Solicitações de Recarga
                   </h3>
-                  <span style={{fontSize: "12px", color: "#c4bed6"}}>
+                  <span style={{fontSize: "12px", color: "#475569"}}>
                     Clique em &quot;Aprovar&quot; após conferir o recebimento do valor na sua conta bancária.
                   </span>
                 </div>
@@ -5347,7 +5374,7 @@ export default function AdminCRM() {
                         style={{
                           padding: "6px 12px",
                           borderRadius: "8px",
-                          border: isSelected ? "1px solid #ec4899" : "1px solid rgba(255, 255, 255, 0.1)",
+                          border: isSelected ? "1px solid #7c3aed" : "1px solid #e2e8f0",
                           background: isSelected ? "var(--grad-primary)" : f.highlight ? "rgba(245, 158, 11, 0.15)" : "transparent",
                           color: isSelected ? "#fff" : f.highlight ? "#fcd34d" : "#c4bed6",
                           fontSize: "12px",
@@ -5363,14 +5390,14 @@ export default function AdminCRM() {
               </div>
 
               {adminRecharges.filter(r => rechargeFilter === "all" ? true : r.status === rechargeFilter).length === 0 ? (
-                <div style={{textAlign: "center", padding: "40px 20px", color: "#aba8bf", fontSize: "14px", border: "1px dashed rgba(255, 255, 255, 0.08)", borderRadius: "12px"}}>
+                <div style={{textAlign: "center", padding: "40px 20px", color: "#64748b", fontSize: "14px", border: "1px dashed rgba(255, 255, 255, 0.08)", borderRadius: "12px"}}>
                   Nenhuma solicitação de recarga encontrada neste filtro.
                 </div>
               ) : (
                 <div className="op-table-wrapper" style={{overflowX: "auto"}}>
                   <table style={{width: "100%", borderCollapse: "collapse", fontSize: "13px", textAlign: "left"}}>
                     <thead>
-                      <tr style={{borderBottom: "1px solid rgba(255, 255, 255, 0.1)", color: "#aba8bf"}}>
+                      <tr style={{borderBottom: "1px solid #e2e8f0", color: "#64748b"}}>
                         <th style={{padding: "12px 14px"}}>Data / Hora</th>
                         <th style={{padding: "12px 14px"}}>Loja / Solicitante</th>
                         <th style={{padding: "12px 14px"}}>Pacote</th>
@@ -5382,23 +5409,23 @@ export default function AdminCRM() {
                     </thead>
                     <tbody>
                       {adminRecharges.filter(r => rechargeFilter === "all" ? true : r.status === rechargeFilter).map(rec => (
-                        <tr key={rec.id} style={{borderBottom: "1px solid rgba(255, 255, 255, 0.04)", color: "#fff"}}>
-                          <td style={{padding: "12px 14px", color: "#c4bed6", whiteSpace: "nowrap"}}>
+                        <tr key={rec.id} style={{borderBottom: "1px solid #e2e8f0", color: "#0f172a"}}>
+                          <td style={{padding: "12px 14px", color: "#475569", whiteSpace: "nowrap"}}>
                             {rec.purchasedAt ? new Date(rec.purchasedAt).toLocaleString("pt-BR") : "—"}
                           </td>
                           <td style={{padding: "12px 14px"}}>
-                            <strong style={{color: "#fff", display: "block"}}>{rec.tenantName}</strong>
-                            <span style={{fontSize: "11px", color: "#aba8bf"}}>{rec.tenantEmail}</span>
+                            <strong style={{color: "#0f172a", display: "block"}}>{rec.tenantName}</strong>
+                            <span style={{fontSize: "11px", color: "#64748b"}}>{rec.tenantEmail}</span>
                           </td>
-                          <td style={{padding: "12px 14px", color: "#ec4899", fontWeight: 700}}>
+                          <td style={{padding: "12px 14px", color: "#7c3aed", fontWeight: 700}}>
                             +{rec.messagesAdded} mensagens IA
                           </td>
-                          <td style={{padding: "12px 14px", color: "#00db8c", fontWeight: 800}}>
+                          <td style={{padding: "12px 14px", color: "#059669", fontWeight: 800}}>
                             R$ {Number(rec.pricePaid || 0).toFixed(2).replace(".", ",")}
                           </td>
-                          <td style={{padding: "12px 14px", color: "#c4bed6", maxWidth: "200px"}}>
+                          <td style={{padding: "12px 14px", color: "#475569", maxWidth: "200px"}}>
                             {rec.clientNotes ? (
-                              <span style={{background: "rgba(255,255,255,0.06)", padding: "4px 8px", borderRadius: "6px", display: "inline-block", fontSize: "12px"}}>
+                              <span style={{background: "#f8fafc", padding: "4px 8px", borderRadius: "6px", display: "inline-block", fontSize: "12px"}}>
                                 📝 {rec.clientNotes}
                               </span>
                             ) : (
@@ -5440,18 +5467,18 @@ export default function AdminCRM() {
                                     setRejectionModalOpen(true);
                                   }}
                                   className="op-refresh"
-                                  style={{padding: "6px 12px", fontSize: "12px", borderRadius: "8px", color: "#fca5a5", borderColor: "#ef4444"}}
+                                  style={{padding: "6px 12px", fontSize: "12px", borderRadius: "8px", color: "#dc2626", borderColor: "#ef4444"}}
                                   title="Recusar solicitação"
                                 >
                                   ❌ Recusar
                                 </button>
                               </div>
                             ) : rec.status === "paid" ? (
-                              <span style={{fontSize: "11px", color: "#00db8c"}}>
+                              <span style={{fontSize: "11px", color: "#059669"}}>
                                 Aprovado em {rec.approvedAt ? new Date(rec.approvedAt).toLocaleDateString("pt-BR") : "—"}
                               </span>
                             ) : (
-                              <span style={{fontSize: "11px", color: "#f87171"}} title={rec.rejectionReason}>
+                              <span style={{fontSize: "11px", color: "#dc2626"}} title={rec.rejectionReason}>
                                 Recusado: {rec.rejectionReason || "PIX não identificado"}
                               </span>
                             )}
@@ -5474,11 +5501,11 @@ export default function AdminCRM() {
               <div className="op-card" style={{ padding: "20px", borderRadius: "16px" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
                   <div style={{ width: "42px", height: "42px", borderRadius: "12px", background: "rgba(168, 85, 247, 0.15)", display: "grid", placeItems: "center" }}>
-                    <Smartphone size={20} color="#c084fc" />
+                    <Smartphone size={20} color="#7c3aed" />
                   </div>
                   <div>
-                    <span style={{ fontSize: "11px", color: "#a855f7", fontWeight: 800, textTransform: "uppercase" }}>WhatsApp Cadastrado</span>
-                    <strong style={{ display: "block", fontSize: "18px", color: "#fff", marginTop: "2px" }}>
+                    <span style={{ fontSize: "11px", color: "#7c3aed", fontWeight: 800, textTransform: "uppercase" }}>WhatsApp Cadastrado</span>
+                    <strong style={{ display: "block", fontSize: "18px", color: "#0f172a", marginTop: "2px" }}>
                       {masterRecoveryMasked || "Nenhum número cadastrado"}
                     </strong>
                   </div>
@@ -5488,7 +5515,7 @@ export default function AdminCRM() {
               <div className="op-card" style={{ padding: "20px", borderRadius: "16px" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
                   <div style={{ width: "42px", height: "42px", borderRadius: "12px", background: masterRecoveryVerified ? "rgba(16, 185, 129, 0.15)" : "rgba(245, 158, 11, 0.15)", display: "grid", placeItems: "center" }}>
-                    {masterRecoveryVerified ? <ShieldCheck size={20} color="#34d399" /> : <AlertTriangle size={20} color="#f59e0b" />}
+                    {masterRecoveryVerified ? <ShieldCheck size={20} color="#059669" /> : <AlertTriangle size={20} color="#f59e0b" />}
                   </div>
                   <div>
                     <span style={{ fontSize: "11px", color: masterRecoveryVerified ? "#34d399" : "#f59e0b", fontWeight: 800, textTransform: "uppercase" }}>Status da Verificação</span>
@@ -5501,12 +5528,12 @@ export default function AdminCRM() {
 
               <div className="op-card" style={{ padding: "20px", borderRadius: "16px" }}>
                 <div style={{ display: "flex", alignItems: "center", gap: "12px" }}>
-                  <div style={{ width: "42px", height: "42px", borderRadius: "12px", background: "rgba(236, 72, 153, 0.15)", display: "grid", placeItems: "center" }}>
+                  <div style={{ width: "42px", height: "42px", borderRadius: "12px", background: "rgba(124, 58, 237, 0.15)", display: "grid", placeItems: "center" }}>
                     <KeyRound size={20} color="#f472b6" />
                   </div>
                   <div>
                     <span style={{ fontSize: "11px", color: "#f472b6", fontWeight: 800, textTransform: "uppercase" }}>Proteção de Autenticação</span>
-                    <strong style={{ display: "block", fontSize: "18px", color: "#fff", marginTop: "2px" }}>
+                    <strong style={{ display: "block", fontSize: "18px", color: "#0f172a", marginTop: "2px" }}>
                       Bloqueio em 5 tentativas
                     </strong>
                   </div>
@@ -5518,19 +5545,19 @@ export default function AdminCRM() {
             <div className="op-card" style={{
               padding: "28px",
               borderRadius: "20px",
-              background: "linear-gradient(135deg, rgba(26, 20, 48, 0.95), rgba(18, 12, 33, 0.98))",
+              background: "#ffffff",
               border: "1px solid rgba(168, 85, 247, 0.3)",
               boxShadow: "0 12px 36px rgba(0,0,0,0.4)"
             }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "16px", marginBottom: "20px" }}>
                 <div>
                   <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                    <KeyRound size={22} color="#ec4899" />
-                    <h3 style={{ margin: 0, fontSize: "20px", fontWeight: 800, color: "#fff" }}>
+                    <KeyRound size={22} color="#7c3aed" />
+                    <h3 style={{ margin: 0, fontSize: "20px", fontWeight: 800, color: "#0f172a" }}>
                       Recuperação de Senha do Administrador Master
                     </h3>
                   </div>
-                  <p style={{ margin: "6px 0 0", fontSize: "13px", color: "#c4bed6", maxWidth: "680px", lineHeight: "1.5" }}>
+                  <p style={{ margin: "6px 0 0", fontSize: "13px", color: "#475569", maxWidth: "680px", lineHeight: "1.5" }}>
                     Vincule o WhatsApp exclusivo do administrador autorizado para receber o código seguro de 6 dígitos em caso de bloqueio por tentativas incorretas ou redefinição autorizada.
                   </p>
                 </div>
@@ -5574,9 +5601,9 @@ export default function AdminCRM() {
                         display: "flex",
                         alignItems: "center",
                         gap: "8px",
-                        border: "1px solid rgba(255, 255, 255, 0.15)",
-                        background: "rgba(255, 255, 255, 0.05)",
-                        color: "#fff"
+                        border: "1px solid #e2e8f0",
+                        background: "#f8fafc",
+                        color: "#0f172a"
                       }}
                     >
                       <RefreshCw size={15} className={masterSecurityLoading ? "animate-spin" : ""} />
@@ -5593,7 +5620,7 @@ export default function AdminCRM() {
                   borderRadius: "10px",
                   background: "rgba(16, 185, 129, 0.15)",
                   border: "1px solid rgba(16, 185, 129, 0.4)",
-                  color: "#34d399",
+                  color: "#059669",
                   fontSize: "13px",
                   display: "flex",
                   alignItems: "center",
@@ -5609,9 +5636,9 @@ export default function AdminCRM() {
                 <div style={{
                   padding: "12px 16px",
                   borderRadius: "10px",
-                  background: "rgba(244, 63, 94, 0.15)",
+                  background: "rgba(239, 68, 68, 0.08)",
                   border: "1px solid rgba(244, 63, 94, 0.4)",
-                  color: "#f87171",
+                  color: "#dc2626",
                   fontSize: "13px",
                   display: "flex",
                   alignItems: "center",
@@ -5630,19 +5657,19 @@ export default function AdminCRM() {
                 gap: "14px",
                 padding: "18px",
                 borderRadius: "14px",
-                background: "rgba(15, 11, 28, 0.6)",
-                border: "1px solid rgba(255, 255, 255, 0.08)"
+                background: "#f8fafc",
+                border: "1px solid #e2e8f0"
               }}>
                 <div>
-                  <strong style={{ fontSize: "13px", color: "#e2e8f0", display: "flex", alignItems: "center", gap: "6px" }}>
-                    <ShieldCheck size={15} color="#c084fc" /> Código Criptográfico de 6 Dígitos
+                  <strong style={{ fontSize: "13px", color: "#334155", display: "flex", alignItems: "center", gap: "6px" }}>
+                    <ShieldCheck size={15} color="#7c3aed" /> Código Criptográfico de 6 Dígitos
                   </strong>
                   <p style={{ margin: "4px 0 0", fontSize: "12px", color: "#94a3b8", lineHeight: "1.4" }}>
                     Gerado com entropia criptográfica e enviado instantaneamente via canal oficial da Evolution API.
                   </p>
                 </div>
                 <div>
-                  <strong style={{ fontSize: "13px", color: "#e2e8f0", display: "flex", alignItems: "center", gap: "6px" }}>
+                  <strong style={{ fontSize: "13px", color: "#334155", display: "flex", alignItems: "center", gap: "6px" }}>
                     <Lock size={15} color="#f472b6" /> Validade &amp; Uso Único
                   </strong>
                   <p style={{ margin: "4px 0 0", fontSize: "12px", color: "#94a3b8", lineHeight: "1.4" }}>
@@ -5650,8 +5677,8 @@ export default function AdminCRM() {
                   </p>
                 </div>
                 <div>
-                  <strong style={{ fontSize: "13px", color: "#e2e8f0", display: "flex", alignItems: "center", gap: "6px" }}>
-                    <Check size={15} color="#34d399" /> Nova Senha Definitiva
+                  <strong style={{ fontSize: "13px", color: "#334155", display: "flex", alignItems: "center", gap: "6px" }}>
+                    <Check size={15} color="#059669" /> Nova Senha Definitiva
                   </strong>
                   <p style={{ margin: "4px 0 0", fontSize: "12px", color: "#94a3b8", lineHeight: "1.4" }}>
                     A nova senha é definitiva, permanente e nunca expira por tempo decorrido.
@@ -5664,19 +5691,19 @@ export default function AdminCRM() {
             <div className="op-card" style={{
               padding: "26px",
               borderRadius: "20px",
-              background: "linear-gradient(135deg, rgba(22, 18, 42, 0.95), rgba(15, 11, 28, 0.98))",
-              border: "1px solid rgba(236, 72, 153, 0.28)",
+              background: "#ffffff",
+              border: "1px solid rgba(124, 58, 237, 0.28)",
               boxShadow: "0 12px 36px rgba(0,0,0,0.35)"
             }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", flexWrap: "wrap", gap: "14px", marginBottom: "18px" }}>
                 <div>
                   <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-                    <Users size={20} color="#ec4899" />
-                    <h3 style={{ margin: 0, fontSize: "18px", fontWeight: 800, color: "#fff" }}>
+                    <Users size={20} color="#7c3aed" />
+                    <h3 style={{ margin: 0, fontSize: "18px", fontWeight: 800, color: "#0f172a" }}>
                       WhatsApp de Recuperação dos Clientes
                     </h3>
                   </div>
-                  <p style={{ margin: "6px 0 0", fontSize: "13px", color: "#c4bed6", maxWidth: "700px", lineHeight: "1.5" }}>
+                  <p style={{ margin: "6px 0 0", fontSize: "13px", color: "#475569", maxWidth: "700px", lineHeight: "1.5" }}>
                     Cada cliente pode cadastrar e trocar seu WhatsApp na aba <strong>Segurança</strong> do painel dele, e você também pode editar ou testar o envio do código de 6 dígitos aqui.
                   </p>
                 </div>
@@ -5689,9 +5716,9 @@ export default function AdminCRM() {
                     style={{
                       padding: "9px 14px",
                       borderRadius: "10px",
-                      background: "rgba(255,255,255,0.06)",
-                      border: "1px solid rgba(255,255,255,0.14)",
-                      color: "#fff",
+                      background: "#f8fafc",
+                      border: "1px solid #e2e8f0",
+                      color: "#0f172a",
                       fontSize: "13px",
                       minWidth: "220px"
                     }}
@@ -5738,8 +5765,8 @@ export default function AdminCRM() {
                           style={{
                             padding: "14px 16px",
                             borderRadius: "12px",
-                            background: "rgba(255, 255, 255, 0.03)",
-                            border: "1px solid rgba(255, 255, 255, 0.09)",
+                            background: "#f8fafc",
+                            border: "1px solid #e2e8f0",
                             display: "flex",
                             justifyContent: "space-between",
                             alignItems: "center",
@@ -5749,7 +5776,7 @@ export default function AdminCRM() {
                         >
                           <div style={{ minWidth: "220px", flex: "1 1 240px" }}>
                             <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap" }}>
-                              <strong style={{ color: "#fff", fontSize: "14px" }}>{item.name}</strong>
+                              <strong style={{ color: "#0f172a", fontSize: "14px" }}>{item.name}</strong>
                               <span style={{
                                 fontSize: "11px",
                                 fontWeight: 700,
@@ -5781,9 +5808,9 @@ export default function AdminCRM() {
                                 style={{
                                   padding: "8px 12px",
                                   borderRadius: "8px",
-                                  background: "#120e24",
+                                  background: "#f8fafc",
                                   border: "1px solid #a855f7",
-                                  color: "#fff",
+                                  color: "#0f172a",
                                   fontSize: "13px",
                                   width: "180px"
                                 }}
@@ -5826,7 +5853,7 @@ export default function AdminCRM() {
                                   disabled={testingClientRecoveryId === item.userId}
                                   onClick={() => void handleTestClientRecoveryByMaster(item)}
                                   className="op-refresh"
-                                  style={{ padding: "8px 14px", borderRadius: "8px", fontSize: "12px", fontWeight: 700, display: "flex", alignItems: "center", gap: "6px", borderColor: "rgba(16, 185, 129, 0.35)", color: "#34d399" }}
+                                  style={{ padding: "8px 14px", borderRadius: "8px", fontSize: "12px", fontWeight: 700, display: "flex", alignItems: "center", gap: "6px", borderColor: "rgba(16, 185, 129, 0.35)", color: "#059669" }}
                                 >
                                   <RefreshCw size={13} className={testingClientRecoveryId === item.userId ? "animate-spin" : ""} />
                                   <span>{testingClientRecoveryId === item.userId ? "Enviando..." : "Testar Envio"}</span>
@@ -5848,25 +5875,25 @@ export default function AdminCRM() {
         {/* MODAL CONFIGURAR CHAVE PIX */}
         {pixModalOpen && (
           <div style={{
-            position: "fixed", inset: 0, background: "rgba(9, 7, 20, 0.82)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)",
+            position: "fixed", inset: 0, background: "rgba(15, 23, 42, 0.45)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)",
             display: "grid", placeItems: "center", zIndex: 120, padding: "20px"
           }}>
             <div className="op-card" style={{width: "100%", maxWidth: "520px", padding: "28px", borderColor: "#ec4899", borderRadius: "20px", boxShadow: "0 20px 50px rgba(0, 0, 0, 0.7)"}}>
               <div style={{display: "flex", alignItems: "center", gap: "10px", marginBottom: "16px"}}>
-                <Coins size={22} color="#ec4899"/>
+                <Coins size={22} color="#7c3aed"/>
                 <h3 style={{margin: 0, fontSize: "20px", fontWeight: 800}}>Configurar Chave PIX Oficial</h3>
               </div>
-              <p style={{margin: "0 0 16px", fontSize: "13px", color: "#c4bed6"}}>
+              <p style={{margin: "0 0 16px", fontSize: "13px", color: "#475569"}}>
                 Esta chave e dados de pagamento serão exibidos imediatamente para todos os lojistas que solicitarem recarga de créditos.
               </p>
 
               <form onSubmit={handleSavePixConfig} style={{display: "flex", flexDirection: "column", gap: "14px"}}>
                 <div>
-                  <label style={{fontSize: "12px", color: "#aba8bf", display: "block", marginBottom: "4px"}}>Tipo de Chave PIX</label>
+                  <label style={{fontSize: "12px", color: "#64748b", display: "block", marginBottom: "4px"}}>Tipo de Chave PIX</label>
                   <select
                     value={pixConfig.keyType}
                     onChange={e => setPixConfig({ ...pixConfig, keyType: e.target.value as typeof pixConfig.keyType })}
-                    style={{width: "100%", padding: "10px", borderRadius: "8px", background: "#1c182c", border: "1px solid #4a3c68", color: "#fff", fontSize: "13px"}}
+                    style={{width: "100%", padding: "10px", borderRadius: "8px", background: "#f8fafc", border: "1px solid #ddd6fe", color: "#0f172a", fontSize: "13px"}}
                   >
                     <option value="cnpj">CNPJ</option>
                     <option value="email">E-mail</option>
@@ -5876,48 +5903,48 @@ export default function AdminCRM() {
                 </div>
 
                 <div>
-                  <label style={{fontSize: "12px", color: "#aba8bf", display: "block", marginBottom: "4px"}}>Chave PIX</label>
+                  <label style={{fontSize: "12px", color: "#64748b", display: "block", marginBottom: "4px"}}>Chave PIX</label>
                   <input
                     type="text"
                     required
                     value={pixConfig.pixKey}
                     onChange={e => setPixConfig({ ...pixConfig, pixKey: e.target.value })}
                     placeholder="Ex: 58.742.894/0001-40 ou financeiro@novaesweb.com.br"
-                    style={{width: "100%", padding: "10px", borderRadius: "8px", background: "#1c182c", border: "1px solid #4a3c68", color: "#fff", fontSize: "13px"}}
+                    style={{width: "100%", padding: "10px", borderRadius: "8px", background: "#f8fafc", border: "1px solid #ddd6fe", color: "#0f172a", fontSize: "13px"}}
                   />
                 </div>
 
                 <div>
-                  <label style={{fontSize: "12px", color: "#aba8bf", display: "block", marginBottom: "4px"}}>Nome do Favorecido / Beneficiário</label>
+                  <label style={{fontSize: "12px", color: "#64748b", display: "block", marginBottom: "4px"}}>Nome do Favorecido / Beneficiário</label>
                   <input
                     type="text"
                     required
                     value={pixConfig.beneficiaryName}
                     onChange={e => setPixConfig({ ...pixConfig, beneficiaryName: e.target.value })}
                     placeholder="Ex: NovaesWeb Soluções Digitais Ltda"
-                    style={{width: "100%", padding: "10px", borderRadius: "8px", background: "#1c182c", border: "1px solid #4a3c68", color: "#fff", fontSize: "13px"}}
+                    style={{width: "100%", padding: "10px", borderRadius: "8px", background: "#f8fafc", border: "1px solid #ddd6fe", color: "#0f172a", fontSize: "13px"}}
                   />
                 </div>
 
                 <div>
-                  <label style={{fontSize: "12px", color: "#aba8bf", display: "block", marginBottom: "4px"}}>Banco / Instituição (Opcional)</label>
+                  <label style={{fontSize: "12px", color: "#64748b", display: "block", marginBottom: "4px"}}>Banco / Instituição (Opcional)</label>
                   <input
                     type="text"
                     value={pixConfig.bankName || ""}
                     onChange={e => setPixConfig({ ...pixConfig, bankName: e.target.value })}
                     placeholder="Ex: Banco Inter / NuBank"
-                    style={{width: "100%", padding: "10px", borderRadius: "8px", background: "#1c182c", border: "1px solid #4a3c68", color: "#fff", fontSize: "13px"}}
+                    style={{width: "100%", padding: "10px", borderRadius: "8px", background: "#f8fafc", border: "1px solid #ddd6fe", color: "#0f172a", fontSize: "13px"}}
                   />
                 </div>
 
                 <div>
-                  <label style={{fontSize: "12px", color: "#aba8bf", display: "block", marginBottom: "4px"}}>Instruções para o Lojista</label>
+                  <label style={{fontSize: "12px", color: "#64748b", display: "block", marginBottom: "4px"}}>Instruções para o Lojista</label>
                   <textarea
                     rows={3}
                     value={pixConfig.instructions || ""}
                     onChange={e => setPixConfig({ ...pixConfig, instructions: e.target.value })}
                     placeholder="Ex: Realize a transferência PIX e clique em 'Informar Pagamento'. Os créditos serão liberados em minutos."
-                    style={{width: "100%", padding: "10px", borderRadius: "8px", background: "#1c182c", border: "1px solid #4a3c68", color: "#fff", fontSize: "13px"}}
+                    style={{width: "100%", padding: "10px", borderRadius: "8px", background: "#f8fafc", border: "1px solid #ddd6fe", color: "#0f172a", fontSize: "13px"}}
                   />
                 </div>
 
@@ -5947,19 +5974,19 @@ export default function AdminCRM() {
         {/* MODAL RECUSAR RECARGA */}
         {rejectionModalOpen && targetRechargeForReject && (
           <div style={{
-            position: "fixed", inset: 0, background: "rgba(9, 7, 20, 0.82)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)",
+            position: "fixed", inset: 0, background: "rgba(15, 23, 42, 0.45)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)",
             display: "grid", placeItems: "center", zIndex: 120, padding: "20px"
           }}>
             <div className="op-card" style={{width: "100%", maxWidth: "460px", padding: "26px", borderColor: "#f43f5e", borderRadius: "20px", boxShadow: "0 20px 50px rgba(0, 0, 0, 0.7)"}}>
-              <h3 style={{margin: "0 0 8px", fontSize: "18px", fontWeight: 800, color: "#fff"}}>
+              <h3 style={{margin: "0 0 8px", fontSize: "18px", fontWeight: 800, color: "#0f172a"}}>
                 Recusar Recarga — {targetRechargeForReject.tenantName}
               </h3>
-              <p style={{margin: "0 0 16px", fontSize: "13px", color: "#c4bed6"}}>
+              <p style={{margin: "0 0 16px", fontSize: "13px", color: "#475569"}}>
                 Valor solicitado: <strong>R$ {Number(targetRechargeForReject.pricePaid).toFixed(2).replace(".", ",")}</strong> (+{targetRechargeForReject.messagesAdded} msgs).
               </p>
 
               <div>
-                <label style={{fontSize: "12px", color: "#aba8bf", display: "block", marginBottom: "6px"}}>
+                <label style={{fontSize: "12px", color: "#64748b", display: "block", marginBottom: "6px"}}>
                   Motivo da Recusa (visível para o cliente no histórico):
                 </label>
                 <input
@@ -5967,7 +5994,7 @@ export default function AdminCRM() {
                   value={rejectionReasonInput}
                   onChange={e => setRejectionReasonInput(e.target.value)}
                   placeholder="Ex: Comprovante não anexado / PIX não localizado"
-                  style={{width: "100%", padding: "10px", borderRadius: "8px", background: "#1c182c", border: "1px solid #4a3c68", color: "#fff", fontSize: "13px"}}
+                  style={{width: "100%", padding: "10px", borderRadius: "8px", background: "#f8fafc", border: "1px solid #ddd6fe", color: "#0f172a", fontSize: "13px"}}
                 />
               </div>
 
@@ -6000,7 +6027,7 @@ export default function AdminCRM() {
         {/* MODAL 1: EDITAR / CRIAR PLANO */}
         {editPlanModalOpen && (
           <div style={{
-            position: "fixed", inset: 0, background: "rgba(9, 7, 20, 0.82)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)",
+            position: "fixed", inset: 0, background: "rgba(15, 23, 42, 0.45)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)",
             display: "grid", placeItems: "center", zIndex: 100, padding: "20px"
           }}>
             <div className="op-card" style={{
@@ -6008,7 +6035,7 @@ export default function AdminCRM() {
               padding: "28px", borderColor: "#ec4899"
             }}>
               <div style={{display: "flex", alignItems: "center", gap: "10px", marginBottom: "16px"}}>
-                <Edit3 size={22} color="#ec4899"/>
+                <Edit3 size={22} color="#7c3aed"/>
                 <h3 style={{margin: 0, fontSize: "20px", fontWeight: 800}}>
                   {isCreatingNewPlan ? "Criar Novo Plano Comercial" : `Editar Plano: ${editingPlan.name}`}
                 </h3>
@@ -6017,82 +6044,82 @@ export default function AdminCRM() {
               <div style={{display: "flex", flexDirection: "column", gap: "14px"}}>
                 <div style={{display: "grid", gridTemplateColumns: "1fr 1fr", gap: "12px"}}>
                   <div>
-                    <label style={{fontSize: "12px", color: "#a599c2", display: "block", marginBottom: "4px"}}>ID do Plano (Slug estável)</label>
+                    <label style={{fontSize: "12px", color: "#64748b", display: "block", marginBottom: "4px"}}>ID do Plano (Slug estável)</label>
                     <input
                       type="text"
                       disabled={!isCreatingNewPlan}
                       value={editingPlan.id}
                       onChange={e => setEditingPlan({ ...editingPlan, id: e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, "") })}
-                      style={{width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #443c5e", background: isCreatingNewPlan ? "#121222" : "#1a1628", color: "white", fontFamily: "monospace"}}
+                      style={{width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #cbd5e1", background: isCreatingNewPlan ? "#121222" : "#1a1628", color: "#0f172a", fontFamily: "monospace"}}
                     />
                   </div>
                   <div>
-                    <label style={{fontSize: "12px", color: "#a599c2", display: "block", marginBottom: "4px"}}>Nome Comercial</label>
+                    <label style={{fontSize: "12px", color: "#64748b", display: "block", marginBottom: "4px"}}>Nome Comercial</label>
                     <input
                       type="text"
                       value={editingPlan.name}
                       onChange={e => setEditingPlan({ ...editingPlan, name: e.target.value })}
-                      style={{width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #443c5e", background: "#121222", color: "white"}}
+                      style={{width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0f172a"}}
                     />
                   </div>
                 </div>
 
                 <div style={{display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "12px"}}>
                   <div>
-                    <label style={{fontSize: "12px", color: "#a599c2", display: "block", marginBottom: "4px"}}>Preço Mensal (R$)</label>
+                    <label style={{fontSize: "12px", color: "#64748b", display: "block", marginBottom: "4px"}}>Preço Mensal (R$)</label>
                     <input
                       type="text"
                       value={editingPlan.price}
                       onChange={e => setEditingPlan({ ...editingPlan, price: e.target.value })}
-                      style={{width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #443c5e", background: "#121222", color: "white"}}
+                      style={{width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0f172a"}}
                     />
                   </div>
                   <div>
-                    <label style={{fontSize: "12px", color: "#a599c2", display: "block", marginBottom: "4px"}}>Franquia (Msgs/mês)</label>
+                    <label style={{fontSize: "12px", color: "#64748b", display: "block", marginBottom: "4px"}}>Franquia (Msgs/mês)</label>
                     <input
                       type="number"
                       value={editingPlan.quotaLimit}
                       onChange={e => setEditingPlan({ ...editingPlan, quotaLimit: Number(e.target.value) })}
-                      style={{width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #443c5e", background: "#121222", color: "white"}}
+                      style={{width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0f172a"}}
                     />
                   </div>
                   <div>
-                    <label style={{fontSize: "12px", color: "#a599c2", display: "block", marginBottom: "4px"}}>Max WhatsApps (1-5)</label>
+                    <label style={{fontSize: "12px", color: "#64748b", display: "block", marginBottom: "4px"}}>Max WhatsApps (1-5)</label>
                     <input
                       type="number"
                       min={1}
                       max={5}
                       value={editingPlan.maxWhatsAppConnections || 1}
                       onChange={e => setEditingPlan({ ...editingPlan, maxWhatsAppConnections: Math.min(5, Math.max(1, Number(e.target.value))) })}
-                      style={{width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #443c5e", background: "#121222", color: "white"}}
+                      style={{width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0f172a"}}
                     />
                   </div>
                   <div>
-                    <label style={{fontSize: "12px", color: "#a599c2", display: "block", marginBottom: "4px"}}>Max Operadores</label>
+                    <label style={{fontSize: "12px", color: "#64748b", display: "block", marginBottom: "4px"}}>Max Operadores</label>
                     <input
                       type="number"
                       min={1}
                       max={20}
                       value={editingPlan.maxOperators || 1}
                       onChange={e => setEditingPlan({ ...editingPlan, maxOperators: Math.max(1, Number(e.target.value)) })}
-                      style={{width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #443c5e", background: "#121222", color: "white"}}
+                      style={{width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0f172a"}}
                     />
                   </div>
                 </div>
 
                 <div>
-                  <label style={{fontSize: "12px", color: "#a599c2", display: "block", marginBottom: "4px"}}>Descrição Comercial</label>
+                  <label style={{fontSize: "12px", color: "#64748b", display: "block", marginBottom: "4px"}}>Descrição Comercial</label>
                   <input
                     type="text"
                     value={editingPlan.description}
                     onChange={e => setEditingPlan({ ...editingPlan, description: e.target.value })}
-                    style={{width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #443c5e", background: "#121222", color: "white"}}
+                    style={{width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0f172a"}}
                   />
                 </div>
 
                 {/* Checklist dos 9 Recursos Técnicos */}
-                <div style={{background: "rgba(255,255,255,0.03)", padding: "14px", borderRadius: "10px", border: "1px solid #3d344f"}}>
-                  <strong style={{fontSize: "13px", color: "#fff", display: "block", marginBottom: "10px"}}>
+                <div style={{background: "#f8fafc", padding: "14px", borderRadius: "10px", border: "1px solid #3d344f"}}>
+                  <strong style={{fontSize: "13px", color: "#0f172a", display: "block", marginBottom: "10px"}}>
                     Habilitar Recursos Técnicos para este Plano:
                   </strong>
                   <div style={{display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "10px"}}>
@@ -6114,11 +6141,11 @@ export default function AdminCRM() {
                             cursor: "pointer",
                             padding: "6px 8px",
                             borderRadius: "6px",
-                            background: isChecked ? "rgba(236,72,153,0.1)" : "transparent"
+                            background: isChecked ? "rgba(124, 58, 237,0.1)" : "transparent"
                           }}
                         >
                           {isChecked ? (
-                            <CheckSquare size={16} color="#ec4899" style={{marginTop: "2px", flexShrink: 0}}/>
+                            <CheckSquare size={16} color="#7c3aed" style={{marginTop: "2px", flexShrink: 0}}/>
                           ) : (
                             <Square size={16} color="#6b7280" style={{marginTop: "2px", flexShrink: 0}}/>
                           )}
@@ -6126,7 +6153,7 @@ export default function AdminCRM() {
                             <span style={{fontSize: "12px", fontWeight: 700, color: isChecked ? "white" : "#9ca3af", display: "block"}}>
                               {feat.name}{feat.isCore ? " · Sempre incluído" : ""}
                             </span>
-                            <small style={{fontSize: "11px", color: "#8e87a2", lineHeight: "1.2", display: "block"}}>
+                            <small style={{fontSize: "11px", color: "#64748b", lineHeight: "1.2", display: "block"}}>
                               {feat.description}
                             </small>
                           </div>
@@ -6137,14 +6164,14 @@ export default function AdminCRM() {
                 </div>
 
                 <div>
-                  <label style={{fontSize: "12px", color: "#a599c2", display: "block", marginBottom: "4px"}}>
+                  <label style={{fontSize: "12px", color: "#64748b", display: "block", marginBottom: "4px"}}>
                     Itens da Lista Comercial (1 benefício por linha)
                   </label>
                   <textarea
                     rows={4}
                     value={editingFeaturesText}
                     onChange={e => setEditingFeaturesText(e.target.value)}
-                    style={{width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #443c5e", background: "#121222", color: "white", fontSize: "13px"}}
+                    style={{width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0f172a", fontSize: "13px"}}
                   />
                 </div>
 
@@ -6156,7 +6183,7 @@ export default function AdminCRM() {
                     onChange={e => setEditingPlan({ ...editingPlan, isPopular: e.target.checked })}
                     style={{width: "16px", height: "16px", accentColor: "#ec4899"}}
                   />
-                  <label htmlFor="isPopular" style={{fontSize: "13px", color: "#e2e8f0", cursor: "pointer"}}>
+                  <label htmlFor="isPopular" style={{fontSize: "13px", color: "#334155", cursor: "pointer"}}>
                     Destacar como <strong>MAIS VENDIDO</strong> no catálogo
                   </label>
                 </div>
@@ -6177,7 +6204,7 @@ export default function AdminCRM() {
                       style={{
                         padding: "8px 14px",
                         borderRadius: "8px",
-                        background: "rgba(244, 63, 94, 0.12)",
+                        background: "rgba(239, 68, 68, 0.08)",
                         border: "1px solid rgba(244, 63, 94, 0.4)",
                         color: "#f43f5e",
                         fontWeight: 700,
@@ -6220,51 +6247,51 @@ export default function AdminCRM() {
         {/* MODAL 2: CONFIRMAÇÃO DE IMPACTO E APLICAÇÃO EM LOTE */}
         {impactModalOpen && planToApply && (
           <div style={{
-            position: "fixed", inset: 0, background: "rgba(9, 7, 20, 0.82)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)",
+            position: "fixed", inset: 0, background: "rgba(15, 23, 42, 0.45)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)",
             display: "grid", placeItems: "center", zIndex: 110, padding: "20px"
           }}>
             <div className="op-card" style={{width: "100%", maxWidth: "560px", padding: "28px", borderColor: "#ec4899"}}>
               <div style={{display: "flex", alignItems: "center", gap: "10px", marginBottom: "16px"}}>
-                <Zap size={22} color="#ec4899"/>
+                <Zap size={22} color="#7c3aed"/>
                 <h3 style={{margin: 0, fontSize: "20px", fontWeight: 800}}>Confirmar Aplicação e Sincronização</h3>
               </div>
 
-              <p style={{fontSize: "13px", color: "#c2bed4", marginTop: 0}}>
+              <p style={{fontSize: "13px", color: "#475569", marginTop: 0}}>
                 Você está prestes a aplicar as novas definições do plano <strong>{planToApply.name}</strong>.
               </p>
 
               {/* Comparativo DE -> PARA */}
-              <div style={{background: "rgba(255,255,255,0.03)", borderRadius: "10px", padding: "14px", marginBottom: "16px", border: "1px solid #3d344f"}}>
-                <strong style={{fontSize: "13px", color: "white", display: "block", marginBottom: "8px"}}>
+              <div style={{background: "#f8fafc", borderRadius: "10px", padding: "14px", marginBottom: "16px", border: "1px solid #3d344f"}}>
+                <strong style={{fontSize: "13px", color: "#0f172a", display: "block", marginBottom: "8px"}}>
                   Resumo das Alterações (De ➔ Para):
                 </strong>
                 <div style={{display: "flex", flexDirection: "column", gap: "6px", fontSize: "13px"}}>
                   <div style={{display: "flex", justifyContent: "space-between"}}>
-                    <span style={{color: "#9ca3af"}}>Preço:</span>
+                    <span style={{color: "#64748b"}}>Preço:</span>
                     <span>
-                      <s style={{color: "#6b7280"}}>R$ {originalPlan?.price || "—"}</s> ➔ <strong style={{color: "white"}}>R$ {planToApply.price}</strong>
+                      <s style={{color: "#6b7280"}}>R$ {originalPlan?.price || "—"}</s> ➔ <strong style={{color: "#0f172a"}}>R$ {planToApply.price}</strong>
                     </span>
                   </div>
                   <div style={{display: "flex", justifyContent: "space-between"}}>
-                    <span style={{color: "#9ca3af"}}>Franquia Mensal:</span>
+                    <span style={{color: "#64748b"}}>Franquia Mensal:</span>
                     <span>
-                      <s style={{color: "#6b7280"}}>{originalPlan?.quotaLimit?.toLocaleString("pt-BR") || "—"} msgs</s> ➔ <strong style={{color: "#ec4899"}}>{planToApply.quotaLimit.toLocaleString("pt-BR")} msgs</strong>
+                      <s style={{color: "#6b7280"}}>{originalPlan?.quotaLimit?.toLocaleString("pt-BR") || "—"} msgs</s> ➔ <strong style={{color: "#7c3aed"}}>{planToApply.quotaLimit.toLocaleString("pt-BR")} msgs</strong>
                     </span>
                   </div>
                   <div style={{display: "flex", justifyContent: "space-between"}}>
-                    <span style={{color: "#9ca3af"}}>Recursos Habilitados:</span>
-                    <span><strong style={{color: "#00db8c"}}>{(planToApply.allowedFeatures || []).length} ativos</strong></span>
+                    <span style={{color: "#64748b"}}>Recursos Habilitados:</span>
+                    <span><strong style={{color: "#059669"}}>{(planToApply.allowedFeatures || []).length} ativos</strong></span>
                   </div>
                 </div>
               </div>
 
               {/* Lojas Elegíveis Afetadas */}
-              <div style={{background: "rgba(236,72,153,0.06)", borderRadius: "10px", padding: "14px", marginBottom: "16px", border: "1px solid rgba(236,72,153,0.2)"}}>
-                <strong style={{fontSize: "13px", color: "#ec4899", display: "block", marginBottom: "6px"}}>
+              <div style={{background: "rgba(124, 58, 237,0.06)", borderRadius: "10px", padding: "14px", marginBottom: "16px", border: "1px solid rgba(124, 58, 237,0.2)"}}>
+                <strong style={{fontSize: "13px", color: "#7c3aed", display: "block", marginBottom: "6px"}}>
                   Lojas Vinculadas Elegíveis ({enrolledStoresMap[planToApply.id]?.length || clientCountsMap[planToApply.id] || 0}):
                 </strong>
                 {(enrolledStoresMap[planToApply.id]?.length || 0) > 0 ? (
-                  <div style={{maxHeight: "100px", overflowY: "auto", fontSize: "12px", color: "#d1d5db", display: "flex", flexDirection: "column", gap: "4px"}}>
+                  <div style={{maxHeight: "100px", overflowY: "auto", fontSize: "12px", color: "#475569", display: "flex", flexDirection: "column", gap: "4px"}}>
                     {enrolledStoresMap[planToApply.id].map(s => (
                       <div key={s.id} style={{display: "flex", justifyContent: "space-between"}}>
                         <span>• {s.name}</span>
@@ -6277,7 +6304,7 @@ export default function AdminCRM() {
                     ))}
                   </div>
                 ) : (
-                  <span style={{fontSize: "12px", color: "#9ca3af"}}>
+                  <span style={{fontSize: "12px", color: "#64748b"}}>
                     Nenhuma loja cadastrada vinculada a este plano no momento. Novos clientes receberão as regras vigentes automaticamente.
                   </span>
                 )}
@@ -6285,11 +6312,11 @@ export default function AdminCRM() {
 
               {/* Escolha de Vigência */}
               <div style={{marginBottom: "20px"}}>
-                <label style={{fontSize: "13px", color: "#e2e8f0", fontWeight: 700, display: "block", marginBottom: "8px"}}>
+                <label style={{fontSize: "13px", color: "#334155", fontWeight: 700, display: "block", marginBottom: "8px"}}>
                   Vigência da Aplicação:
                 </label>
                 <div style={{display: "flex", flexDirection: "column", gap: "8px"}}>
-                  <label style={{display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", color: "#d1d5db", cursor: "pointer"}}>
+                  <label style={{display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", color: "#475569", cursor: "pointer"}}>
                     <input
                       type="radio"
                       name="vigencia"
@@ -6301,7 +6328,7 @@ export default function AdminCRM() {
                     <span><strong>Imediata:</strong> Sincronizar em todas as lojas vinculadas elegíveis agora mesmo.</span>
                   </label>
 
-                  <label style={{display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", color: "#d1d5db", cursor: "pointer"}}>
+                  <label style={{display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", color: "#475569", cursor: "pointer"}}>
                     <input
                       type="radio"
                       name="vigencia"
@@ -6313,7 +6340,7 @@ export default function AdminCRM() {
                     <span><strong>Apenas Novos Clientes:</strong> Manter lojas existentes como estão.</span>
                   </label>
 
-                  <label style={{display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", color: "#d1d5db", cursor: "pointer"}}>
+                  <label style={{display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", color: "#475569", cursor: "pointer"}}>
                     <input
                       type="radio"
                       name="vigencia"
@@ -6351,35 +6378,35 @@ export default function AdminCRM() {
         {/* MODAL 3: DUPLICAR PLANO */}
         {duplicateModalOpen && sourcePlanForDuplicate && (
           <div style={{
-            position: "fixed", inset: 0, background: "rgba(9, 7, 20, 0.82)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)",
+            position: "fixed", inset: 0, background: "rgba(15, 23, 42, 0.45)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)",
             display: "grid", placeItems: "center", zIndex: 110, padding: "20px"
           }}>
             <div className="op-card" style={{width: "100%", maxWidth: "440px", padding: "26px", borderColor: "#ec4899"}}>
               <div style={{display: "flex", alignItems: "center", gap: "10px", marginBottom: "14px"}}>
-                <Copy size={20} color="#ec4899"/>
+                <Copy size={20} color="#7c3aed"/>
                 <h3 style={{margin: 0, fontSize: "18px", fontWeight: 800}}>Duplicar Plano Comercial</h3>
               </div>
-              <p style={{fontSize: "13px", color: "#c2bed4", marginTop: 0}}>
+              <p style={{fontSize: "13px", color: "#475569", marginTop: 0}}>
                 Copiar a estrutura do plano <strong>{sourcePlanForDuplicate.name}</strong> para criar uma nova versão.
               </p>
 
               <div style={{display: "flex", flexDirection: "column", gap: "12px", marginBottom: "18px"}}>
                 <div>
-                  <label style={{fontSize: "12px", color: "#a599c2", display: "block", marginBottom: "4px"}}>Novo ID (slug único)</label>
+                  <label style={{fontSize: "12px", color: "#64748b", display: "block", marginBottom: "4px"}}>Novo ID (slug único)</label>
                   <input
                     type="text"
                     value={duplicateNewId}
                     onChange={e => setDuplicateNewId(e.target.value.toLowerCase().replace(/[^a-z0-9_-]/g, ""))}
-                    style={{width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #443c5e", background: "#121222", color: "white", fontFamily: "monospace"}}
+                    style={{width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0f172a", fontFamily: "monospace"}}
                   />
                 </div>
                 <div>
-                  <label style={{fontSize: "12px", color: "#a599c2", display: "block", marginBottom: "4px"}}>Novo Nome Comercial</label>
+                  <label style={{fontSize: "12px", color: "#64748b", display: "block", marginBottom: "4px"}}>Novo Nome Comercial</label>
                   <input
                     type="text"
                     value={duplicateNewName}
                     onChange={e => setDuplicateNewName(e.target.value)}
-                    style={{width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #443c5e", background: "#121222", color: "white"}}
+                    style={{width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0f172a"}}
                   />
                 </div>
               </div>
@@ -6408,12 +6435,12 @@ export default function AdminCRM() {
         {/* MODAL 4: VER LOJAS VINCULADAS */}
         {enrolledModalOpen && selectedPlanForStores && (
           <div style={{
-            position: "fixed", inset: 0, background: "rgba(9, 7, 20, 0.82)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)",
+            position: "fixed", inset: 0, background: "rgba(15, 23, 42, 0.45)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)",
             display: "grid", placeItems: "center", zIndex: 110, padding: "20px"
           }}>
             <div className="op-card" style={{width: "100%", maxWidth: "520px", padding: "26px", borderColor: "#ec4899"}}>
               <div style={{display: "flex", alignItems: "center", gap: "10px", marginBottom: "14px"}}>
-                <Building2 size={20} color="#ec4899"/>
+                <Building2 size={20} color="#7c3aed"/>
                 <h3 style={{margin: 0, fontSize: "18px", fontWeight: 800}}>
                   Lojas Vinculadas ao {selectedPlanForStores.name}
                 </h3>
@@ -6421,7 +6448,7 @@ export default function AdminCRM() {
 
               <div style={{maxHeight: "340px", overflowY: "auto", display: "flex", flexDirection: "column", gap: "8px", marginBottom: "18px"}}>
                 {((enrolledStoresMap[selectedPlanForStores.id]) || []).length === 0 ? (
-                  <p style={{fontSize: "13px", color: "#9ca3af", textAlign: "center", padding: "20px 0"}}>
+                  <p style={{fontSize: "13px", color: "#64748b", textAlign: "center", padding: "20px 0"}}>
                     Nenhuma loja cadastrada vinculada a este plano no momento.
                   </p>
                 ) : (
@@ -6430,23 +6457,23 @@ export default function AdminCRM() {
                       key={st.id}
                       style={{
                         padding: "10px 14px",
-                        background: "rgba(255,255,255,0.03)",
+                        background: "#f8fafc",
                         borderRadius: "8px",
-                        border: "1px solid #332b49",
+                        border: "1px solid #e2e8f0",
                         display: "flex",
                         justifyContent: "space-between",
                         alignItems: "center"
                       }}
                     >
                       <div>
-                        <strong style={{color: "white", display: "block", fontSize: "14px"}}>{st.name}</strong>
+                        <strong style={{color: "#0f172a", display: "block", fontSize: "14px"}}>{st.name}</strong>
                         {st.customQuotaOverride && (
                           <small style={{color: "#f59e0b", fontSize: "11px"}}>
                             ⚠️ Exceção: {st.customQuotaOverride} msgs ({st.exceptionReason || "Customizado"})
                           </small>
                         )}
                       </div>
-                      <span style={{fontSize: "12px", color: "#a599c2"}}>
+                      <span style={{fontSize: "12px", color: "#64748b"}}>
                         {st.customQuotaOverride || selectedPlanForStores.quotaLimit} msgs/mês
                       </span>
                     </div>
@@ -6470,7 +6497,7 @@ export default function AdminCRM() {
         {/* MODAL 5: HISTÓRICO DE AUDITORIA */}
         {historyModalOpen && (
           <div style={{
-            position: "fixed", inset: 0, background: "rgba(9, 7, 20, 0.82)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)",
+            position: "fixed", inset: 0, background: "rgba(15, 23, 42, 0.45)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)",
             display: "grid", placeItems: "center", zIndex: 110, padding: "20px"
           }}>
             <div className="op-card" style={{
@@ -6478,14 +6505,14 @@ export default function AdminCRM() {
               padding: "26px", borderColor: "#ec4899"
             }}>
               <div style={{display: "flex", alignItems: "center", gap: "10px", marginBottom: "16px"}}>
-                <History size={22} color="#ec4899"/>
+                <History size={22} color="#7c3aed"/>
                 <h3 style={{margin: 0, fontSize: "20px", fontWeight: 800}}>Histórico de Alterações de Planos</h3>
               </div>
 
               {loadingHistory ? (
-                <p style={{textAlign: "center", color: "#9ca3af", padding: "30px 0"}}>Carregando histórico...</p>
+                <p style={{textAlign: "center", color: "#64748b", padding: "30px 0"}}>Carregando histórico...</p>
               ) : auditLogs.length === 0 ? (
-                <p style={{textAlign: "center", color: "#9ca3af", padding: "30px 0"}}>Nenhuma alteração registrada ainda.</p>
+                <p style={{textAlign: "center", color: "#64748b", padding: "30px 0"}}>Nenhuma alteração registrada ainda.</p>
               ) : (
                 <div style={{display: "flex", flexDirection: "column", gap: "10px", marginBottom: "18px"}}>
                   {auditLogs.map(entry => (
@@ -6493,23 +6520,23 @@ export default function AdminCRM() {
                       key={entry.id}
                       style={{
                         padding: "12px 16px",
-                        background: "rgba(255,255,255,0.03)",
+                        background: "#f8fafc",
                         borderRadius: "10px",
-                        border: "1px solid #332b49"
+                        border: "1px solid #e2e8f0"
                       }}
                     >
                       <div style={{display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "4px"}}>
-                        <strong style={{color: "white", fontSize: "14px"}}>{entry.planName || entry.planId}</strong>
-                        <span style={{fontSize: "11px", color: "#8e87a2"}}>
+                        <strong style={{color: "#0f172a", fontSize: "14px"}}>{entry.planName || entry.planId}</strong>
+                        <span style={{fontSize: "11px", color: "#64748b"}}>
                           {new Date(entry.timestamp).toLocaleString("pt-BR")}
                         </span>
                       </div>
-                      <div style={{fontSize: "12px", color: "#ec4899", fontWeight: 600}}>
+                      <div style={{fontSize: "12px", color: "#7c3aed", fontWeight: 600}}>
                         Ação: {entry.action} {entry.vigencia ? `• Vigência: ${entry.vigencia}` : ""}
                         {entry.impactedCount ? ` • ${entry.impactedCount} loja(s) impactada(s)` : ""}
                       </div>
                       {entry.diffSummary && (
-                        <p style={{margin: "4px 0 0", fontSize: "12px", color: "#d1d5db"}}>{entry.diffSummary}</p>
+                        <p style={{margin: "4px 0 0", fontSize: "12px", color: "#475569"}}>{entry.diffSummary}</p>
                       )}
                     </div>
                   ))}
@@ -6532,15 +6559,15 @@ export default function AdminCRM() {
         {/* MODAL 6: ALTERAR PLANO DA LOJA (COM SUPORTE A EXCEÇÃO CONTRATUAL) */}
         {changePlanModalOpen && selectedClientForPlan && (
           <div style={{
-            position: "fixed", inset: 0, background: "rgba(9, 7, 20, 0.82)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)",
+            position: "fixed", inset: 0, background: "rgba(15, 23, 42, 0.45)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)",
             display: "grid", placeItems: "center", zIndex: 100, padding: "20px"
           }}>
             <div className="op-card" style={{width: "100%", maxWidth: "480px", padding: "28px", borderColor: "#ec4899"}}>
               <div style={{display: "flex", alignItems: "center", gap: "10px", marginBottom: "16px"}}>
-                <CreditCard size={22} color="#ec4899"/>
+                <CreditCard size={22} color="#7c3aed"/>
                 <h3 style={{margin: 0, fontSize: "18px"}}>Alterar Plano da Loja</h3>
               </div>
-              <p style={{fontSize: "13px", color: "#c2bed4", marginTop: 0}}>
+              <p style={{fontSize: "13px", color: "#475569", marginTop: 0}}>
                 Selecione o novo plano comercial para a loja <strong>{selectedClientForPlan.name}</strong>:
               </p>
 
@@ -6557,7 +6584,7 @@ export default function AdminCRM() {
                       borderRadius: "10px",
                       border: "1px solid",
                       borderColor: targetPlanToAssign.id === p.id ? "#ec4899" : "#3d344f",
-                      background: targetPlanToAssign.id === p.id ? "rgba(236, 72, 153, 0.15)" : "#161325",
+                      background: targetPlanToAssign.id === p.id ? "rgba(124, 58, 237, 0.15)" : "#161325",
                       cursor: "pointer",
                       display: "flex",
                       justifyContent: "space-between",
@@ -6565,23 +6592,23 @@ export default function AdminCRM() {
                     }}
                   >
                     <div>
-                      <strong style={{color: "white", display: "block"}}>{p.name}</strong>
-                      <small style={{color: "#9ca3af"}}>{p.quotaLimit.toLocaleString("pt-BR")} mensagens IA/mês</small>
+                      <strong style={{color: "#0f172a", display: "block"}}>{p.name}</strong>
+                      <small style={{color: "#64748b"}}>{p.quotaLimit.toLocaleString("pt-BR")} mensagens IA/mês</small>
                     </div>
-                    <strong style={{color: "#ec4899"}}>R$ {p.price}/mês</strong>
+                    <strong style={{color: "#7c3aed"}}>R$ {p.price}/mês</strong>
                   </div>
                 ))}
               </div>
 
               {/* Exceção Contratual Individual */}
               <div style={{
-                background: "rgba(255,255,255,0.03)",
+                background: "#f8fafc",
                 borderRadius: "10px",
                 padding: "14px",
                 marginBottom: "20px",
                 border: "1px solid #3d344f"
               }}>
-                <label style={{display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", color: "white", cursor: "pointer", fontWeight: 700}}>
+                <label style={{display: "flex", alignItems: "center", gap: "8px", fontSize: "13px", color: "#0f172a", cursor: "pointer", fontWeight: 700}}>
                   <input
                     type="checkbox"
                     checked={customQuotaChecked}
@@ -6595,29 +6622,29 @@ export default function AdminCRM() {
                   />
                   <span>Exceção Contratual Individual</span>
                 </label>
-                <small style={{color: "#8e87a2", fontSize: "11px", display: "block", marginTop: "2px", marginBottom: "8px"}}>
+                <small style={{color: "#64748b", fontSize: "11px", display: "block", marginTop: "2px", marginBottom: "8px"}}>
                   Define uma franquia mensal exclusiva para esta loja. Não será sobrescrita por atualizações gerais do plano.
                 </small>
 
                 {customQuotaChecked && (
                   <div style={{display: "flex", flexDirection: "column", gap: "8px", marginTop: "10px"}}>
                     <div>
-                      <label style={{fontSize: "11px", color: "#a599c2", display: "block", marginBottom: "2px"}}>Franquia Customizada (Msgs/mês)</label>
+                      <label style={{fontSize: "11px", color: "#64748b", display: "block", marginBottom: "2px"}}>Franquia Customizada (Msgs/mês)</label>
                       <input
                         type="number"
                         value={customQuotaValue}
                         onChange={e => setCustomQuotaValue(Number(e.target.value))}
-                        style={{width: "100%", padding: "8px", borderRadius: "6px", border: "1px solid #443c5e", background: "#121222", color: "white"}}
+                        style={{width: "100%", padding: "8px", borderRadius: "6px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0f172a"}}
                       />
                     </div>
                     <div>
-                      <label style={{fontSize: "11px", color: "#a599c2", display: "block", marginBottom: "2px"}}>Motivo da Exceção</label>
+                      <label style={{fontSize: "11px", color: "#64748b", display: "block", marginBottom: "2px"}}>Motivo da Exceção</label>
                       <input
                         type="text"
                         placeholder="Ex: Acordo anual VIP com franquia ampliada"
                         value={customQuotaReason}
                         onChange={e => setCustomQuotaReason(e.target.value)}
-                        style={{width: "100%", padding: "8px", borderRadius: "6px", border: "1px solid #443c5e", background: "#121222", color: "white"}}
+                        style={{width: "100%", padding: "8px", borderRadius: "6px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0f172a"}}
                       />
                     </div>
                   </div>
@@ -6633,7 +6660,7 @@ export default function AdminCRM() {
                   Cancelar
                 </button>
                 <label style={{display:"grid",gap:8,color:"#d8d2eb"}}>Cobrança do contrato
-<select value={assignBillingCycle} onChange={e=>setAssignBillingCycle(e.target.value as "monthly" | "annual")} style={{padding:10,background:"#18142a",color:"white",border:"1px solid #635579",borderRadius:8}}><option value="monthly">Mensal</option><option value="annual">Anual — pagamento único, desconto de 20%</option></select>
+<select value={assignBillingCycle} onChange={e=>setAssignBillingCycle(e.target.value as "monthly" | "annual")} style={{padding:10,background: "#f8fafc",color: "#0f172a",border:"1px solid #635579",borderRadius:8}}><option value="monthly">Mensal</option><option value="annual">Anual — pagamento único, desconto de 20%</option></select>
 {assignBillingCycle === "annual" && <small>O contrato fica pendente até confirmar o pagamento. A confirmação libera 12 meses, com franquia mensal.</small>}
 </label>
 <button
@@ -6652,15 +6679,15 @@ export default function AdminCRM() {
         {/* MODAL 7: REDEFINIR SENHA DO CLIENTE */}
         {resetModalOpen && (
           <div style={{
-            position: "fixed", inset: 0, background: "rgba(9, 7, 20, 0.82)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)",
+            position: "fixed", inset: 0, background: "rgba(15, 23, 42, 0.45)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)",
             display: "grid", placeItems: "center", zIndex: 100, padding: "20px"
           }}>
             <div className="op-card" style={{width: "100%", maxWidth: "420px", padding: "28px", borderColor: "#ec4899"}}>
               <div style={{display: "flex", alignItems: "center", gap: "10px", marginBottom: "16px"}}>
-                <KeyRound size={22} color="#ec4899"/>
+                <KeyRound size={22} color="#7c3aed"/>
                 <h3 style={{margin: 0, fontSize: "18px"}}>Redefinir Senha do Cliente</h3>
               </div>
-              <p style={{fontSize: "13px", color: "#c2bed4", marginTop: 0}}>
+              <p style={{fontSize: "13px", color: "#475569", marginTop: 0}}>
                 Defina uma nova senha para o acesso da loja <strong>{resetStoreName}</strong>.
               </p>
               <form onSubmit={handleResetPassword} style={{display: "flex", flexDirection: "column", gap: "14px"}}>
@@ -6671,7 +6698,7 @@ export default function AdminCRM() {
                   onChange={e => setNewPassword(e.target.value)}
                   minLength={6}
                   required
-                  style={{width: "100%", padding: "12px", borderRadius: "8px", border: "1px solid #443c5e", background: "#121222", color: "white"}}
+                  style={{width: "100%", padding: "12px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0f172a"}}
                 />
                 <div style={{display: "flex", gap: "10px", justifyContent: "flex-end"}}>
                   <button
@@ -6696,13 +6723,13 @@ export default function AdminCRM() {
         {/* MODAL 8: SUSPENSÃO ADMINISTRATIVA / DESBLOQUEIO COM MOTIVO PÚBLICO E NOTA INTERNA */}
         {blockModalOpen && clientToBlock && (
           <div style={{
-            position: "fixed", inset: 0, background: "rgba(9, 7, 20, 0.82)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)",
+            position: "fixed", inset: 0, background: "rgba(15, 23, 42, 0.45)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)",
             display: "grid", placeItems: "center", zIndex: 120, padding: "20px"
           }}>
             <div className="op-card" style={{width: "100%", maxWidth: "480px", padding: "28px", borderColor: clientToBlock.status === "suspended" ? "#00db8c" : "#f43f5e"}}>
               <div style={{display: "flex", alignItems: "center", gap: "10px", marginBottom: "14px"}}>
                 {clientToBlock.status === "suspended" ? (
-                  <RotateCcw size={22} color="#00db8c"/>
+                  <RotateCcw size={22} color="#059669"/>
                 ) : (
                   <Ban size={22} color="#f43f5e"/>
                 )}
@@ -6713,7 +6740,7 @@ export default function AdminCRM() {
                 </h3>
               </div>
 
-              <p style={{fontSize: "13px", color: "#c2bed4", marginTop: 0}}>
+              <p style={{fontSize: "13px", color: "#475569", marginTop: 0}}>
                 {clientToBlock.status === "suspended"
                   ? "Ao confirmar o desbloqueio, os recursos do plano contratado e o atendimento da IA voltarão a operar imediatamente."
                   : "A suspensão administrativa pausa o atendimento automático da IA e exibe o motivo público no painel do cliente. O histórico e os dados permanecem 100% preservados."}
@@ -6722,7 +6749,7 @@ export default function AdminCRM() {
               {clientToBlock.status !== "suspended" && (
                 <div style={{display: "flex", flexDirection: "column", gap: "12px", marginBottom: "18px"}}>
                   <div>
-                    <label style={{fontSize: "12px", color: "#fda4af", fontWeight: 700, display: "block", marginBottom: "4px"}}>
+                    <label style={{fontSize: "12px", color: "#e11d48", fontWeight: 700, display: "block", marginBottom: "4px"}}>
                       Motivo Público (exibido ao cliente no painel)
                     </label>
                     <input
@@ -6730,11 +6757,11 @@ export default function AdminCRM() {
                       value={blockPublicReason}
                       onChange={e => setBlockPublicReason(e.target.value)}
                       placeholder="Ex: Mensalidade em aberto. Entre em contato com o financeiro NovaesWeb."
-                      style={{width: "100%", padding: "10px 12px", borderRadius: "8px", border: "1px solid rgba(244, 63, 94, 0.45)", background: "#121222", color: "white", fontSize: "13px"}}
+                      style={{width: "100%", padding: "10px 12px", borderRadius: "8px", border: "1px solid rgba(244, 63, 94, 0.45)", background: "#f8fafc", color: "#0f172a", fontSize: "13px"}}
                     />
                   </div>
                   <div>
-                    <label style={{fontSize: "12px", color: "#fbbf24", fontWeight: 700, display: "block", marginBottom: "4px"}}>
+                    <label style={{fontSize: "12px", color: "#b45309", fontWeight: 700, display: "block", marginBottom: "4px"}}>
                       Observação Interna Master (visível somente para a NovaesWeb)
                     </label>
                     <textarea
@@ -6742,7 +6769,7 @@ export default function AdminCRM() {
                       value={blockInternalNote}
                       onChange={e => setBlockInternalNote(e.target.value)}
                       placeholder="Ex: Aguardando compensação de boleto / combinado retorno na segunda-feira."
-                      style={{width: "100%", padding: "10px 12px", borderRadius: "8px", border: "1px solid #443c5e", background: "#121222", color: "white", fontSize: "13px"}}
+                      style={{width: "100%", padding: "10px 12px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0f172a", fontSize: "13px"}}
                     />
                   </div>
                 </div>
@@ -6787,11 +6814,11 @@ export default function AdminCRM() {
             <div className="nw-drawer-panel" onClick={e => e.stopPropagation()}>
               <div className="nw-drawer-header">
                 <div style={{display: "flex", alignItems: "center", gap: "12px"}}>
-                  <div style={{width: "42px", height: "42px", borderRadius: "12px", background: "rgba(236,72,153,0.18)", border: "1px solid rgba(236,72,153,0.3)", display: "grid", placeItems: "center"}}>
-                    <DollarSign size={22} color="#ec4899"/>
+                  <div style={{width: "42px", height: "42px", borderRadius: "12px", background: "rgba(124, 58, 237,0.18)", border: "1px solid rgba(124, 58, 237,0.3)", display: "grid", placeItems: "center"}}>
+                    <DollarSign size={22} color="#7c3aed"/>
                   </div>
                   <div>
-                    <h3 style={{margin: 0, fontSize: "19px", fontWeight: 800, color: "#fff", letterSpacing: "-0.3px"}}>
+                    <h3 style={{margin: 0, fontSize: "19px", fontWeight: 800, color: "#0f172a", letterSpacing: "-0.3px"}}>
                       Ficha Financeira: {financeModalClient.name}
                     </h3>
                     <span style={{fontSize: "12px", color: "#a1a1aa"}}>
@@ -6812,33 +6839,33 @@ export default function AdminCRM() {
               <div className="nw-drawer-body">
                 {/* Bento Grid da Situação Atual */}
                 <div style={{display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "12px"}}>
-                  <div style={{padding: "14px", borderRadius: "12px", background: "#18142a", border: "1px solid #2d264a"}}>
-                    <span style={{fontSize: "11px", color: "#9ca3af", textTransform: "uppercase", fontWeight: 700}}>Plano Atual</span>
-                    <strong style={{display: "block", fontSize: "17px", color: "#fff", marginTop: "4px"}}>{financeModalClient.plan.name}</strong>
-                    <small style={{color: "#ec4899", fontWeight: 700}}>R$ {financeModalClient.plan.price}/mês</small>
+                  <div style={{padding: "14px", borderRadius: "12px", background: "#f8fafc", border: "1px solid #e2e8f0"}}>
+                    <span style={{fontSize: "11px", color: "#64748b", textTransform: "uppercase", fontWeight: 700}}>Plano Atual</span>
+                    <strong style={{display: "block", fontSize: "17px", color: "#0f172a", marginTop: "4px"}}>{financeModalClient.plan.name}</strong>
+                    <small style={{color: "#7c3aed", fontWeight: 700}}>R$ {financeModalClient.plan.price}/mês</small>
                   </div>
-                  <div style={{padding: "14px", borderRadius: "12px", background: "#18142a", border: "1px solid #2d264a"}}>
-                    <span style={{fontSize: "11px", color: "#9ca3af", textTransform: "uppercase", fontWeight: 700}}>Situação</span>
+                  <div style={{padding: "14px", borderRadius: "12px", background: "#f8fafc", border: "1px solid #e2e8f0"}}>
+                    <span style={{fontSize: "11px", color: "#64748b", textTransform: "uppercase", fontWeight: 700}}>Situação</span>
                     <strong style={{
                       display: "block", fontSize: "17px", marginTop: "4px",
                       color: financeModalClient.plan.status === "paid" ? "#00db8c" : (financeModalClient.plan.isOverdue ? "#f43f5e" : "#fcd34d")
                     }}>
                       {financeModalClient.plan.status === "paid" ? "🟢 Em Dia" : (financeModalClient.plan.isOverdue ? "🔴 Em Atraso" : "🟡 Pendente")}
                     </strong>
-                    <small style={{color: "#9ca3af"}}>Vencimento: {financeModalClient.plan.dueDate || "—"}</small>
+                    <small style={{color: "#64748b"}}>Vencimento: {financeModalClient.plan.dueDate || "—"}</small>
                   </div>
-                  <div style={{padding: "14px", borderRadius: "12px", background: "#18142a", border: "1px solid #2d264a"}}>
-                    <span style={{fontSize: "11px", color: "#9ca3af", textTransform: "uppercase", fontWeight: 700}}>WhatsApp Comercial</span>
-                    <strong style={{display: "block", fontSize: "15px", color: "#fff", marginTop: "4px"}}>
+                  <div style={{padding: "14px", borderRadius: "12px", background: "#f8fafc", border: "1px solid #e2e8f0"}}>
+                    <span style={{fontSize: "11px", color: "#64748b", textTransform: "uppercase", fontWeight: 700}}>WhatsApp Comercial</span>
+                    <strong style={{display: "block", fontSize: "15px", color: "#0f172a", marginTop: "4px"}}>
                       {financeModalClient.businessDetails?.businessWhatsapp || "Não informado"}
                     </strong>
-                    <small style={{color: "#9ca3af"}}>{financeModalClient.businessDetails?.document || "Sem CNPJ/CPF"}</small>
+                    <small style={{color: "#64748b"}}>{financeModalClient.businessDetails?.document || "Sem CNPJ/CPF"}</small>
                   </div>
                 </div>
 
                 {/* Ações Administrativas Rápidas */}
-                <div style={{background: "rgba(255,255,255,0.02)", padding: "16px", borderRadius: "12px", border: "1px solid rgba(255,255,255,0.06)"}}>
-                  <span style={{fontSize: "11px", color: "#9ca3af", textTransform: "uppercase", fontWeight: 700, display: "block", marginBottom: "10px"}}>
+                <div style={{background: "#f8fafc", padding: "16px", borderRadius: "12px", border: "1px solid #e2e8f0"}}>
+                  <span style={{fontSize: "11px", color: "#64748b", textTransform: "uppercase", fontWeight: 700, display: "block", marginBottom: "10px"}}>
                     Ações Administrativas Rápidas
                   </span>
                   <div style={{display: "flex", gap: "8px", flexWrap: "wrap"}}>
@@ -6899,7 +6926,7 @@ export default function AdminCRM() {
 
                 {/* Histórico de Pagamentos Confirmados */}
                 <div>
-                  <h4 style={{fontSize: "14px", fontWeight: 700, margin: "0 0 10px", color: "#fff"}}>Histórico de Pagamentos</h4>
+                  <h4 style={{fontSize: "14px", fontWeight: 700, margin: "0 0 10px", color: "#0f172a"}}>Histórico de Pagamentos</h4>
                   {(financeModalClient.paymentHistory || []).length === 0 ? (
                     <p style={{fontSize: "12px", color: "#71717a", margin: 0}}>Nenhum pagamento registrado no histórico desta loja.</p>
                   ) : (
@@ -6907,11 +6934,11 @@ export default function AdminCRM() {
                       {(financeModalClient.paymentHistory || []).map((p, idx) => (
                         <div key={idx} style={{
                           display: "flex", justifyContent: "space-between", alignItems: "center",
-                          padding: "10px 14px", borderRadius: "10px", background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.05)", fontSize: "13px"
+                          padding: "10px 14px", borderRadius: "10px", background: "#f8fafc", border: "1px solid #e2e8f0", fontSize: "13px"
                         }}>
                           <div>
-                            <strong style={{color: "#00db8c"}}>R$ {String(p.amount || "0,00")}</strong>
-                            <span style={{color: "#9ca3af", marginLeft: "10px"}}>Vencimento: {String(p.dueDate || "—")}</span>
+                            <strong style={{color: "#059669"}}>R$ {String(p.amount || "0,00")}</strong>
+                            <span style={{color: "#64748b", marginLeft: "10px"}}>Vencimento: {String(p.dueDate || "—")}</span>
                           </div>
                           <span style={{color: "#71717a", fontSize: "12px"}}>
                             Pago em: {p.paidAt ? new Date(String(p.paidAt)).toLocaleDateString("pt-BR") : "—"}
@@ -6957,45 +6984,45 @@ export default function AdminCRM() {
         {/* MODAL CONCEDER PRAZO ADICIONAL */}
         {extensionModalOpen && financeModalClient && (
           <div style={{
-            position: "fixed", inset: 0, background: "rgba(9, 7, 20, 0.85)", backdropFilter: "blur(12px)",
+            position: "fixed", inset: 0, background: "rgba(15, 23, 42, 0.45)", backdropFilter: "blur(12px)",
             display: "grid", placeItems: "center", zIndex: 135, padding: "20px"
           }}>
             <div className="op-card" style={{width: "100%", maxWidth: "460px", padding: "24px", borderRadius: "16px"}}>
-              <h3 style={{margin: "0 0 12px", fontSize: "16px", fontWeight: 800, color: "#fff"}}>
+              <h3 style={{margin: "0 0 12px", fontSize: "16px", fontWeight: 800, color: "#0f172a"}}>
                 Conceder Prazo Adicional: {financeModalClient.name}
               </h3>
-              <p style={{fontSize: "12px", color: "#9ca3af", marginBottom: "16px"}}>
+              <p style={{fontSize: "12px", color: "#64748b", marginBottom: "16px"}}>
                 Altere a data de vencimento ou defina dias de carência sem suspender o atendimento do cliente. A operação será registrada na auditoria.
               </p>
               <div style={{display: "flex", flexDirection: "column", gap: "12px"}}>
                 <div>
-                  <label style={{fontSize: "12px", color: "#9ca3af", display: "block", marginBottom: "4px"}}>Nova Data de Vencimento</label>
+                  <label style={{fontSize: "12px", color: "#64748b", display: "block", marginBottom: "4px"}}>Nova Data de Vencimento</label>
                   <input
                     type="date"
                     value={extensionNewDueDate}
                     onChange={e => setExtensionNewDueDate(e.target.value)}
-                    style={{width: "100%", padding: "10px", borderRadius: "8px", background: "#121222", border: "1px solid #443c5e", color: "#fff"}}
+                    style={{width: "100%", padding: "10px", borderRadius: "8px", background: "#f8fafc", border: "1px solid #cbd5e1", color: "#0f172a"}}
                   />
                 </div>
                 <div>
-                  <label style={{fontSize: "12px", color: "#9ca3af", display: "block", marginBottom: "4px"}}>Dias de Carência (Grace Period)</label>
+                  <label style={{fontSize: "12px", color: "#64748b", display: "block", marginBottom: "4px"}}>Dias de Carência (Grace Period)</label>
                   <input
                     type="number"
                     min={0}
                     max={60}
                     value={extensionGraceDays}
                     onChange={e => setExtensionGraceDays(Number(e.target.value))}
-                    style={{width: "100%", padding: "10px", borderRadius: "8px", background: "#121222", border: "1px solid #443c5e", color: "#fff"}}
+                    style={{width: "100%", padding: "10px", borderRadius: "8px", background: "#f8fafc", border: "1px solid #cbd5e1", color: "#0f172a"}}
                   />
                 </div>
                 <div>
-                  <label style={{fontSize: "12px", color: "#9ca3af", display: "block", marginBottom: "4px"}}>Motivo da Concessão</label>
+                  <label style={{fontSize: "12px", color: "#64748b", display: "block", marginBottom: "4px"}}>Motivo da Concessão</label>
                   <input
                     type="text"
                     value={extensionReason}
                     onChange={e => setExtensionReason(e.target.value)}
                     placeholder="Ex: Cliente solicitou 5 dias a mais para faturar"
-                    style={{width: "100%", padding: "10px", borderRadius: "8px", background: "#121222", border: "1px solid #443c5e", color: "#fff"}}
+                    style={{width: "100%", padding: "10px", borderRadius: "8px", background: "#f8fafc", border: "1px solid #cbd5e1", color: "#0f172a"}}
                   />
                 </div>
               </div>
@@ -7054,35 +7081,35 @@ export default function AdminCRM() {
         {/* MODAL APLICAR DESCONTO */}
         {discountModalOpen && financeModalClient && (
           <div style={{
-            position: "fixed", inset: 0, background: "rgba(9, 7, 20, 0.85)", backdropFilter: "blur(12px)",
+            position: "fixed", inset: 0, background: "rgba(15, 23, 42, 0.45)", backdropFilter: "blur(12px)",
             display: "grid", placeItems: "center", zIndex: 135, padding: "20px"
           }}>
             <div className="op-card" style={{width: "100%", maxWidth: "440px", padding: "24px", borderRadius: "16px"}}>
-              <h3 style={{margin: "0 0 12px", fontSize: "16px", fontWeight: 800, color: "#fff"}}>
+              <h3 style={{margin: "0 0 12px", fontSize: "16px", fontWeight: 800, color: "#0f172a"}}>
                 Aplicar Desconto: {financeModalClient.name}
               </h3>
-              <p style={{fontSize: "12px", color: "#9ca3af", marginBottom: "16px"}}>
+              <p style={{fontSize: "12px", color: "#64748b", marginBottom: "16px"}}>
                 Altere o valor da mensalidade contratada do cliente. A alteração afeta o MRR real e é auditada.
               </p>
               <div style={{display: "flex", flexDirection: "column", gap: "12px"}}>
                 <div>
-                  <label style={{fontSize: "12px", color: "#9ca3af", display: "block", marginBottom: "4px"}}>Novo Valor da Mensalidade (R$)</label>
+                  <label style={{fontSize: "12px", color: "#64748b", display: "block", marginBottom: "4px"}}>Novo Valor da Mensalidade (R$)</label>
                   <input
                     type="text"
                     value={discountNewPrice}
                     onChange={e => setDiscountNewPrice(e.target.value)}
                     placeholder="Ex: 119,90"
-                    style={{width: "100%", padding: "10px", borderRadius: "8px", background: "#121222", border: "1px solid #443c5e", color: "#fff"}}
+                    style={{width: "100%", padding: "10px", borderRadius: "8px", background: "#f8fafc", border: "1px solid #cbd5e1", color: "#0f172a"}}
                   />
                 </div>
                 <div>
-                  <label style={{fontSize: "12px", color: "#9ca3af", display: "block", marginBottom: "4px"}}>Justificativa do Desconto</label>
+                  <label style={{fontSize: "12px", color: "#64748b", display: "block", marginBottom: "4px"}}>Justificativa do Desconto</label>
                   <input
                     type="text"
                     value={discountReason}
                     onChange={e => setDiscountReason(e.target.value)}
                     placeholder="Ex: Parceria anual, cupom promocional"
-                    style={{width: "100%", padding: "10px", borderRadius: "8px", background: "#121222", border: "1px solid #443c5e", color: "#fff"}}
+                    style={{width: "100%", padding: "10px", borderRadius: "8px", background: "#f8fafc", border: "1px solid #cbd5e1", color: "#0f172a"}}
                   />
                 </div>
               </div>
@@ -7140,38 +7167,38 @@ export default function AdminCRM() {
         {/* MODAL NOVA DESPESA OPERACIONAL */}
         {expenseModalOpen && (
           <div style={{
-            position: "fixed", inset: 0, background: "rgba(9, 7, 20, 0.85)", backdropFilter: "blur(12px)",
+            position: "fixed", inset: 0, background: "rgba(15, 23, 42, 0.45)", backdropFilter: "blur(12px)",
             display: "grid", placeItems: "center", zIndex: 130, padding: "20px"
           }}>
             <div className="op-card" style={{width: "100%", maxWidth: "480px", padding: "26px", borderRadius: "18px"}}>
               <div style={{display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px"}}>
-                <h3 style={{margin: 0, fontSize: "16px", fontWeight: 800, color: "#fff"}}>
+                <h3 style={{margin: 0, fontSize: "16px", fontWeight: 800, color: "#0f172a"}}>
                   Cadastrar Despesa Operacional
                 </h3>
-                <button type="button" onClick={() => setExpenseModalOpen(false)} style={{background: "none", border: "none", color: "#9ca3af", cursor: "pointer"}}>
+                <button type="button" onClick={() => setExpenseModalOpen(false)} style={{background: "none", border: "none", color: "#64748b", cursor: "pointer"}}>
                   <X size={18}/>
                 </button>
               </div>
 
               <div style={{display: "flex", flexDirection: "column", gap: "12px"}}>
                 <div>
-                  <label style={{fontSize: "12px", color: "#9ca3af", display: "block", marginBottom: "4px"}}>Descrição da Despesa</label>
+                  <label style={{fontSize: "12px", color: "#64748b", display: "block", marginBottom: "4px"}}>Descrição da Despesa</label>
                   <input
                     type="text"
                     value={newExpDesc}
                     onChange={e => setNewExpDesc(e.target.value)}
                     placeholder="Ex: API OpenAI / Anthropic, Servidor VPS, etc."
-                    style={{width: "100%", padding: "10px", borderRadius: "8px", background: "#121222", border: "1px solid #443c5e", color: "#fff"}}
+                    style={{width: "100%", padding: "10px", borderRadius: "8px", background: "#f8fafc", border: "1px solid #cbd5e1", color: "#0f172a"}}
                   />
                 </div>
 
                 <div style={{display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px"}}>
                   <div>
-                    <label style={{fontSize: "12px", color: "#9ca3af", display: "block", marginBottom: "4px"}}>Categoria</label>
+                    <label style={{fontSize: "12px", color: "#64748b", display: "block", marginBottom: "4px"}}>Categoria</label>
                     <select
                       value={newExpCat}
                       onChange={e => setNewExpCat(e.target.value as OperationalExpense["category"])}
-                      style={{width: "100%", padding: "10px", borderRadius: "8px", background: "#121222", border: "1px solid #443c5e", color: "#fff"}}
+                      style={{width: "100%", padding: "10px", borderRadius: "8px", background: "#f8fafc", border: "1px solid #cbd5e1", color: "#0f172a"}}
                     >
                       <option value="ai">Provedores de IA</option>
                       <option value="servers">Servidores / VPS</option>
@@ -7186,36 +7213,36 @@ export default function AdminCRM() {
                     </select>
                   </div>
                   <div>
-                    <label style={{fontSize: "12px", color: "#9ca3af", display: "block", marginBottom: "4px"}}>Valor (R$)</label>
+                    <label style={{fontSize: "12px", color: "#64748b", display: "block", marginBottom: "4px"}}>Valor (R$)</label>
                     <input
                       type="number"
                       step="0.01"
                       value={newExpAmount}
                       onChange={e => setNewExpAmount(e.target.value)}
                       placeholder="Ex: 250.00"
-                      style={{width: "100%", padding: "10px", borderRadius: "8px", background: "#121222", border: "1px solid #443c5e", color: "#fff"}}
+                      style={{width: "100%", padding: "10px", borderRadius: "8px", background: "#f8fafc", border: "1px solid #cbd5e1", color: "#0f172a"}}
                     />
                   </div>
                 </div>
 
                 <div style={{display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px"}}>
                   <div>
-                    <label style={{fontSize: "12px", color: "#9ca3af", display: "block", marginBottom: "4px"}}>Vencimento</label>
+                    <label style={{fontSize: "12px", color: "#64748b", display: "block", marginBottom: "4px"}}>Vencimento</label>
                     <input
                       type="date"
                       value={newExpDueDate}
                       onChange={e => setNewExpDueDate(e.target.value)}
-                      style={{width: "100%", padding: "10px", borderRadius: "8px", background: "#121222", border: "1px solid #443c5e", color: "#fff"}}
+                      style={{width: "100%", padding: "10px", borderRadius: "8px", background: "#f8fafc", border: "1px solid #cbd5e1", color: "#0f172a"}}
                     />
                   </div>
                   <div>
-                    <label style={{fontSize: "12px", color: "#9ca3af", display: "block", marginBottom: "4px"}}>Fornecedor (Opcional)</label>
+                    <label style={{fontSize: "12px", color: "#64748b", display: "block", marginBottom: "4px"}}>Fornecedor (Opcional)</label>
                     <input
                       type="text"
                       value={newExpSupplier}
                       onChange={e => setNewExpSupplier(e.target.value)}
                       placeholder="Ex: Hetzner, Vercel"
-                      style={{width: "100%", padding: "10px", borderRadius: "8px", background: "#121222", border: "1px solid #443c5e", color: "#fff"}}
+                      style={{width: "100%", padding: "10px", borderRadius: "8px", background: "#f8fafc", border: "1px solid #cbd5e1", color: "#0f172a"}}
                     />
                   </div>
                 </div>
@@ -7227,7 +7254,7 @@ export default function AdminCRM() {
                     checked={newExpPaid}
                     onChange={e => setNewExpPaid(e.target.checked)}
                   />
-                  <label htmlFor="exp_paid" style={{fontSize: "12px", color: "#c4bed6", cursor: "pointer"}}>
+                  <label htmlFor="exp_paid" style={{fontSize: "12px", color: "#475569", cursor: "pointer"}}>
                     Despesa já está paga
                   </label>
                 </div>
@@ -7289,7 +7316,7 @@ export default function AdminCRM() {
         )}
         {securityModalOpen && (
           <div style={{
-            position: "fixed", inset: 0, background: "rgba(9, 7, 20, 0.82)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)",
+            position: "fixed", inset: 0, background: "rgba(15, 23, 42, 0.45)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)",
             display: "grid", placeItems: "center", zIndex: 120, padding: "20px"
           }}>
             <div className="op-card" style={{
@@ -7299,14 +7326,14 @@ export default function AdminCRM() {
             }}>
               <div style={{display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: "16px"}}>
                 <div style={{display: "flex", alignItems: "center", gap: "10px"}}>
-                  <div style={{width: "36px", height: "36px", borderRadius: "10px", background: "rgba(236,72,153,0.15)", display: "grid", placeItems: "center"}}>
-                    <KeyRound size={20} color="#ec4899"/>
+                  <div style={{width: "36px", height: "36px", borderRadius: "10px", background: "rgba(124, 58, 237,0.15)", display: "grid", placeItems: "center"}}>
+                    <KeyRound size={20} color="#7c3aed"/>
                   </div>
                   <div>
-                    <h3 style={{margin: 0, fontSize: "18px", fontWeight: 800, color: "#fff"}}>
+                    <h3 style={{margin: 0, fontSize: "18px", fontWeight: 800, color: "#0f172a"}}>
                       {masterSecurityStep === 1 ? "WhatsApp de Recuperação Master" : "Confirmar Código de Segurança"}
                     </h3>
-                    <span style={{fontSize: "12px", color: "#c4bed6"}}>
+                    <span style={{fontSize: "12px", color: "#475569"}}>
                       {masterSecurityStep === 1 ? "Passo 1 de 2: Informe o número" : "Passo 2 de 2: Validação por OTP"}
                     </span>
                   </div>
@@ -7324,7 +7351,7 @@ export default function AdminCRM() {
                 <div style={{
                   padding: "10px 14px", borderRadius: "8px",
                   background: "rgba(16, 185, 129, 0.15)", border: "1px solid rgba(16, 185, 129, 0.4)",
-                  color: "#34d399", fontSize: "12px", marginBottom: "14px"
+                  color: "#059669", fontSize: "12px", marginBottom: "14px"
                 }}>
                   {masterSecurityMsg}
                 </div>
@@ -7333,8 +7360,8 @@ export default function AdminCRM() {
               {masterSecurityErr && (
                 <div style={{
                   padding: "10px 14px", borderRadius: "8px",
-                  background: "rgba(244, 63, 94, 0.15)", border: "1px solid rgba(244, 63, 94, 0.4)",
-                  color: "#f87171", fontSize: "12px", marginBottom: "14px"
+                  background: "rgba(239, 68, 68, 0.08)", border: "1px solid rgba(244, 63, 94, 0.4)",
+                  color: "#dc2626", fontSize: "12px", marginBottom: "14px"
                 }}>
                   {masterSecurityErr}
                 </div>
@@ -7342,11 +7369,11 @@ export default function AdminCRM() {
 
               {masterSecurityStep === 1 ? (
                 <form onSubmit={handleRequestMasterPhoneChange} style={{display: "flex", flexDirection: "column", gap: "14px"}}>
-                  <p style={{margin: 0, fontSize: "13px", color: "#c4bed6", lineHeight: "1.5"}}>
+                  <p style={{margin: 0, fontSize: "13px", color: "#475569", lineHeight: "1.5"}}>
                     Digite o número de WhatsApp com DDD para vincular à conta Master. Um código de 6 dígitos será enviado instantaneamente para comprovar a posse do aparelho.
                   </p>
                   <div>
-                    <label style={{fontSize: "12px", color: "#aba8bf", display: "block", marginBottom: "6px", fontWeight: 700}}>
+                    <label style={{fontSize: "12px", color: "#64748b", display: "block", marginBottom: "6px", fontWeight: 700}}>
                       Número de WhatsApp (com DDD)
                     </label>
                     <input
@@ -7357,8 +7384,8 @@ export default function AdminCRM() {
                       placeholder="(51) 99118-9293"
                       style={{
                         width: "100%", padding: "12px", borderRadius: "10px",
-                        background: "#1c182c", border: "1px solid #4a3c68",
-                        color: "#fff", fontSize: "15px", letterSpacing: "0.5px"
+                        background: "#f8fafc", border: "1px solid #ddd6fe",
+                        color: "#0f172a", fontSize: "15px", letterSpacing: "0.5px"
                       }}
                     />
                   </div>
@@ -7398,11 +7425,11 @@ export default function AdminCRM() {
                 </form>
               ) : (
                 <form onSubmit={handleConfirmMasterPhoneCode} style={{display: "flex", flexDirection: "column", gap: "14px"}}>
-                  <p style={{margin: 0, fontSize: "13px", color: "#c4bed6", lineHeight: "1.5"}}>
+                  <p style={{margin: 0, fontSize: "13px", color: "#475569", lineHeight: "1.5"}}>
                     Insira o código de 6 dígitos que enviamos no WhatsApp <strong>{newMasterPhoneInput}</strong> para concluir a vinculação.
                   </p>
                   <div>
-                    <label style={{fontSize: "12px", color: "#aba8bf", display: "block", marginBottom: "6px", fontWeight: 700}}>
+                    <label style={{fontSize: "12px", color: "#64748b", display: "block", marginBottom: "6px", fontWeight: 700}}>
                       Código de 6 dígitos
                     </label>
                     <input
@@ -7415,8 +7442,8 @@ export default function AdminCRM() {
                       placeholder="123456"
                       style={{
                         width: "100%", padding: "14px", borderRadius: "10px",
-                        background: "#120e24", border: "1px solid #a855f7",
-                        color: "#fff", fontSize: "24px", letterSpacing: "8px",
+                        background: "#f8fafc", border: "1px solid #7c3aed",
+                        color: "#0f172a", fontSize: "24px", letterSpacing: "8px",
                         textAlign: "center", fontWeight: 800
                       }}
                     />
@@ -7438,7 +7465,7 @@ export default function AdminCRM() {
                           setMasterSecurityStep(1);
                           setMasterVerificationCode("");
                         }}
-                        style={{background: "none", border: "none", color: "#a855f7", fontSize: "12px", cursor: "pointer", textDecoration: "underline"}}
+                        style={{background: "none", border: "none", color: "#7c3aed", fontSize: "12px", cursor: "pointer", textDecoration: "underline"}}
                       >
                         Trocar número
                       </button>
@@ -7496,7 +7523,7 @@ export default function AdminCRM() {
 
           return (
             <div style={{
-              position: "fixed", inset: 0, background: "rgba(9, 7, 20, 0.85)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)",
+              position: "fixed", inset: 0, background: "rgba(15, 23, 42, 0.45)", backdropFilter: "blur(12px)", WebkitBackdropFilter: "blur(12px)",
               display: "grid", placeItems: "center", zIndex: 130, padding: "20px"
             }}>
               <div className="op-card" style={{
@@ -7510,7 +7537,7 @@ export default function AdminCRM() {
                       <Smartphone size={20} color="#22c55e"/>
                     </div>
                     <div>
-                      <h3 style={{margin: 0, fontSize: "18px", fontWeight: 800, color: "#fff"}}>
+                      <h3 style={{margin: 0, fontSize: "18px", fontWeight: 800, color: "#0f172a"}}>
                         Enviar Acesso por WhatsApp
                       </h3>
                       <span style={{fontSize: "12px", color: "#a1a1aa"}}>
@@ -7528,24 +7555,24 @@ export default function AdminCRM() {
                 </div>
 
                 <div style={{
-                  padding: "12px 14px", borderRadius: "10px", background: "#18142a",
-                  border: "1px solid #2d264a", marginBottom: "16px", display: "grid",
+                  padding: "12px 14px", borderRadius: "10px", background: "#f8fafc",
+                  border: "1px solid #e2e8f0", marginBottom: "16px", display: "grid",
                   gridTemplateColumns: "1fr 1fr", gap: "10px", fontSize: "12px"
                 }}>
                   <div>
-                    <span style={{color: "#858199", display: "block"}}>Cliente</span>
-                    <strong style={{color: "#fff"}}>{clientName}</strong>
+                    <span style={{color: "#64748b", display: "block"}}>Cliente</span>
+                    <strong style={{color: "#0f172a"}}>{clientName}</strong>
                   </div>
                   <div>
-                    <span style={{color: "#858199", display: "block"}}>Loja / Empresa</span>
+                    <span style={{color: "#64748b", display: "block"}}>Loja / Empresa</span>
                     <strong style={{color: "#22c55e"}}>{storeName}</strong>
                   </div>
                   <div>
-                    <span style={{color: "#858199", display: "block"}}>E-mail de Login</span>
-                    <span style={{color: "#c4bed6"}}>{email}</span>
+                    <span style={{color: "#64748b", display: "block"}}>E-mail de Login</span>
+                    <span style={{color: "#475569"}}>{email}</span>
                   </div>
                   <div>
-                    <span style={{color: "#858199", display: "block"}}>WhatsApp Destino</span>
+                    <span style={{color: "#64748b", display: "block"}}>WhatsApp Destino</span>
                     <span style={{color: rawPhone ? "#fff" : "#f59e0b", fontWeight: rawPhone ? 600 : 400}}>
                       {rawPhone || "Não informado no cadastro"}
                     </span>
@@ -7553,7 +7580,7 @@ export default function AdminCRM() {
                 </div>
 
                 <div style={{marginBottom: "16px"}}>
-                  <label style={{fontSize: "12px", color: "#aba8bf", display: "block", marginBottom: "6px", fontWeight: 700}}>
+                  <label style={{fontSize: "12px", color: "#64748b", display: "block", marginBottom: "6px", fontWeight: 700}}>
                     Mensagem Pré-formatada
                   </label>
                   <textarea
@@ -7562,7 +7589,7 @@ export default function AdminCRM() {
                     rows={7}
                     style={{
                       width: "100%", padding: "12px", borderRadius: "10px",
-                      background: "#120e24", border: "1px solid #3b335a",
+                      background: "#f8fafc", border: "1px solid #e2e8f0",
                       color: "#e4e4e7", fontSize: "13px", lineHeight: "1.5",
                       resize: "none", fontFamily: "monospace"
                     }}

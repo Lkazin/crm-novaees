@@ -268,17 +268,18 @@
   color-scheme: light;
 }
 
-.clientLight :global(.nw-main-content) {
+.clientLight :global(.nw-main-content),
+.clientLight :global(.nw-light-canvas) {
   background: #f6f7fb !important;
   color: #0f172a !important;
 }
 
-.clientLight :global(.nw-main-content) :global(.op-card),
-.clientLight :global(.nw-main-content) :global(.op-inbox),
-.clientLight :global(.nw-main-content) :global(.op-thread),
-.clientLight :global(.nw-main-content) :global(.op-chat-container),
-.clientLight :global(.nw-main-content) :global(.op-chat-header),
-.clientLight :global(.nw-main-content) :global(.op-chat-footer) {
+.clientLight :global(.nw-light-canvas) :global(.op-card),
+.clientLight :global(.nw-light-canvas) :global(.op-inbox),
+.clientLight :global(.nw-light-canvas) :global(.op-thread),
+.clientLight :global(.nw-light-canvas) :global(.op-chat-container),
+.clientLight :global(.nw-light-canvas) :global(.op-chat-header),
+.clientLight :global(.nw-light-canvas) :global(.op-chat-footer) {
   background: #ffffff !important;
   border: 1px solid #e2e8f0 !important;
   color: #0f172a !important;
@@ -286,234 +287,234 @@
   backdrop-filter: none !important;
 }
 
-.clientLight :global(.nw-main-content) :global(.op-card):hover {
+.clientLight :global(.nw-light-canvas) :global(.op-card):hover {
   border-color: #cbd5e1 !important;
   box-shadow: 0 4px 16px rgba(15, 23, 42, 0.07) !important;
 }
 
-.clientLight :global(.nw-main-content) .workspaceTopbar {
+.clientLight :global(.nw-light-canvas) .workspaceTopbar {
   background: #ffffff !important;
   border: 1px solid #e2e8f0 !important;
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 4px 12px rgba(15, 23, 42, 0.03) !important;
   color: #0f172a !important;
 }
 
-.clientLight :global(.nw-main-content) .primaryPanel {
+.clientLight :global(.nw-light-canvas) .primaryPanel {
   background: #ffffff !important;
   border: 1px solid #e2e8f0 !important;
   color: #0f172a !important;
 }
 
-.clientLight :global(.nw-main-content) .metric {
+.clientLight :global(.nw-light-canvas) .metric {
   background: #ffffff;
   border: 1px solid #e2e8f0;
   color: #0f172a;
   box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
 }
-.clientLight :global(.nw-main-content) .metric:hover {
+.clientLight :global(.nw-light-canvas) .metric:hover {
   border-color: #c4b5fd;
   background: #faf9ff;
 }
-.clientLight :global(.nw-main-content) .metricIcon {
+.clientLight :global(.nw-light-canvas) .metricIcon {
   color: #6d28d9;
   background: #f5f3ff;
   border: 1px solid #ede9fe;
 }
-.clientLight :global(.nw-main-content) .metricAction {
+.clientLight :global(.nw-light-canvas) .metricAction {
   color: #6d28d9;
 }
-.clientLight :global(.nw-main-content) .successText { color: #047857; }
-.clientLight :global(.nw-main-content) .attentionText { color: #be123c; }
-.clientLight :global(.nw-main-content) .identityIcon,
-.clientLight :global(.nw-main-content) .sectionIcon {
+.clientLight :global(.nw-light-canvas) .successText { color: #047857; }
+.clientLight :global(.nw-light-canvas) .attentionText { color: #be123c; }
+.clientLight :global(.nw-light-canvas) .identityIcon,
+.clientLight :global(.nw-light-canvas) .sectionIcon {
   background: #f5f3ff;
   border: 1px solid #ddd6fe;
   color: #6d28d9;
 }
 
-.clientLight :global(.nw-main-content) .configurationField {
+.clientLight :global(.nw-light-canvas) .configurationField {
   background: #f8fafc;
   border: 1px solid #e2e8f0;
 }
-.clientLight :global(.nw-main-content) .configurationField label {
+.clientLight :global(.nw-light-canvas) .configurationField label {
   color: #0f172a !important;
 }
-.clientLight :global(.nw-main-content) .configurationField textarea {
+.clientLight :global(.nw-light-canvas) .configurationField textarea {
   background: #ffffff !important;
   border-color: #cbd5e1 !important;
   color: #0f172a !important;
 }
-.clientLight :global(.nw-main-content) .characterCount {
+.clientLight :global(.nw-light-canvas) .characterCount {
   color: #64748b;
 }
-.clientLight :global(.nw-main-content) .fieldWarning {
+.clientLight :global(.nw-light-canvas) .fieldWarning {
   color: #9f1239;
   background: #fff1f2;
   border: 1px solid #fecdd3;
 }
-.clientLight :global(.nw-main-content) .activationReview {
+.clientLight :global(.nw-light-canvas) .activationReview {
   background: #fffbeb;
   border: 1px solid #fde68a;
 }
-.clientLight :global(.nw-main-content) .activationReview h3 { color: #0f172a; }
-.clientLight :global(.nw-main-content) .activationReview p:not(.sectionEyebrow) { color: #334155; }
-.clientLight :global(.nw-main-content) .sectionEyebrow { color: #b45309; }
-.clientLight :global(.nw-main-content) .activationReview dl > div {
+.clientLight :global(.nw-light-canvas) .activationReview h3 { color: #0f172a; }
+.clientLight :global(.nw-light-canvas) .activationReview p:not(.sectionEyebrow) { color: #334155; }
+.clientLight :global(.nw-light-canvas) .sectionEyebrow { color: #b45309; }
+.clientLight :global(.nw-light-canvas) .activationReview dl > div {
   background: #ffffff;
   border: 1px solid #fde68a;
 }
-.clientLight :global(.nw-main-content) .activationReview dt { color: #64748b; }
-.clientLight :global(.nw-main-content) .activationReview dd { color: #0f172a; }
-.clientLight :global(.nw-main-content) .optionalTemplates {
+.clientLight :global(.nw-light-canvas) .activationReview dt { color: #64748b; }
+.clientLight :global(.nw-light-canvas) .activationReview dd { color: #0f172a; }
+.clientLight :global(.nw-light-canvas) .optionalTemplates {
   background: #f8fafc;
   border: 1px solid #e2e8f0;
 }
-.clientLight :global(.nw-main-content) .optionalTemplates summary { color: #5b21b6; }
-.clientLight :global(.nw-main-content) .optionalTemplates > p { color: #475569; }
+.clientLight :global(.nw-light-canvas) .optionalTemplates summary { color: #5b21b6; }
+.clientLight :global(.nw-light-canvas) .optionalTemplates > p { color: #475569; }
 
-.clientLight :global(.nw-main-content) :global(.op-primary) {
+.clientLight :global(.nw-light-canvas) :global(.op-primary) {
   background: #6d28d9 !important;
   border: 1px solid #5b21b6 !important;
   color: #ffffff !important;
   box-shadow: 0 1px 2px rgba(109, 40, 217, 0.25) !important;
 }
-.clientLight :global(.nw-main-content) :global(.op-primary):hover:not(:disabled) {
+.clientLight :global(.nw-light-canvas) :global(.op-primary):hover:not(:disabled) {
   background: #5b21b6 !important;
   filter: none;
 }
 
-.clientLight :global(.nw-main-content) :global(.op-refresh) {
+.clientLight :global(.nw-light-canvas) :global(.op-refresh) {
   background: #ffffff !important;
   border: 1px solid #cbd5e1 !important;
   color: #0f172a !important;
 }
-.clientLight :global(.nw-main-content) :global(.op-refresh):hover:not(:disabled) {
+.clientLight :global(.nw-light-canvas) :global(.op-refresh):hover:not(:disabled) {
   background: #f8fafc !important;
   border-color: #94a3b8 !important;
 }
 
-.clientLight :global(.nw-main-content) :global(input:not([type="checkbox"]):not([type="radio"])),
-.clientLight :global(.nw-main-content) :global(textarea),
-.clientLight :global(.nw-main-content) :global(select) {
+.clientLight :global(.nw-light-canvas) :global(input:not([type="checkbox"]):not([type="radio"])),
+.clientLight :global(.nw-light-canvas) :global(textarea),
+.clientLight :global(.nw-light-canvas) :global(select) {
   background: #ffffff !important;
   border: 1px solid #cbd5e1 !important;
   color: #0f172a !important;
 }
-.clientLight :global(.nw-main-content) :global(input)::placeholder,
-.clientLight :global(.nw-main-content) :global(textarea)::placeholder {
+.clientLight :global(.nw-light-canvas) :global(input)::placeholder,
+.clientLight :global(.nw-light-canvas) :global(textarea)::placeholder {
   color: #94a3b8 !important;
 }
-.clientLight :global(.nw-main-content) :global(input:focus),
-.clientLight :global(.nw-main-content) :global(textarea:focus),
-.clientLight :global(.nw-main-content) :global(select:focus) {
+.clientLight :global(.nw-light-canvas) :global(input:focus),
+.clientLight :global(.nw-light-canvas) :global(textarea:focus),
+.clientLight :global(.nw-light-canvas) :global(select:focus) {
   border-color: #6d28d9 !important;
   box-shadow: 0 0 0 3px rgba(109, 40, 217, 0.14) !important;
 }
-.clientLight :global(.nw-main-content) :global(select option) {
+.clientLight :global(.nw-light-canvas) :global(select option) {
   background: #ffffff !important;
   color: #0f172a !important;
 }
 
 /* Chat / Atendimento ao Vivo em tema claro */
-.clientLight :global(.nw-main-content) :global(.op-inbox > h2) {
+.clientLight :global(.nw-light-canvas) :global(.op-inbox > h2) {
   color: #0f172a !important;
 }
-.clientLight :global(.nw-main-content) :global(.op-search) {
+.clientLight :global(.nw-light-canvas) :global(.op-search) {
   background: #f8fafc !important;
   border: 1px solid #cbd5e1 !important;
   color: #475569 !important;
 }
-.clientLight :global(.nw-main-content) :global(.op-search input) {
+.clientLight :global(.nw-light-canvas) :global(.op-search input) {
   background: transparent !important;
   border: 0 !important;
   color: #0f172a !important;
   box-shadow: none !important;
 }
-.clientLight :global(.nw-main-content) :global(.op-contact) {
+.clientLight :global(.nw-light-canvas) :global(.op-contact) {
   background: #ffffff !important;
   border: 1px solid #e2e8f0 !important;
   color: #0f172a !important;
 }
-.clientLight :global(.nw-main-content) :global(.op-contact:hover) {
+.clientLight :global(.nw-light-canvas) :global(.op-contact:hover) {
   background: #f8fafc !important;
   border-color: #cbd5e1 !important;
 }
-.clientLight :global(.nw-main-content) :global(.op-contact.active) {
+.clientLight :global(.nw-light-canvas) :global(.op-contact.active) {
   background: #f5f3ff !important;
   border-color: #7c3aed !important;
   box-shadow: 0 2px 8px rgba(109, 40, 217, 0.1) !important;
 }
-.clientLight :global(.nw-main-content) :global(.op-thread-head) {
+.clientLight :global(.nw-light-canvas) :global(.op-thread-head) {
   border-bottom: 1px solid #e2e8f0 !important;
   color: #0f172a !important;
 }
-.clientLight :global(.nw-main-content) :global(.op-thread-head span) {
+.clientLight :global(.nw-light-canvas) :global(.op-thread-head span) {
   color: #64748b;
 }
-.clientLight :global(.nw-main-content) :global(.op-bubbles) {
+.clientLight :global(.nw-light-canvas) :global(.op-bubbles) {
   background: #f8fafc !important;
 }
-.clientLight :global(.nw-main-content) :global(.op-message) {
+.clientLight :global(.nw-light-canvas) :global(.op-message) {
   background: #ffffff !important;
   border-color: #e2e8f0 !important;
   color: #0f172a !important;
 }
-.clientLight :global(.nw-main-content) :global(.op-message.sent) {
+.clientLight :global(.nw-light-canvas) :global(.op-message.sent) {
   background: #6d28d9 !important;
   border-color: #5b21b6 !important;
   color: #ffffff !important;
 }
-.clientLight :global(.nw-main-content) :global(.op-message.sent) p,
-.clientLight :global(.nw-main-content) :global(.op-message.sent) span,
-.clientLight :global(.nw-main-content) :global(.op-message.sent) small {
+.clientLight :global(.nw-light-canvas) :global(.op-message.sent) p,
+.clientLight :global(.nw-light-canvas) :global(.op-message.sent) span,
+.clientLight :global(.nw-light-canvas) :global(.op-message.sent) small {
   color: #ffffff;
 }
-.clientLight :global(.nw-main-content) :global(.op-message:not(.sent)) p {
+.clientLight :global(.nw-light-canvas) :global(.op-message:not(.sent)) p {
   color: #0f172a !important;
 }
-.clientLight :global(.nw-main-content) :global(.op-message:not(.sent)) small,
-.clientLight :global(.nw-main-content) :global(.op-message:not(.sent)) span {
+.clientLight :global(.nw-light-canvas) :global(.op-message:not(.sent)) small,
+.clientLight :global(.nw-light-canvas) :global(.op-message:not(.sent)) span {
   color: #64748b;
 }
-.clientLight :global(.nw-main-content) :global(.op-empty),
-.clientLight :global(.nw-main-content) :global(.op-footnote),
-.clientLight :global(.nw-main-content) :global(.op-notice) {
+.clientLight :global(.nw-light-canvas) :global(.op-empty),
+.clientLight :global(.nw-light-canvas) :global(.op-footnote),
+.clientLight :global(.nw-light-canvas) :global(.op-notice) {
   color: #64748b !important;
 }
-.clientLight :global(.nw-main-content) :global(.op-contact-form) {
+.clientLight :global(.nw-light-canvas) :global(.op-contact-form) {
   background: #f8fafc !important;
   border: 1px solid #e2e8f0 !important;
   color: #0f172a !important;
 }
-.clientLight :global(.nw-main-content) :global(.op-funnel-bar)::-webkit-scrollbar-track {
+.clientLight :global(.nw-light-canvas) :global(.op-funnel-bar)::-webkit-scrollbar-track {
   background: #f1f5f9;
 }
-.clientLight :global(.nw-main-content) :global(.op-funnel-bar)::-webkit-scrollbar-thumb {
+.clientLight :global(.nw-light-canvas) :global(.op-funnel-bar)::-webkit-scrollbar-thumb {
   background: #cbd5e1;
 }
-.clientLight :global(.nw-main-content) :global(.nw-empty-state) {
+.clientLight :global(.nw-light-canvas) :global(.nw-empty-state) {
   background: #f8fafc !important;
   border: 1px dashed #cbd5e1 !important;
   color: #0f172a !important;
 }
-.clientLight :global(.nw-main-content) :global(.nw-empty-state-icon) {
+.clientLight :global(.nw-light-canvas) :global(.nw-empty-state-icon) {
   background: #f5f3ff !important;
   border: 1px solid #ddd6fe !important;
   color: #6d28d9 !important;
 }
-.clientLight :global(.nw-main-content) :global(.nw-btn-primary) {
+.clientLight :global(.nw-light-canvas) :global(.nw-btn-primary) {
   background: #6d28d9 !important;
   border-color: #5b21b6 !important;
   color: #ffffff !important;
 }
-.clientLight :global(.nw-main-content) :global(.nw-toast-item) {
+.clientLight :global(.nw-light-canvas) :global(.nw-toast-item) {
   background: #ffffff !important;
   border: 1px solid #e2e8f0 !important;
   box-shadow: 0 10px 30px rgba(15, 23, 42, 0.12) !important;
 }
-.clientLight :global(.nw-main-content) :global(.nw-toast-item strong) {
+.clientLight :global(.nw-light-canvas) :global(.nw-toast-item strong) {
   color: #0f172a !important;
 }
-.clientLight :global(.nw-main-content) :global(.nw-toast-item p) {
+.clientLight :global(.nw-light-canvas) :global(.nw-toast-item p) {
   color: #475569 !important;
 }

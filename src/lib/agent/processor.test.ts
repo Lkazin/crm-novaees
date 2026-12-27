@@ -433,3 +433,73 @@ for (const outcome of ["success", "null", "throw"] as const) {
  });
  }
 }
+
+test("confirmacao 'Faça' apos oferta humana da IA aciona handoff real sem gerar resposta LLM e sem cobrar cota", async () => {
+  const db = fakeRedis();
+  let handoffs = 0;
+  let generated = 0;
+  const sent: string[] = [];
+  const res = await processWebhook(
+    {
+      ...payload,
+      data: {
+        ...payload.data,
+        key: { ...payload.data.key, id: "msg_confirm_human_1" },
+        message: { conversation: "Faça" }
+      }
+    },
+    cfg,
+    {
+      redis: db as never,
+      getStoreContext: async () => ({ tenantId: "11111111-1111-4111-8111-111111111111", quotaLimit: 100, context: {} }),
+      fetchConvContext: async () => ({
+        mode: "ai",
+        isFirstInteraction: false,
+        history: [
+          {
+            role: "assistant",
+            content: "Se preferir, posso solicitar que alguém da nossa equipe entre em contato com você agora mesmo. Como prefere seguir?"
+          },
+          { role: "user", content: "Faça" }
+        ]
+      }),
+      maySend: async () => handoffs === 0, // simula outboundAllowed bloqueando apos handoffToHuman mudar mode para human
+      handoff: async () => { handoffs++; return "conv-human-1"; },
+      generate: async () => { generated++; return "nao deveria gerar"; },
+      send: async (_n, text) => { sent.push(text); }
+    }
+  );
+  assert.equal(res.status, "sent");
+  assert.equal(handoffs, 1);
+  assert.equal(generated, 0);
+  assert.equal(sent.length, 1);
+});
+
+test("quando a propria resposta da IA promete encaminhar para consultor humano, efetiva handoff automaticamente", async () => {
+  const db = fakeRedis();
+  let handoffs = 0;
+  const sent: string[] = [];
+  const res = await processWebhook(
+    {
+      ...payload,
+      data: {
+        ...payload.data,
+        key: { ...payload.data.key, id: "msg_ai_commit_handoff_1" },
+        message: { conversation: "Pode prosseguir então" }
+      }
+    },
+    cfg,
+    {
+      redis: db as never,
+      getStoreContext: async () => ({ tenantId: "11111111-1111-4111-8111-111111111111", quotaLimit: 100, context: {} }),
+      fetchConvContext: async () => ({ mode: "ai", isFirstInteraction: false, history: [] }),
+      maySend: async () => handoffs === 0,
+      handoff: async () => { handoffs++; return "conv-ai-commit-1"; },
+      generate: async () => "Perfeito, já estou registrando seu pedido aqui! 💜 Vou encaminhar seu atendimento para um de nossos consultores humanos e em breve alguém da equipe entrará em contato com você.",
+      send: async (_n, text) => { sent.push(text); }
+    }
+  );
+  assert.equal(res.status, "sent");
+  assert.equal(handoffs, 1);
+  assert.ok(sent.length >= 1);
+});
