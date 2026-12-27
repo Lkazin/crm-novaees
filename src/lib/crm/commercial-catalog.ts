@@ -1,5 +1,97 @@
 import type { CrmPlan, FeatureId } from "./plans";
 
+export type AiIntelligenceTier = "recepcionista" | "vendedora" | "completa";
+
+export type AiIntelligenceTierMeta = {
+  id: AiIntelligenceTier;
+  label: string;
+  shortLabel: string;
+  badgeColor: string;
+  badgeBg: string;
+  badgeBorder: string;
+  summary: string;
+  capabilities: string[];
+  recommendedPlanName: string;
+};
+
+export const AI_INTELLIGENCE_TIERS: Record<AiIntelligenceTier, AiIntelligenceTierMeta> = {
+  recepcionista: {
+    id: "recepcionista",
+    label: "IA Recepcionista",
+    shortLabel: "Recepcionista",
+    badgeColor: "#5b21b6",
+    badgeBg: "#f5f3ff",
+    badgeBorder: "#ddd6fe",
+    summary: "Atende 24h, responde dúvidas frequentes, informa horários/serviços e transfere para humano quando necessário.",
+    capabilities: [
+      "Atendimento automático 24h no WhatsApp",
+      "Base de conhecimento e respostas rápidas",
+      "Transferência organizada para atendimento humano"
+    ],
+    recommendedPlanName: "Essencial"
+  },
+  vendedora: {
+    id: "vendedora",
+    label: "IA Vendedora",
+    shortLabel: "Vendedora",
+    badgeColor: "#6d28d9",
+    badgeBg: "#ede9fe",
+    badgeBorder: "#c4b5fd",
+    summary: "Qualifica leads, apresenta catálogo/valores, organiza o funil com etiquetas e entrega resumo pronto para fechamento.",
+    capabilities: [
+      "Tudo da IA Recepcionista + qualificação comercial",
+      "Etiquetas de funil e resumo automático para o vendedor",
+      "Pesquisa de satisfação e modelo reserva (fallback)"
+    ],
+    recommendedPlanName: "Profissional"
+  },
+  completa: {
+    id: "completa",
+    label: "IA Completa + Gestão",
+    shortLabel: "Completa",
+    badgeColor: "#9d174d",
+    badgeBg: "#fdf2f8",
+    badgeBorder: "#fbcfe8",
+    summary: "Operação completa multi-número com prioridade de fila, indicadores por operador e relatórios gerenciais avançados.",
+    capabilities: [
+      "Tudo da IA Vendedora em escala multi-equipe",
+      "Prioridade de fila, filtros avançados e CSAT completo",
+      "Indicadores individuais por atendente e suporte prioritário"
+    ],
+    recommendedPlanName: "Empresarial"
+  }
+};
+
+export const AI_INTELLIGENCE_TIER_LIST: AiIntelligenceTierMeta[] = [
+  AI_INTELLIGENCE_TIERS.recepcionista,
+  AI_INTELLIGENCE_TIERS.vendedora,
+  AI_INTELLIGENCE_TIERS.completa
+];
+
+export function resolvePlanAiTier(plan?: { id?: string; name?: string; aiTier?: AiIntelligenceTier } | null): AiIntelligenceTier {
+  if (plan?.aiTier && AI_INTELLIGENCE_TIERS[plan.aiTier]) return plan.aiTier;
+  const id = (plan?.id || "").toLowerCase();
+  const name = (plan?.name || "").toLowerCase();
+  if (id === "crm-enterprise" || id === "crm-premium" || name.includes("empresarial") || name.includes("premium")) return "completa";
+  if (id === "crm-professional" || id === "crm-business" || id === "crm-trial" || name.includes("profissional") || name.includes("business")) return "vendedora";
+  return "recepcionista";
+}
+
+export function resolvePlanSetupFee(plan?: { id?: string; name?: string; setupFee?: string } | null): string {
+  if (typeof plan?.setupFee === "string" && plan.setupFee.trim().length > 0) return plan.setupFee.trim();
+  const id = (plan?.id || "").toLowerCase();
+  const name = (plan?.name || "").toLowerCase();
+  if (id === "crm-trial" || name.includes("grátis") || name.includes("teste")) return "0,00";
+  if (id === "crm-enterprise" || name.includes("empresarial")) return "497,00";
+  if (id === "crm-professional" || id === "crm-business" || name.includes("profissional")) return "297,00";
+  return "197,00";
+}
+
+export function isPlanFairUseUnlimited(plan?: { id?: string; fairUseUnlimited?: boolean } | null): boolean {
+  if (typeof plan?.fairUseUnlimited === "boolean") return plan.fairUseUnlimited;
+  return (plan?.id || "").toLowerCase() !== "crm-trial";
+}
+
 export const ESSENTIAL_FEATURES: FeatureId[] = [
   "ai_chat", "human_handoff", "simulator", "business_hours_basic",
   "quick_replies", "basic_indicators"
@@ -21,30 +113,37 @@ const base = {
 export const COMMERCIAL_PLANS: CrmPlan[] = [
   {
     ...base, id: "crm-trial", name: "Grátis 7 dias", price: "0,00",
+    setupFee: "0,00", aiTier: "vendedora", fairUseUnlimited: false,
     quotaLimit: 50, maxOperators: 1, maxWhatsappConnections: 1,
-    description: "Conheça na prática, sem cartão de crédito.",
+    description: "Conheça na prática, sem cartão de crédito e sem taxa de implantação.",
     features: [...PROFESSIONAL_FEATURES].filter(f => !["advanced_reports", "satisfaction_analytics", "operator_indicators", "advanced_commercial_filters"].includes(f)),
-    featureBullets: ["7 dias de acesso gratuito", "50 respostas da IA durante o teste", "1 WhatsApp conectado", "1 operador", "Base de conhecimento e transferência para humano", "Etiquetas e funil de vendas", "Relatórios básicos", "Sem cartão de crédito"]
+    featureBullets: ["7 dias de acesso gratuito", "IA Vendedora em modo demonstração", "1 WhatsApp conectado", "1 operador", "Base de conhecimento e transferência para humano", "Etiquetas e funil de vendas", "Sem taxa de implantação", "Sem cartão de crédito"]
   },
   {
     ...base, id: "crm-essential", name: "Essencial", price: "79,80",
+    setupFee: "197,00", aiTier: "recepcionista", fairUseUnlimited: true,
     quotaLimit: 300, maxOperators: 2, maxWhatsappConnections: 1,
-    description: "Para começar a automatizar.", features: [...ESSENTIAL_FEATURES],
-    featureBullets: ["300 respostas da IA por mês", "1 WhatsApp conectado", "2 operadores", "Base de conhecimento", "Transferência para humano", "Relatórios básicos", "Suporte padrão"]
+    description: "Estrutura ideal para automatizar o atendimento 24h com IA Recepcionista.",
+    features: [...ESSENTIAL_FEATURES],
+    featureBullets: ["IA Recepcionista 24h (Uso Justo)", "1 WhatsApp conectado", "Até 2 operadores humanos", "Base de conhecimento e simulador", "Horário comercial e respostas rápidas", "Transferência para humano", "Indicadores básicos e suporte padrão"]
   },
   {
     ...base, id: "crm-professional", name: "Profissional", price: "139,90",
+    setupFee: "297,00", aiTier: "vendedora", fairUseUnlimited: true,
     quotaLimit: 1000, maxOperators: 10, maxWhatsappConnections: 3,
-    isPopular: true, description: "Para crescer.", features: [...PROFESSIONAL_FEATURES],
-    featureBullets: ["1.000 respostas da IA por mês", "3 WhatsApps conectados", "10 operadores", "Base de conhecimento e transferência para humano", "Relatórios completos", "Etiquetas e funil de vendas", "Suporte prioritário"]
+    isPopular: true, description: "Para equipes que querem vender mais com IA Vendedora e funil completo.",
+    features: [...PROFESSIONAL_FEATURES],
+    featureBullets: ["IA Vendedora 24h (Uso Justo)", "Até 3 WhatsApps conectados", "Até 10 operadores humanos", "Etiquetas, funil comercial e resumo para humano", "Pesquisa de satisfação e modelo reserva (fallback)", "Relatórios completos de atendimento", "Suporte prioritário"]
   },
   {
     ...base, id: "crm-enterprise", name: "Empresarial", price: "298,00",
+    setupFee: "497,00", aiTier: "completa", fairUseUnlimited: true,
     quotaLimit: 1400, maxOperators: 20, maxWhatsappConnections: 5,
-    description: "Para operações maiores.", features: [...PROFESSIONAL_FEATURES],
-    featureBullets: ["1.400 respostas da IA por mês", "5 WhatsApps conectados", "20 operadores", "Todos os recursos do Profissional", "Suporte prioritário", "Auxílio na configuração"]
+    description: "Operação multi-equipe com IA Completa + Gestão e acompanhamento dedicado.",
+    features: [...PROFESSIONAL_FEATURES],
+    featureBullets: ["IA Completa + Gestão 24h (Uso Justo)", "Até 5 WhatsApps conectados", "Até 20 operadores humanos", "Todos os 18 recursos técnicos liberados", "Prioridade de fila e indicadores por operador", "Implantação assistida e suporte VIP"]
   }
 ];
 
 export const RECHARGE_DESCRIPTION = "100 respostas adicionais da IA por R$ 20";
-export const AI_USAGE_DESCRIPTION = "Cada resposta enviada pela IA consome uma mensagem da franquia. Mensagens recebidas e respostas dos operadores humanos não consomem essa franquia.";
+export const AI_USAGE_DESCRIPTION = "Mensalidade fixa por estrutura, recursos e nível de inteligência da IA, com política de uso justo e teto técnico de proteção configurável no Painel Master.";

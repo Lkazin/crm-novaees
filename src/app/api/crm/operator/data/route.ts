@@ -409,7 +409,9 @@ export async function GET(request: NextRequest) {
       allowedFeatures: effectivePlan.allowedFeatures,
       featureStates: effectivePlan.featureStates,
       commercialPlans: masterPlans.filter(p => p.status === "active").map(p => ({
-        id: p.id, name: p.name, price: p.price, quotaLimit: p.quotaLimit,
+        id: p.id, name: p.name, price: p.price,
+        setupFee: p.setupFee, aiTier: p.aiTier, fairUseUnlimited: p.fairUseUnlimited,
+        quotaLimit: p.quotaLimit,
         maxOperators: p.maxOperators, maxWhatsappConnections: p.maxWhatsappConnections,
         features: p.features, isTrial: p.id === "crm-trial"
       })),

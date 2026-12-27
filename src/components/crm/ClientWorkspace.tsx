@@ -16,6 +16,13 @@ import { KNOWLEDGE_BODY_MAX_LENGTH } from "@/lib/crm/knowledge-limits";
 import { DEFAULT_AUTOCLOSE_MESSAGE } from "@/lib/crm/settings-types";
 import type { AutoCloseSettings } from "@/lib/crm/settings-types";
 import {
+  AI_INTELLIGENCE_TIERS,
+  resolvePlanAiTier,
+  resolvePlanSetupFee,
+  isPlanFairUseUnlimited,
+  type AiIntelligenceTier
+} from "@/lib/crm/commercial-catalog";
+import {
   Building2, CheckCircle2, CircleAlert, Inbox, LockKeyhole, LogOut,
   Mail, MessageSquare, RefreshCw, Search, ShieldCheck, Users, UserPlus,
   Smartphone, QrCode, BookOpen, Bot, Sparkles, HelpCircle, ShieldAlert, Save, Trash2, Ban,
@@ -92,6 +99,9 @@ type Data = {
     planId?: string;
     name: string;
     price: string;
+    setupFee?: string;
+    aiTier?: AiIntelligenceTier;
+    fairUseUnlimited?: boolean;
     dueDate: string;
     status: string;
     autoBlock: boolean;
@@ -2799,7 +2809,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
   ];
 
   const navigationIcons = {whatsapp:Smartphone,conhecimento:Bot,artigos:BookOpen,simulador:Play,horarios:Clock,atendimentos:Inbox,equipe:UserPlus,relatorios:BarChart3,contatos:Users,plano:CreditCard,seguranca:KeyRound};
-  const clientLabels:Record<Tab,string> = {whatsapp:"Conectar WhatsApp",conhecimento:"Minha IA (Cérebro da Loja)",artigos:"Base de Conhecimento",simulador:"Chat de Teste (Simulador)",horarios:"Horários de Atendimento",atendimentos:"Atendimentos ao Vivo",equipe:"Equipe & Operadores",relatorios:"Indicadores & Relatórios",contatos:"Contatos da Loja",plano:"Meu Plano & Recargas",seguranca:"Recuperação de Senha"};
+  const clientLabels:Record<Tab,string> = {whatsapp:"Conectar WhatsApp",conhecimento:"Minha IA (Cérebro da Loja)",artigos:"Base de Conhecimento",simulador:"Chat de Teste (Simulador)",horarios:"Horários de Atendimento",atendimentos:"Atendimentos ao Vivo",equipe:"Equipe & Operadores",relatorios:"Indicadores & Relatórios",contatos:"Contatos da Loja",plano:"Meu Plano & Recursos",seguranca:"Recuperação de Senha"};
   const navigationOrder:Tab[] = (embedded ? workspaceSections.map(section=>section.id) : ["whatsapp","conhecimento","simulador","atendimentos","horarios","contatos","equipe","relatorios","artigos","plano","seguranca"] as Tab[]).filter(canAccessTab);
   const navigationItems:WorkspaceNavItem<Tab>[] = navigationOrder.map(id=>({
     id,label:embedded ? workspaceSections.find(section=>section.id===id)!.label : clientLabels[id],
@@ -7536,10 +7546,10 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                     </div>
                     <div>
                       <h2 style={{fontSize: "22px", fontWeight: 800, margin: 0, color: "var(--crm-ink)"}}>
-                        Meu Plano & Franquia Comercial
+                        Meu Plano &amp; Nível de IA
                       </h2>
                       <p style={{color: "var(--crm-muted)", margin: "4px 0 0", fontSize: "14px"}}>
-                        Acompanhe as mensagens enviadas pela IA, limites de operadores e recursos contratados.
+                        Acompanhe o nível de inteligência da sua IA, estrutura de WhatsApps, operadores e recursos liberados.
                       </p>
                     </div>
                   </div>
@@ -7629,7 +7639,36 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                       </span>
                     </div>
 
-                    <div style={{background: "var(--crm-card-soft)", border: "1px solid var(--crm-border)", borderRadius: "10px", padding: "12px 14px", fontSize: "13px", color: "#c9bede", display: "flex", flexDirection: "column", gap: "6px"}}>
+                    <div style={{background: "var(--crm-card-soft)", border: "1px solid var(--crm-border)", borderRadius: "10px", padding: "12px 14px", fontSize: "13px", color: "var(--crm-ink-2)", display: "flex", flexDirection: "column", gap: "6px"}}>
+                      {(() => {
+                        const tierKey = resolvePlanAiTier({ id: data?.plan?.planId, name: data?.plan?.name, aiTier: data?.plan?.aiTier });
+                        const tierMeta = AI_INTELLIGENCE_TIERS[tierKey];
+                        const setupFee = resolvePlanSetupFee({ id: data?.plan?.planId, name: data?.plan?.name, setupFee: data?.plan?.setupFee });
+                        const fairUse = isPlanFairUseUnlimited({ id: data?.plan?.planId, fairUseUnlimited: data?.plan?.fairUseUnlimited });
+                        const numericSetup = Number(setupFee.replace(/\./g, "").replace(",", ".").replace(/[^\d.]/g, ""));
+                        return (
+                          <>
+                            <div style={{display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: "6px"}}>
+                              <strong>Nível de Inteligência:</strong>
+                              <span style={{padding: "2px 9px", borderRadius: "999px", fontSize: "11.5px", fontWeight: 700, background: tierMeta.badgeBg, color: tierMeta.badgeColor, border: `1px solid ${tierMeta.badgeBorder}`}}>
+                                {tierMeta.label}
+                              </span>
+                            </div>
+                            {!data?.plan?.isTrial && Number.isFinite(numericSetup) && numericSetup > 0 && (
+                              <div>
+                                <strong>Taxa de Implantação:</strong>{" "}
+                                <span style={{color: "var(--crm-ink)"}}>R$ {setupFee} (pagamento único na contratação)</span>
+                              </div>
+                            )}
+                            {!data?.plan?.isTrial && fairUse && (
+                              <div>
+                                <strong>Política de IA:</strong>{" "}
+                                <span style={{color: "var(--crm-accent)", fontWeight: 700}}>IA Ilimitada (Uso Justo)</span>
+                              </div>
+                            )}
+                          </>
+                        );
+                      })()}
                       <div>
                         <strong>Vencimento / Renovação:</strong>{" "}
                         <span style={{color: "var(--crm-ink)"}}>
@@ -7639,9 +7678,9 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                         </span>
                       </div>
                       <div>
-                        <strong>Cobrança Automática:</strong>{" "}
+                        <strong>Cobrança:</strong>{" "}
                         <span style={{color: "var(--crm-success)"}}>
-                          {data?.plan?.isTrial ? "Sem cartão de crédito · Sem cobrança surpresa" : "Boleto / Pix mensal"}
+                          {data?.plan?.isTrial ? "Sem cartão de crédito · Sem cobrança surpresa" : "Mensalidade fixa via Pix / Boleto"}
                         </span>
                       </div>
                     </div>

@@ -1,4 +1,10 @@
-import { COMMERCIAL_PLANS } from "./commercial-catalog";
+import {
+  COMMERCIAL_PLANS,
+  resolvePlanAiTier,
+  resolvePlanSetupFee,
+  isPlanFairUseUnlimited,
+  type AiIntelligenceTier
+} from "./commercial-catalog";
 import type { StoredTenantConfig, StoredTenantPlan } from "./settings-types";
 import "server-only";
 import Redis from "ioredis";
@@ -52,11 +58,14 @@ export type TechnicalFeature = {
 export const CATALOG_SCHEMA_VERSION = 4;
 
 export type CrmPlan = {
-  id: string; // Stable ID: 'crm-start', 'crm-business', 'crm-premium'
-  name: string; // Commercial name: 'CRM Start'
-  price: string; // "59,90"
-  quotaLimit: number; // Each successfully sent AI message consumes one unit.
-  maxOperators: number; // 1, 3, 5
+  id: string; // Stable ID: 'crm-essential', 'crm-professional', 'crm-enterprise'
+  name: string; // Commercial name: 'Essencial', 'Profissional', 'Empresarial'
+  price: string; // "79,80"
+  setupFee?: string; // Editable one-time onboarding/setup fee: "197,00"
+  aiTier?: AiIntelligenceTier; // "recepcionista" | "vendedora" | "completa"
+  fairUseUnlimited?: boolean; // Present commercially as IA Ilimitada (Uso Justo)
+  quotaLimit: number; // Technical safety cap / fair-use cap.
+  maxOperators: number; // 1, 2, 10, 20
   maxWhatsappConnections: number; // 1, 3, 5
   description: string;
   features: FeatureId[]; // Technical feature IDs enabled
@@ -156,6 +165,9 @@ export type EffectiveTenantPlan = {
   billingAmountCents?: number;
   paidThrough?: string;
   price: string;
+  setupFee?: string;
+  aiTier?: AiIntelligenceTier;
+  fairUseUnlimited?: boolean;
   quotaLimit: number;
   maxOperators: number;
   maxWhatsappConnections: number;
@@ -510,9 +522,12 @@ export function normalizeCatalogPlan(raw: CrmPlan): CrmPlan {
     }
     return {
       ...raw,
+      setupFee: resolvePlanSetupFee({ id: raw.id, name: raw.name, setupFee: raw.setupFee ?? defaultMatch.setupFee }),
+      aiTier: resolvePlanAiTier({ id: raw.id, name: raw.name, aiTier: raw.aiTier ?? defaultMatch.aiTier }),
+      fairUseUnlimited: typeof raw.fairUseUnlimited === "boolean" ? raw.fairUseUnlimited : isPlanFairUseUnlimited(defaultMatch),
       maxOperators: Math.min(raw.maxOperators ?? defaultMatch.maxOperators, defaultMatch.maxOperators),
       maxWhatsappConnections: Math.min(raw.maxWhatsappConnections ?? defaultMatch.maxWhatsappConnections, defaultMatch.maxWhatsappConnections),
-      ...(defaultMatch.id === "crm-trial" ? { name: defaultMatch.name, price: "0,00", quotaLimit: defaultMatch.quotaLimit } : {}),
+      ...(defaultMatch.id === "crm-trial" ? { name: defaultMatch.name, price: "0,00", setupFee: "0,00", quotaLimit: defaultMatch.quotaLimit } : {}),
       catalogSchemaVersion: CATALOG_SCHEMA_VERSION
     };
   }
@@ -1112,6 +1127,13 @@ export async function saveMasterPlan(
     id: planInput.id,
     name: ALL_DEFAULT_PLANS.find(p => p.id === planInput.id)?.name || planInput.name || previousPlan?.name || fallbackDefault.name,
     price: planInput.price || previousPlan?.price || fallbackDefault.price,
+    setupFee: typeof planInput.setupFee === "string"
+      ? planInput.setupFee.trim()
+      : resolvePlanSetupFee(previousPlan || fallbackDefault),
+    aiTier: planInput.aiTier || resolvePlanAiTier(previousPlan || fallbackDefault),
+    fairUseUnlimited: typeof planInput.fairUseUnlimited === "boolean"
+      ? planInput.fairUseUnlimited
+      : isPlanFairUseUnlimited(previousPlan || fallbackDefault),
     quotaLimit: typeof planInput.quotaLimit === "number" ? planInput.quotaLimit : (previousPlan?.quotaLimit || fallbackDefault.quotaLimit),
     maxOperators: typeof planInput.maxOperators === "number" ? planInput.maxOperators : (previousPlan?.maxOperators || fallbackDefault.maxOperators),
     maxWhatsappConnections: typeof planInput.maxWhatsappConnections === "number" ? planInput.maxWhatsappConnections : (previousPlan?.maxWhatsappConnections || fallbackDefault.maxWhatsappConnections),
@@ -1813,6 +1835,9 @@ export async function getEffectiveTenantPlan(
     planId: matchedPlan.id,
     planName: matchedPlan.name,
     price: isTrial ? "0,00" : basePrice,
+    setupFee: isTrial ? "0,00" : resolvePlanSetupFee(matchedPlan),
+    aiTier: resolvePlanAiTier(matchedPlan),
+    fairUseUnlimited: isTrial ? false : isPlanFairUseUnlimited(matchedPlan),
     billingCycle: rawTenantPlan.billingCycle === "annual" ? "annual" : "monthly",
     billingAmountCents: typeof rawTenantPlan.billingAmountCents === "number" ? rawTenantPlan.billingAmountCents : undefined,
     paidThrough: typeof rawTenantPlan.paidThrough === "string" ? rawTenantPlan.paidThrough : undefined,

@@ -1,5 +1,13 @@
 "use client";
-import { COMMERCIAL_PLANS } from "@/lib/crm/commercial-catalog";
+import {
+  COMMERCIAL_PLANS,
+  AI_INTELLIGENCE_TIERS,
+  AI_INTELLIGENCE_TIER_LIST,
+  resolvePlanAiTier,
+  resolvePlanSetupFee,
+  isPlanFairUseUnlimited,
+  type AiIntelligenceTier
+} from "@/lib/crm/commercial-catalog";
 import { useEffect, useState, useCallback, useMemo, useDeferredValue, useRef } from "react";
 import dynamic from "next/dynamic";
 import { CrmToastStack, useCrmToast, CrmConfirmModal, type CrmConfirmState, CrmEmptyState, CrmSectionSkeleton } from "@/components/crm/CrmUiKit";
@@ -27,7 +35,7 @@ const MASTER_SECTIONS: Record<MasterSection, { title: string; description: strin
   clients: { title: "Empresas & Clientes", description: "Gerencie empresas/lojas, clientes responsáveis e logins de acesso em um só lugar." },
   customers: { title: "Empresas & Clientes", description: "Cadastre, edite e consulte os dados comerciais dos clientes responsáveis." },
   users: { title: "Empresas & Clientes", description: "Crie e gerencie logins de acesso, senhas e permissões vinculados às empresas." },
-  plans: { title: "Planos & Franquias", description: "Gestão de planos comerciais, limites técnicos, sincronização e franquias de mensagens da IA." },
+  plans: { title: "Planos & Níveis de IA", description: "Planos estruturais (Essencial, Profissional e Empresarial), níveis de inteligência da IA, taxa de implantação editável e recursos." },
   kpis: { title: "Faturamento & Métricas", description: "Acompanhe receitas, mensalidades, despesas e indicadores das empresas." },
   providers: { title: "Provedores de IA", description: "Defina os modelos principal e reserva das lojas e acesse o roteador OmniRoute." },
   recharges: { title: "Central de Recargas & Chave PIX", description: "Aprove manualmente as recargas de mensagens após conferir o comprovante PIX e configure a chave de pagamento." },
@@ -232,6 +240,9 @@ type PlanItem = {
   id: string;
   name: string;
   price: string;
+  setupFee?: string;
+  aiTier?: AiIntelligenceTier;
+  fairUseUnlimited?: boolean;
   quotaLimit: number;
   description: string;
   features: string[];
@@ -268,6 +279,9 @@ function fromPublishedPlan(plan: PublishedPlan): PlanItem {
   const technicalIds = plan.allowedFeatures ?? plan.features.filter((id): id is FeatureId => TECHNICAL_FEATURES_LIST.some(feature => feature.id === id));
   return {
     ...plan,
+    setupFee: resolvePlanSetupFee(plan),
+    aiTier: resolvePlanAiTier(plan),
+    fairUseUnlimited: isPlanFairUseUnlimited(plan),
     features: plan.featureBullets ?? plan.features.map(value => TECHNICAL_FEATURES_LIST.find(feature => feature.id === value)?.name ?? value),
     allowedFeatures: technicalIds,
     maxWhatsAppConnections: plan.maxWhatsappConnections ?? plan.maxWhatsAppConnections,
@@ -278,7 +292,11 @@ function fromPublishedPlan(plan: PublishedPlan): PlanItem {
 
 function toPublishedPlan(plan: PlanItem) {
   return {
-    id: plan.id, name: plan.name, price: plan.price, quotaLimit: plan.quotaLimit,
+    id: plan.id, name: plan.name, price: plan.price,
+    setupFee: typeof plan.setupFee === "string" ? plan.setupFee.trim() : resolvePlanSetupFee(plan),
+    aiTier: plan.aiTier || resolvePlanAiTier(plan),
+    fairUseUnlimited: typeof plan.fairUseUnlimited === "boolean" ? plan.fairUseUnlimited : isPlanFairUseUnlimited(plan),
+    quotaLimit: plan.quotaLimit,
     description: plan.description, maxOperators: plan.maxOperators,
     maxWhatsappConnections: plan.maxWhatsAppConnections,
     features: [...new Set(["ai_chat","human_handoff",...(plan.allowedFeatures ?? [])])],
@@ -1950,21 +1968,24 @@ export default function AdminCRM() {
       id: newId,
       name: "Novo Plano CRM",
       price: "199,00",
+      setupFee: "297,00",
+      aiTier: "vendedora",
+      fairUseUnlimited: true,
       quotaLimit: 1000,
-      maxOperators: 1,
-      maxWhatsAppConnections: 1,
-      description: "Plano comercial personalizado para lojistas.",
+      maxOperators: 3,
+      maxWhatsAppConnections: 2,
+      description: "Plano comercial estrutural com IA Vendedora e implantação assistida.",
       allowedFeatures: ["ai_chat", "human_handoff", "simulator"],
       features: [
-        "Até 1.000 mensagens IA/mês",
-        "NovaesWeb IA ativa 24h",
-        "Conexão WhatsApp (1 número)",
-        "Atendimento Humano Básico"
+        "IA Vendedora 24h (Uso Justo)",
+        "Até 2 WhatsApps conectados",
+        "Até 3 operadores humanos",
+        "Atendimento Humano & Transferência"
       ],
       isPopular: false,
       isActive: true
     });
-    setEditingFeaturesText("Até 1.000 mensagens IA/mês\nNovaesWeb IA ativa 24h\nConexão WhatsApp (1 número)\nAtendimento Humano Básico");
+    setEditingFeaturesText("IA Vendedora 24h (Uso Justo)\nAté 2 WhatsApps conectados\nAté 3 operadores humanos\nAtendimento Humano & Transferência");
     setEditPlanModalOpen(true);
   };
 
@@ -1973,6 +1994,9 @@ export default function AdminCRM() {
     const target = (plan.hasDraft && plan.draftPlan) ? { ...plan, ...plan.draftPlan } : plan;
     setEditingPlan({
       ...target,
+      setupFee: resolvePlanSetupFee(target),
+      aiTier: resolvePlanAiTier(target),
+      fairUseUnlimited: isPlanFairUseUnlimited(target),
       allowedFeatures: target.allowedFeatures || target.features.filter((id): id is FeatureId =>
         TECHNICAL_FEATURES_LIST.some(feature => feature.id === id))
     });
@@ -2569,11 +2593,11 @@ export default function AdminCRM() {
             type="button"
             className={`nw-nav-button ${currentNav === "plans" ? "active" : ""}`}
             aria-current={currentNav === "plans" ? "page" : undefined}
-            title="Planos & Franquias"
+            title="Planos & Níveis de IA"
             onClick={() => navigateSection("plans")}
           >
             <CreditCard size={17}/>
-            <span>Planos &amp; Franquias</span>
+            <span>Planos &amp; Níveis de IA</span>
             {!sidebarCollapsed && (
               <span style={{marginLeft: "auto", background: "#f5f3ff", color: "#6d28d9", border: "1px solid #ddd6fe", padding: "1px 8px", borderRadius: "999px", fontSize: "11px", fontWeight: 700}}>
                 {plans.length}
@@ -6064,46 +6088,91 @@ export default function AdminCRM() {
                   </div>
                 </div>
 
-                <div style={{display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: "12px"}}>
+                <div style={{display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: "12px"}}>
                   <div>
-                    <label style={{fontSize: "12px", color: "#64748b", display: "block", marginBottom: "4px"}}>Preço Mensal (R$)</label>
+                    <label style={{fontSize: "12px", color: "#64748b", display: "block", marginBottom: "4px", fontWeight: 600}}>Mensalidade Fixa (R$)</label>
                     <input
                       type="text"
                       value={editingPlan.price}
                       onChange={e => setEditingPlan({ ...editingPlan, price: e.target.value })}
-                      style={{width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0f172a"}}
+                      placeholder="Ex: 139,90"
+                      style={{width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#ffffff", color: "#0f172a"}}
                     />
                   </div>
                   <div>
-                    <label style={{fontSize: "12px", color: "#64748b", display: "block", marginBottom: "4px"}}>Franquia (Msgs/mês)</label>
+                    <label style={{fontSize: "12px", color: "#6d28d9", display: "block", marginBottom: "4px", fontWeight: 700}}>Taxa de Implantação (R$)</label>
                     <input
-                      type="number"
-                      value={editingPlan.quotaLimit}
-                      onChange={e => setEditingPlan({ ...editingPlan, quotaLimit: Number(e.target.value) })}
-                      style={{width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0f172a"}}
+                      type="text"
+                      value={editingPlan.setupFee ?? ""}
+                      onChange={e => setEditingPlan({ ...editingPlan, setupFee: e.target.value })}
+                      placeholder="Ex: 297,00 ou 0,00"
+                      style={{width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #c4b5fd", background: "#faf8ff", color: "#0f172a", fontWeight: 600}}
                     />
                   </div>
                   <div>
-                    <label style={{fontSize: "12px", color: "#64748b", display: "block", marginBottom: "4px"}}>Max WhatsApps (1-5)</label>
+                    <label style={{fontSize: "12px", color: "#64748b", display: "block", marginBottom: "4px", fontWeight: 600}}>Max WhatsApps (1-5)</label>
                     <input
                       type="number"
                       min={1}
                       max={5}
                       value={editingPlan.maxWhatsAppConnections || 1}
                       onChange={e => setEditingPlan({ ...editingPlan, maxWhatsAppConnections: Math.min(5, Math.max(1, Number(e.target.value))) })}
-                      style={{width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0f172a"}}
+                      style={{width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#ffffff", color: "#0f172a"}}
                     />
                   </div>
                   <div>
-                    <label style={{fontSize: "12px", color: "#64748b", display: "block", marginBottom: "4px"}}>Max Operadores</label>
+                    <label style={{fontSize: "12px", color: "#64748b", display: "block", marginBottom: "4px", fontWeight: 600}}>Max Operadores</label>
                     <input
                       type="number"
                       min={1}
                       max={20}
                       value={editingPlan.maxOperators || 1}
                       onChange={e => setEditingPlan({ ...editingPlan, maxOperators: Math.max(1, Number(e.target.value)) })}
-                      style={{width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0f172a"}}
+                      style={{width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#ffffff", color: "#0f172a"}}
                     />
+                  </div>
+                </div>
+
+                {/* Nível de Inteligência da IA + Teto Técnico de Uso Justo */}
+                <div style={{display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "12px", padding: "14px", borderRadius: "12px", background: "#f5f3ff", border: "1px solid #ddd6fe"}}>
+                  <div>
+                    <label style={{fontSize: "12px", color: "#5b21b6", display: "block", marginBottom: "4px", fontWeight: 700}}>
+                      Nível de Inteligência da IA
+                    </label>
+                    <select
+                      value={resolvePlanAiTier(editingPlan)}
+                      onChange={e => setEditingPlan({ ...editingPlan, aiTier: e.target.value as AiIntelligenceTier })}
+                      style={{width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #c4b5fd", background: "#ffffff", color: "#0f172a", fontWeight: 600}}
+                    >
+                      {AI_INTELLIGENCE_TIER_LIST.map(tier => (
+                        <option key={tier.id} value={tier.id}>
+                          {tier.label} (Plano {tier.recommendedPlanName})
+                        </option>
+                      ))}
+                    </select>
+                    <small style={{display: "block", marginTop: "6px", fontSize: "11.5px", color: "#475569", lineHeight: 1.4}}>
+                      {AI_INTELLIGENCE_TIERS[resolvePlanAiTier(editingPlan)].summary}
+                    </small>
+                  </div>
+                  <div>
+                    <label style={{fontSize: "12px", color: "#5b21b6", display: "block", marginBottom: "4px", fontWeight: 700}}>
+                      Teto Técnico de Proteção (Msgs/mês)
+                    </label>
+                    <input
+                      type="number"
+                      value={editingPlan.quotaLimit}
+                      onChange={e => setEditingPlan({ ...editingPlan, quotaLimit: Number(e.target.value) })}
+                      style={{width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #c4b5fd", background: "#ffffff", color: "#0f172a"}}
+                    />
+                    <label style={{display: "flex", alignItems: "center", gap: "7px", marginTop: "8px", fontSize: "12px", color: "#334155", cursor: "pointer"}}>
+                      <input
+                        type="checkbox"
+                        checked={isPlanFairUseUnlimited(editingPlan)}
+                        onChange={e => setEditingPlan({ ...editingPlan, fairUseUnlimited: e.target.checked })}
+                        style={{width: "15px", height: "15px", accentColor: "#7c3aed"}}
+                      />
+                      <span>Exibir como <strong>IA Ilimitada (Uso Justo)</strong></span>
+                    </label>
                   </div>
                 </div>
 
@@ -6113,12 +6182,12 @@ export default function AdminCRM() {
                     type="text"
                     value={editingPlan.description}
                     onChange={e => setEditingPlan({ ...editingPlan, description: e.target.value })}
-                    style={{width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#f8fafc", color: "#0f172a"}}
+                    style={{width: "100%", padding: "10px", borderRadius: "8px", border: "1px solid #cbd5e1", background: "#ffffff", color: "#0f172a"}}
                   />
                 </div>
 
-                {/* Checklist dos 9 Recursos Técnicos */}
-                <div style={{background: "#f8fafc", padding: "14px", borderRadius: "10px", border: "1px solid #3d344f"}}>
+                {/* Checklist dos 18 Recursos Técnicos */}
+                <div style={{background: "#f8fafc", padding: "14px", borderRadius: "10px", border: "1px solid #e2e8f0"}}>
                   <strong style={{fontSize: "13px", color: "#0f172a", display: "block", marginBottom: "10px"}}>
                     Habilitar Recursos Técnicos para este Plano:
                   </strong>
@@ -6141,16 +6210,17 @@ export default function AdminCRM() {
                             cursor: "pointer",
                             padding: "6px 8px",
                             borderRadius: "6px",
-                            background: isChecked ? "rgba(124, 58, 237,0.1)" : "transparent"
+                            background: isChecked ? "#f5f3ff" : "transparent",
+                            border: isChecked ? "1px solid #ddd6fe" : "1px solid transparent"
                           }}
                         >
                           {isChecked ? (
                             <CheckSquare size={16} color="#7c3aed" style={{marginTop: "2px", flexShrink: 0}}/>
                           ) : (
-                            <Square size={16} color="#6b7280" style={{marginTop: "2px", flexShrink: 0}}/>
+                            <Square size={16} color="#94a3b8" style={{marginTop: "2px", flexShrink: 0}}/>
                           )}
                           <div>
-                            <span style={{fontSize: "12px", fontWeight: 700, color: isChecked ? "white" : "#9ca3af", display: "block"}}>
+                            <span style={{fontSize: "12px", fontWeight: 700, color: isChecked ? "#0f172a" : "#64748b", display: "block"}}>
                               {feat.name}{feat.isCore ? " · Sempre incluído" : ""}
                             </span>
                             <small style={{fontSize: "11px", color: "#64748b", lineHeight: "1.2", display: "block"}}>

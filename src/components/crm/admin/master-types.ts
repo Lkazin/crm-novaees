@@ -52,10 +52,15 @@ export type FeatureId =
   | "operator_indicators"
   | "advanced_commercial_filters";
 
+import type { AiIntelligenceTier } from "@/lib/crm/commercial-catalog";
+
 export type PlanItem = {
   id: string;
   name: string;
   price: string;
+  setupFee?: string;
+  aiTier?: AiIntelligenceTier;
+  fairUseUnlimited?: boolean;
   quotaLimit: number;
   description: string;
   features: string[];
