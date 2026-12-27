@@ -23,6 +23,18 @@ import {
 } from "@/lib/crm/finance-metrics";
 import { type OperationalExpense } from "@/app/api/crm/admin/finance/route";
 import { PlansSection } from "@/components/crm/admin/PlansSection";
+import { ReceiptsAndPaymentsSection, downloadHtmlFile, openPrintableHtml } from "@/components/crm/admin/ReceiptsAndPaymentsSection";
+import { UrlsDirectorySection } from "@/components/crm/admin/UrlsDirectorySection";
+import {
+  summarizeClientPayments,
+  formatBrl,
+  formatBrDate,
+  buildReceiptHtml,
+  buildStatementHtml,
+  buildReceiptWhatsappText,
+  buildChargeWhatsappText,
+  buildStatementWhatsappText,
+} from "@/lib/crm/receipt-generator";
 import { QuotaExplainer } from "@/components/crm/QuotaExplainer";
 
 const ClientWorkspace = dynamic(() => import("@/components/crm/ClientWorkspace"), {
@@ -30,16 +42,18 @@ const ClientWorkspace = dynamic(() => import("@/components/crm/ClientWorkspace")
 });
 
 type CrmTab = "whatsapp" | "conhecimento" | "artigos" | "simulador" | "horarios" | "atendimentos" | "equipe" | "relatorios" | "contatos" | "plano" | "seguranca";
-type MasterSection = "customers" | "clients" | "plans" | "kpis" | "providers" | "crm" | "recharges" | "security" | "users";
+type MasterSection = "customers" | "clients" | "plans" | "kpis" | "receipts" | "providers" | "crm" | "recharges" | "security" | "urls" | "users";
 const MASTER_SECTIONS: Record<MasterSection, { title: string; description: string }> = {
   clients: { title: "Empresas & Clientes", description: "Gerencie empresas/lojas, clientes responsáveis e logins de acesso em um só lugar." },
   customers: { title: "Empresas & Clientes", description: "Cadastre, edite e consulte os dados comerciais dos clientes responsáveis." },
   users: { title: "Empresas & Clientes", description: "Crie e gerencie logins de acesso, senhas e permissões vinculados às empresas." },
   plans: { title: "Planos & Níveis de IA", description: "Planos estruturais (Essencial, Profissional e Empresarial), níveis de inteligência da IA, taxa de implantação editável e recursos." },
   kpis: { title: "Faturamento & Métricas", description: "Acompanhe receitas, mensalidades, despesas e indicadores das empresas." },
+  receipts: { title: "Comprovantes & Pagamentos", description: "Clique em qualquer cliente para ver o que já pagou, o que falta pagar, baixar comprovantes ou enviar direto no WhatsApp." },
   providers: { title: "Provedores de IA", description: "Defina os modelos principal e reserva das lojas e acesse o roteador OmniRoute." },
   recharges: { title: "Central de Recargas & Chave PIX", description: "Aprove manualmente as recargas de mensagens após conferir o comprovante PIX e configure a chave de pagamento." },
   security: { title: "Segurança & Recuperação de Senha", description: "Gerencie o WhatsApp de recuperação de senha do administrador Master e dos clientes." },
+  urls: { title: "Central de Links & URLs", description: "Todos os URLs da plataforma para acessar a área do cliente, site público, links exclusivos de cada empresa e painéis." },
   crm: { title: "CRM NovaesWeb", description: "Atendimento, WhatsApp e inteligência artificial da própria NovaesWeb." },
 };
 import {
@@ -49,7 +63,7 @@ import {
   Search, DollarSign, Users, AlertTriangle, ShieldAlert, LogOut, ChevronRight,
   Zap, Sparkles, Check, Copy, Edit3, Eye, History, Layers, Sliders, Info,
   CheckSquare, Square, Crown, Bot, BarChart3, MessageCircle, BookOpen, Mail, Lock, EyeOff, LogIn, X,
-  PanelLeftClose, PanelLeftOpen, Radio, Megaphone, Download, Activity, Menu
+  PanelLeftClose, PanelLeftOpen, Radio, Megaphone, Download, Activity, Menu, FileText, Link2
 } from "lucide-react";
 
 const brl = (n: number | null | undefined) =>
@@ -148,6 +162,7 @@ type Client = {
     businessWhatsapp?: string;
     document?: string;
     agentName?: string;
+    privateAccessSlug?: string;
   };
   created_at: string;
   instanceName?: string | null;
@@ -750,7 +765,44 @@ export default function AdminCRM() {
   const [systemHealth, setSystemHealth] = useState<SystemHealthPayload | null>(null);
   const [loadingHealth, setLoadingHealth] = useState(false);
   const [runningTrialReminders, setRunningTrialReminders] = useState(false);
+  const [sendingWhatsappKey, setSendingWhatsappKey] = useState<string | null>(null);
   const lastQualityFetchRef = useRef<number>(0);
+
+  const handleSendFinanceWhatsappDirect = useCallback(
+    async (params: { client: Client; message: string; label: string }) => {
+      const phone = (params.client.businessDetails?.businessWhatsapp || "").replace(/\D/g, "");
+      setSendingWhatsappKey(params.label);
+      setError("");
+      setNotice("");
+      try {
+        const res = await fetch("/api/crm/admin/finance/send-whatsapp", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            tenantId: params.client.id,
+            phone,
+            message: params.message,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          if (data.fallbackWaUrl) {
+            window.open(String(data.fallbackWaUrl), "_blank", "noopener,noreferrer");
+            setNotice(`WhatsApp Web aberto para enviar para ${params.client.name} (envio automático indisponível no momento).`);
+            return;
+          }
+          throw new Error(data.message || data.error || "Não foi possível enviar no WhatsApp.");
+        }
+        setNotice(`✅ Enviado diretamente no WhatsApp de ${params.client.name}!`);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Erro ao enviar mensagem no WhatsApp.");
+      } finally {
+        setSendingWhatsappKey(null);
+      }
+    },
+    []
+  );
 
   const handleRunTrialReminders = async () => {
     setRunningTrialReminders(true);
@@ -862,7 +914,7 @@ export default function AdminCRM() {
     if (section === "security") {
       void fetchMasterRecoverySettings();
       void fetchClientRecoveryList();
-    } else if (section === "kpis") {
+    } else if (section === "kpis" || section === "receipts") {
       void fetchFinanceSettings();
     }
     try {
@@ -2658,6 +2710,27 @@ export default function AdminCRM() {
 
           <button
             type="button"
+            className={`nw-nav-button ${currentNav === "receipts" ? "active" : ""}`}
+            aria-current={currentNav === "receipts" ? "page" : undefined}
+            title="Comprovantes & Pagamentos por Cliente"
+            onClick={() => navigateSection("receipts")}
+          >
+            <FileText size={17}/>
+            <span>Comprovantes &amp; Pagamentos</span>
+            {!sidebarCollapsed && (() => {
+              const totalComprovantes = clients
+                .filter(c => !c.isMasterOwnTenant)
+                .reduce((acc, c) => acc + summarizeClientPayments(c).paidItems.length, 0);
+              return (
+                <span style={{marginLeft: "auto", background: "#ecfdf5", color: "#047857", border: "1px solid #a7f3d0", padding: "1px 8px", borderRadius: "999px", fontSize: "11px", fontWeight: 700}}>
+                  {totalComprovantes}
+                </span>
+              );
+            })()}
+          </button>
+
+          <button
+            type="button"
             className={`nw-nav-button ${currentNav === "plans" ? "active" : ""}`}
             aria-current={currentNav === "plans" ? "page" : undefined}
             title="Planos & Níveis de IA"
@@ -2739,6 +2812,17 @@ export default function AdminCRM() {
             ) : (
               !sidebarCollapsed && <span style={{marginLeft: "auto", color: "#b45309", background: "#fffbeb", border: "1px solid #fde68a", padding: "1px 7px", borderRadius: "999px", fontSize: "10.5px", fontWeight: 700}}>Pendente</span>
             )}
+          </button>
+
+          <button
+            type="button"
+            className={`nw-nav-button ${currentNav === "urls" ? "active" : ""}`}
+            aria-current={currentNav === "urls" ? "page" : undefined}
+            title="Central de Links & URLs (Área do Cliente, Site Público e Painéis)"
+            onClick={() => navigateSection("urls")}
+          >
+            <Link2 size={17}/>
+            <span>Links &amp; URLs</span>
           </button>
 
           {/* DIVISOR DE GRUPO */}
@@ -3019,7 +3103,7 @@ export default function AdminCRM() {
                   <Download size={16}/> Exportar Métricas (CSV)
                 </button>
               )}
-              {["clients", "customers", "users", "plans", "kpis"].includes(currentNav) && (
+              {["clients", "customers", "users", "plans", "kpis", "receipts", "urls"].includes(currentNav) && (
                 <button className="op-refresh" onClick={() => { void fetchCustomers(); void fetchClients(); void fetchPlans(); void fetchUsers(); }} disabled={loading || loadingUsers || loadingCustomers}>
                   <RefreshCw size={16}/> Atualizar
                 </button>
@@ -3091,6 +3175,27 @@ export default function AdminCRM() {
         )}
 
         {currentNav === "providers" && <ProvidersWorkspace />}
+        {currentNav === "receipts" && (
+          <ReceiptsAndPaymentsSection
+            clients={clients}
+            pixKey={pixConfig.pixKey}
+            beneficiaryName={pixConfig.beneficiaryName}
+            onOpenClientReceipts={(c) => setFinanceModalClient(c)}
+            onSendWhatsappDirect={handleSendFinanceWhatsappDirect}
+            sendingKey={sendingWhatsappKey}
+          />
+        )}
+        {currentNav === "urls" && (
+          <UrlsDirectorySection
+            clients={clients}
+            onNavigateSection={(sec) => {
+              if (sec === "crm") navigateCrm(crmActiveTab || "atendimentos");
+              else if (Object.hasOwn(MASTER_SECTIONS, sec)) navigateSection(sec as MasterSection);
+            }}
+            onSendWhatsappDirect={handleSendFinanceWhatsappDirect}
+            sendingKey={sendingWhatsappKey}
+          />
+        )}
         {currentNav === "crm" && (
           <ClientWorkspace
             embedded
@@ -5301,7 +5406,11 @@ export default function AdminCRM() {
                           const isPaid = c.plan.status === "paid";
                           const isOverdue = c.plan.isOverdue;
                           return (
-                            <tr key={c.id} style={{borderBottom: "1px solid #e2e8f0"}}>
+                            <tr
+                              key={c.id}
+                              onClick={() => setFinanceModalClient(c)}
+                              style={{borderBottom: "1px solid #e2e8f0", cursor: "pointer"}}
+                            >
                               <td style={{padding: "10px", color: "#0f172a", fontWeight: 700}}>
                                 {c.name}
                                 {c.businessDetails?.document && (
@@ -5337,18 +5446,18 @@ export default function AdminCRM() {
                                   {c.plan.isTrial ? "Teste" : isPaid ? "Paga" : isOverdue ? "Vencida" : "A Vencer"}
                                 </span>
                               </td>
-                              <td style={{padding: "10px"}}>
+                              <td style={{padding: "10px"}} onClick={e => e.stopPropagation()}>
                                 <div style={{display: "flex", gap: "6px"}}>
                                   <button
                                     type="button"
                                     onClick={() => setFinanceModalClient(c)}
                                     style={{
-                                      padding: "4px 8px", borderRadius: "6px", fontSize: "11px",
-                                      background: "#f8fafc", border: "1px solid #e2e8f0",
-                                      color: "#0f172a", cursor: "pointer"
+                                      padding: "5px 9px", borderRadius: "6px", fontSize: "11.5px", fontWeight: 700,
+                                      background: "#f5f3ff", border: "1px solid #ddd6fe",
+                                      color: "#6d28d9", cursor: "pointer"
                                     }}
                                   >
-                                    Ficha
+                                    🧾 Comprovantes
                                   </button>
 
                                   {!isPaid && !c.plan.isTrial && (
@@ -7035,232 +7144,412 @@ export default function AdminCRM() {
                 </button>
               </div>
 
-              <div className="nw-drawer-body">
-                {/* Bento Grid da Situação Atual */}
-                <div style={{display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))", gap: "12px"}}>
-                  <div style={{padding: "14px", borderRadius: "12px", background: "#f8fafc", border: "1px solid #e2e8f0"}}>
-                    <span style={{fontSize: "11px", color: "#64748b", textTransform: "uppercase", fontWeight: 700}}>Plano Atual</span>
-                    <strong style={{display: "block", fontSize: "17px", color: "#0f172a", marginTop: "4px"}}>{financeModalClient.plan.name}</strong>
-                    <small style={{color: "#7c3aed", fontWeight: 700}}>R$ {financeModalClient.plan.price}/mês</small>
-                  </div>
-                  <div style={{padding: "14px", borderRadius: "12px", background: "#f8fafc", border: "1px solid #e2e8f0"}}>
-                    <span style={{fontSize: "11px", color: "#64748b", textTransform: "uppercase", fontWeight: 700}}>Situação</span>
-                    <strong style={{
-                      display: "block", fontSize: "17px", marginTop: "4px",
-                      color: financeModalClient.plan.status === "paid" ? "#00db8c" : (financeModalClient.plan.isOverdue ? "#f43f5e" : "#fcd34d")
-                    }}>
-                      {financeModalClient.plan.status === "paid" ? "🟢 Em Dia" : (financeModalClient.plan.isOverdue ? "🔴 Em Atraso" : "🟡 Pendente")}
-                    </strong>
-                    <small style={{color: "#64748b"}}>Vencimento: {financeModalClient.plan.dueDate || "—"}</small>
-                  </div>
-                  <div style={{padding: "14px", borderRadius: "12px", background: "#f8fafc", border: "1px solid #e2e8f0"}}>
-                    <span style={{fontSize: "11px", color: "#64748b", textTransform: "uppercase", fontWeight: 700}}>WhatsApp Comercial</span>
-                    <strong style={{display: "block", fontSize: "15px", color: "#0f172a", marginTop: "4px"}}>
-                      {financeModalClient.businessDetails?.businessWhatsapp || "Não informado"}
-                    </strong>
-                    <small style={{color: "#64748b"}}>{financeModalClient.businessDetails?.document || "Sem CNPJ/CPF"}</small>
-                  </div>
-                </div>
+              {(() => {
+                const finSummary = summarizeClientPayments(financeModalClient);
+                const clientSlug = financeModalClient.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "cliente";
+                const summarySendKey = `drawer_summary_${financeModalClient.id}`;
+                return (
+                  <>
+                    <div className="nw-drawer-body">
+                      {/* Bento Grid da Situação Atual: Plano + Já Pagou + Falta Pagar + Contato */}
+                      <div style={{display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(150px, 1fr))", gap: "10px"}}>
+                        <div style={{padding: "13px", borderRadius: "12px", background: "#f8fafc", border: "1px solid #e2e8f0"}}>
+                          <span style={{fontSize: "10.5px", color: "#64748b", textTransform: "uppercase", fontWeight: 700}}>Plano Atual</span>
+                          <strong style={{display: "block", fontSize: "15.5px", color: "#0f172a", marginTop: "4px"}}>{financeModalClient.plan.name}</strong>
+                          <small style={{color: "#7c3aed", fontWeight: 700}}>
+                            {financeModalClient.plan.isTrial ? "Teste Grátis 7d" : `R$ ${financeModalClient.plan.price}/mês`}
+                          </small>
+                        </div>
 
-                {/* Ações Administrativas Rápidas */}
-                <div style={{background: "#f8fafc", padding: "16px", borderRadius: "12px", border: "1px solid #e2e8f0"}}>
-                  <span style={{fontSize: "11px", color: "#64748b", textTransform: "uppercase", fontWeight: 700, display: "block", marginBottom: "10px"}}>
-                    Ações Administrativas Rápidas
-                  </span>
-                  <div style={{display: "flex", gap: "8px", flexWrap: "wrap"}}>
-                    {financeModalClient.plan.status === "paid" ? (
+                        <div style={{padding: "13px", borderRadius: "12px", background: "#ecfdf5", border: "1px solid #a7f3d0"}}>
+                          <span style={{fontSize: "10.5px", color: "#047857", textTransform: "uppercase", fontWeight: 800}}>✅ Já Pagou</span>
+                          <strong style={{display: "block", fontSize: "17px", color: "#059669", marginTop: "4px", fontWeight: 800}}>
+                            {formatBrl(finSummary.totalPaid)}
+                          </strong>
+                          <small style={{color: "#047857"}}>
+                            {finSummary.paidItems.length} comprovante{finSummary.paidItems.length === 1 ? "" : "s"}
+                          </small>
+                        </div>
+
+                        <div style={{
+                          padding: "13px", borderRadius: "12px",
+                          background: finSummary.totalPending > 0 ? "#fef2f2" : "#f8fafc",
+                          border: finSummary.totalPending > 0 ? "1px solid #fecaca" : "1px solid #e2e8f0"
+                        }}>
+                          <span style={{fontSize: "10.5px", color: finSummary.totalPending > 0 ? "#b91c1c" : "#64748b", textTransform: "uppercase", fontWeight: 800}}>
+                            ⏳ Falta Pagar
+                          </span>
+                          <strong style={{display: "block", fontSize: "17px", color: finSummary.totalPending > 0 ? "#dc2626" : "#059669", marginTop: "4px", fontWeight: 800}}>
+                            {formatBrl(finSummary.totalPending)}
+                          </strong>
+                          <small style={{color: "#64748b"}}>
+                            Venc.: {formatBrDate(finSummary.nextDueDate)}
+                          </small>
+                        </div>
+
+                        <div style={{padding: "13px", borderRadius: "12px", background: "#f8fafc", border: "1px solid #e2e8f0"}}>
+                          <span style={{fontSize: "10.5px", color: "#64748b", textTransform: "uppercase", fontWeight: 700}}>WhatsApp</span>
+                          <strong style={{display: "block", fontSize: "13.5px", color: "#0f172a", marginTop: "4px"}}>
+                            {financeModalClient.businessDetails?.businessWhatsapp || "Não informado"}
+                          </strong>
+                          <small style={{color: "#64748b"}}>{financeModalClient.businessDetails?.document || "Sem CNPJ/CPF"}</small>
+                        </div>
+                      </div>
+
+                      {/* Ações Administrativas Rápidas */}
+                      <div style={{background: "#f8fafc", padding: "14px 16px", borderRadius: "12px", border: "1px solid #e2e8f0"}}>
+                        <span style={{fontSize: "11px", color: "#64748b", textTransform: "uppercase", fontWeight: 700, display: "block", marginBottom: "10px"}}>
+                          Ações Administrativas Rápidas
+                        </span>
+                        <div style={{display: "flex", gap: "8px", flexWrap: "wrap"}}>
+                          {financeModalClient.plan.status === "paid" ? (
+                            <button
+                              type="button"
+                              className="op-refresh"
+                              onClick={async () => {
+                                await handleSetPaymentStatus(financeModalClient, "pending");
+                                setFinanceModalClient(null);
+                              }}
+                              style={{fontSize: "12px", padding: "8px 12px", color: "#f59e0b"}}
+                            >
+                              Marcar como Pendente
+                            </button>
+                          ) : (
+                            <button
+                              type="button"
+                              className="op-primary"
+                              onClick={async () => {
+                                await handleSetPaymentStatus(financeModalClient, "paid");
+                                setFinanceModalClient(null);
+                              }}
+                              style={{fontSize: "12px", padding: "8px 14px", background: "#00db8c", color: "#000", fontWeight: 800}}
+                            >
+                              ✅ Confirmar Pagamento Recebido
+                            </button>
+                          )}
+
+                          <button
+                            type="button"
+                            className="op-refresh"
+                            onClick={() => {
+                              setExtensionNewDueDate(financeModalClient.plan.dueDate || "");
+                              setExtensionGraceDays(3);
+                              setExtensionReason("Acordo comercial");
+                              setExtensionModalOpen(true);
+                            }}
+                            style={{fontSize: "12px", padding: "8px 12px"}}
+                          >
+                            Conceder Prazo Adicional
+                          </button>
+
+                          <button
+                            type="button"
+                            className="op-refresh"
+                            onClick={() => {
+                              setDiscountNewPrice(financeModalClient.plan.price || "");
+                              setDiscountReason("Desconto de fidelidade");
+                              setDiscountModalOpen(true);
+                            }}
+                            style={{fontSize: "12px", padding: "8px 12px"}}
+                          >
+                            Aplicar Desconto
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* SEÇÃO 1: O QUE FALTA PAGAR */}
+                      <div>
+                        <div style={{display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px", flexWrap: "wrap", gap: "6px"}}>
+                          <h4 style={{fontSize: "14px", fontWeight: 800, margin: 0, color: "#991b1b"}}>
+                            ⏳ O que falta pagar ({finSummary.pendingItems.length})
+                          </h4>
+                          <span style={{fontSize: "12px", fontWeight: 800, color: finSummary.totalPending > 0 ? "#dc2626" : "#059669"}}>
+                            {finSummary.totalPending > 0 ? formatBrl(finSummary.totalPending) : "Tudo em dia!"}
+                          </span>
+                        </div>
+
+                        {finSummary.pendingItems.length === 0 ? (
+                          <div style={{fontSize: "12.5px", color: "#047857", padding: "11px 14px", background: "#ecfdf5", borderRadius: "10px", border: "1px solid #a7f3d0", fontWeight: 600}}>
+                            ✅ Nenhuma cobrança em aberto para esta empresa no momento.
+                          </div>
+                        ) : (
+                          <div style={{display: "flex", flexDirection: "column", gap: "8px"}}>
+                            {finSummary.pendingItems.map((item) => {
+                              const sendId = `charge_${item.id}`;
+                              const isSending = sendingWhatsappKey === sendId;
+                              return (
+                                <div
+                                  key={item.id}
+                                  style={{
+                                    display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px",
+                                    padding: "12px 14px", borderRadius: "11px",
+                                    background: item.isOverdue ? "#fef2f2" : "#fffbeb",
+                                    border: item.isOverdue ? "1px solid #fecaca" : "1px solid #fde68a",
+                                    fontSize: "13px"
+                                  }}
+                                >
+                                  <div style={{display: "flex", flexDirection: "column", gap: "3px"}}>
+                                    <div style={{display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap"}}>
+                                      <strong style={{color: item.isOverdue ? "#b91c1c" : "#b45309", fontSize: "14.5px"}}>
+                                        {formatBrl(item.amount)}
+                                      </strong>
+                                      <span style={{fontSize: "12px", fontWeight: 700, color: "#334155"}}>
+                                        {item.planName} ({item.billingCycleLabel}) · {item.methodLabel}
+                                      </span>
+                                      <span style={{
+                                        padding: "2px 8px", borderRadius: "999px", fontSize: "10.5px", fontWeight: 800,
+                                        background: item.isOverdue ? "#fee2e2" : "#fef3c7",
+                                        color: item.isOverdue ? "#b91c1c" : "#92400e"
+                                      }}>
+                                        {item.isOverdue ? "⚠️ Vencido" : "⏳ Em aberto"}
+                                      </span>
+                                    </div>
+                                    <span style={{color: "#64748b", fontSize: "11.5px"}}>
+                                      Vencimento: <strong>{formatBrDate(item.dueDate)}</strong>
+                                      {item.asaasPaymentId ? ` · Ref. Asaas: ${item.asaasPaymentId}` : ""}
+                                    </span>
+                                  </div>
+
+                                  <div style={{display: "flex", gap: "6px", flexWrap: "wrap"}}>
+                                    {item.invoiceUrl && (
+                                      <a
+                                        href={item.invoiceUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        style={{
+                                          padding: "6px 10px", borderRadius: "8px", background: "#ffffff", border: "1px solid #cbd5e1",
+                                          color: "#334155", fontSize: "11.5px", fontWeight: 700, textDecoration: "none"
+                                        }}
+                                      >
+                                        🧾 Ver Fatura
+                                      </a>
+                                    )}
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const html = buildReceiptHtml({ client: financeModalClient, entry: item, beneficiaryName: pixConfig.beneficiaryName });
+                                        downloadHtmlFile(`cobranca-${clientSlug}-${item.dueDate || "aberta"}.html`, html);
+                                      }}
+                                      style={{
+                                        padding: "6px 10px", borderRadius: "8px", background: "#ffffff", border: "1px solid #cbd5e1",
+                                        color: "#334155", fontSize: "11.5px", fontWeight: 700, cursor: "pointer"
+                                      }}
+                                    >
+                                      ⬇️ Baixar
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={isSending}
+                                      onClick={() => {
+                                        const msg = buildChargeWhatsappText({
+                                          client: financeModalClient,
+                                          entry: item,
+                                          pixKey: pixConfig.pixKey,
+                                          beneficiaryName: pixConfig.beneficiaryName,
+                                        });
+                                        void handleSendFinanceWhatsappDirect({
+                                          client: financeModalClient,
+                                          message: msg,
+                                          label: sendId,
+                                        });
+                                      }}
+                                      style={{
+                                        padding: "6px 11px", borderRadius: "8px", background: "#16a34a", border: "none",
+                                        color: "#ffffff", fontSize: "11.5px", fontWeight: 800, cursor: isSending ? "wait" : "pointer",
+                                        opacity: isSending ? 0.65 : 1
+                                      }}
+                                    >
+                                      {isSending ? "Enviando..." : "📲 Enviar no WhatsApp"}
+                                    </button>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* SEÇÃO 2: O QUE ELE JÁ PAGOU (COMPROVANTES) */}
+                      <div>
+                        <div style={{display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "8px", flexWrap: "wrap", gap: "6px"}}>
+                          <h4 style={{fontSize: "14px", fontWeight: 800, margin: 0, color: "#065f46"}}>
+                            ✅ O que já pagou — Comprovantes ({finSummary.paidItems.length})
+                          </h4>
+                          <span style={{fontSize: "11px", color: "#64748b"}}>
+                            🔒 Sem dados de cartão (PCI-DSS / LGPD)
+                          </span>
+                        </div>
+
+                        {finSummary.paidItems.length === 0 ? (
+                          <p style={{fontSize: "12.5px", color: "#71717a", margin: 0, padding: "12px", background: "#f8fafc", borderRadius: "10px", border: "1px dashed #cbd5e1"}}>
+                            Nenhum pagamento confirmado ainda para esta empresa.
+                          </p>
+                        ) : (
+                          <div style={{display: "flex", flexDirection: "column", gap: "8px"}}>
+                            {finSummary.paidItems.map((item) => {
+                              const sendId = `receipt_${item.id}`;
+                              const isSending = sendingWhatsappKey === sendId;
+                              return (
+                                <div
+                                  key={item.id}
+                                  style={{
+                                    display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px",
+                                    padding: "12px 14px", borderRadius: "11px", background: "#f8fafc", border: "1px solid #e2e8f0", fontSize: "13px"
+                                  }}
+                                >
+                                  <div style={{display: "flex", flexDirection: "column", gap: "3px"}}>
+                                    <div style={{display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap"}}>
+                                      <strong style={{color: "#059669", fontSize: "14.5px"}}>
+                                        {formatBrl(item.amount)}
+                                      </strong>
+                                      <span style={{fontSize: "12px", fontWeight: 700, color: "#334155"}}>
+                                        {item.planName} ({item.billingCycleLabel}) · {item.methodLabel}
+                                      </span>
+                                      <span style={{
+                                        padding: "2px 8px", borderRadius: "999px", fontSize: "10.5px", fontWeight: 800,
+                                        background: "#d1fae5", color: "#047857"
+                                      }}>
+                                        ✅ Pago
+                                      </span>
+                                    </div>
+                                    <span style={{color: "#64748b", fontSize: "11.5px"}}>
+                                      {item.asaasPaymentId ? `Ref. Asaas: ${item.asaasPaymentId} · ` : ""}
+                                      Venc.: {formatBrDate(item.dueDate)}
+                                      {item.paidAt ? ` · Pago em ${new Date(item.paidAt).toLocaleString("pt-BR")}` : ""}
+                                      {item.setupFeeIncluded ? " · Inclui taxa de implantação única" : ""}
+                                    </span>
+                                  </div>
+
+                                  <div style={{display: "flex", gap: "6px", flexWrap: "wrap"}}>
+                                    {item.receiptUrl ? (
+                                      <a
+                                        href={item.receiptUrl}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                        style={{
+                                          padding: "6px 10px", borderRadius: "8px", background: "#6d28d9", color: "#fff",
+                                          fontSize: "11.5px", fontWeight: 700, textDecoration: "none"
+                                        }}
+                                      >
+                                        👁️ Recibo Asaas
+                                      </a>
+                                    ) : (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          const html = buildReceiptHtml({ client: financeModalClient, entry: item, beneficiaryName: pixConfig.beneficiaryName });
+                                          openPrintableHtml(html);
+                                        }}
+                                        style={{
+                                          padding: "6px 10px", borderRadius: "8px", background: "#6d28d9", color: "#fff",
+                                          fontSize: "11.5px", fontWeight: 700, border: "none", cursor: "pointer"
+                                        }}
+                                      >
+                                        🖨️ Ver / PDF
+                                      </button>
+                                    )}
+
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const html = buildReceiptHtml({ client: financeModalClient, entry: item, beneficiaryName: pixConfig.beneficiaryName });
+                                        downloadHtmlFile(`comprovante-${clientSlug}-${item.asaasPaymentId || item.id}.html`, html);
+                                      }}
+                                      style={{
+                                        padding: "6px 10px", borderRadius: "8px", background: "#ffffff", border: "1px solid #cbd5e1",
+                                        color: "#334155", fontSize: "11.5px", fontWeight: 700, cursor: "pointer"
+                                      }}
+                                    >
+                                      ⬇️ Baixar
+                                    </button>
+
+                                    <button
+                                      type="button"
+                                      disabled={isSending}
+                                      onClick={() => {
+                                        const msg = buildReceiptWhatsappText({
+                                          client: financeModalClient,
+                                          entry: item,
+                                        });
+                                        void handleSendFinanceWhatsappDirect({
+                                          client: financeModalClient,
+                                          message: msg,
+                                          label: sendId,
+                                        });
+                                      }}
+                                      style={{
+                                        padding: "6px 11px", borderRadius: "8px", background: "#16a34a", border: "none",
+                                        color: "#ffffff", fontSize: "11.5px", fontWeight: 800, cursor: isSending ? "wait" : "pointer",
+                                        opacity: isSending ? 0.65 : 1
+                                      }}
+                                    >
+                                      {isSending ? "Enviando..." : "📲 Enviar WhatsApp"}
+                                    </button>
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="nw-drawer-footer" style={{flexWrap: "wrap", gap: "8px"}}>
                       <button
                         type="button"
                         className="op-refresh"
-                        onClick={async () => {
-                          await handleSetPaymentStatus(financeModalClient, "pending");
-                          setFinanceModalClient(null);
-                        }}
-                        style={{fontSize: "12px", padding: "8px 12px", color: "#f59e0b"}}
+                        onClick={() => setFinanceModalClient(null)}
+                        style={{padding: "9px 14px", fontSize: "12.5px"}}
                       >
-                        Marcar como Pendente
+                        Fechar
                       </button>
-                    ) : (
+
+                      <button
+                        type="button"
+                        className="op-refresh"
+                        onClick={() => {
+                          const html = buildStatementHtml({
+                            client: financeModalClient,
+                            summary: finSummary,
+                            beneficiaryName: pixConfig.beneficiaryName,
+                          });
+                          downloadHtmlFile(`extrato-completo-${clientSlug}-${new Date().toISOString().slice(0, 10)}.html`, html);
+                        }}
+                        style={{padding: "9px 14px", fontSize: "12.5px", display: "inline-flex", alignItems: "center", gap: "6px", fontWeight: 700}}
+                      >
+                        <Download size={14}/> Baixar Extrato Completo
+                      </button>
+
                       <button
                         type="button"
                         className="op-primary"
-                        onClick={async () => {
-                          await handleSetPaymentStatus(financeModalClient, "paid");
-                          setFinanceModalClient(null);
+                        disabled={sendingWhatsappKey === summarySendKey}
+                        onClick={() => {
+                          const msg = buildStatementWhatsappText({
+                            client: financeModalClient,
+                            summary: finSummary,
+                            pixKey: pixConfig.pixKey,
+                            beneficiaryName: pixConfig.beneficiaryName,
+                          });
+                          void handleSendFinanceWhatsappDirect({
+                            client: financeModalClient,
+                            message: msg,
+                            label: summarySendKey,
+                          });
                         }}
-                        style={{fontSize: "12px", padding: "8px 14px", background: "#00db8c", color: "#000", fontWeight: 800}}
+                        style={{
+                          padding: "9px 16px", fontSize: "12.5px", background: "#16a34a", color: "#ffffff",
+                          fontWeight: 800, display: "inline-flex", alignItems: "center", gap: "7px", border: "none",
+                          opacity: sendingWhatsappKey === summarySendKey ? 0.65 : 1
+                        }}
                       >
-                        Confirmar Pagamento Recebido
+                        <MessageCircle size={15}/>
+                        {sendingWhatsappKey === summarySendKey ? "Enviando no WhatsApp..." : "Enviar Resumo no WhatsApp"}
                       </button>
-                    )}
-
-                    <button
-                      type="button"
-                      className="op-refresh"
-                      onClick={() => {
-                        setExtensionNewDueDate(financeModalClient.plan.dueDate || "");
-                        setExtensionGraceDays(3);
-                        setExtensionReason("Acordo comercial");
-                        setExtensionModalOpen(true);
-                      }}
-                      style={{fontSize: "12px", padding: "8px 12px"}}
-                    >
-                      Conceder Prazo Adicional
-                    </button>
-
-                    <button
-                      type="button"
-                      className="op-refresh"
-                      onClick={() => {
-                        setDiscountNewPrice(financeModalClient.plan.price || "");
-                        setDiscountReason("Desconto de fidelidade");
-                        setDiscountModalOpen(true);
-                      }}
-                      style={{fontSize: "12px", padding: "8px 12px"}}
-                    >
-                      Aplicar Desconto
-                    </button>
-                  </div>
-                </div>
-
-                {/* Histórico Completo de Pagamentos & Comprovantes (Asaas + Manuais — sem dados de cartão) */}
-                <div>
-                  <div style={{display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "10px", flexWrap: "wrap", gap: "6px"}}>
-                    <h4 style={{fontSize: "14px", fontWeight: 800, margin: 0, color: "#0f172a"}}>
-                      Comprovantes &amp; Histórico de Pagamentos
-                    </h4>
-                    <span style={{fontSize: "11px", color: "#64748b"}}>
-                      🔒 Dados de cartão nunca são armazenados nem exibidos (PCI-DSS / LGPD)
-                    </span>
-                  </div>
-                  {(() => {
-                    const asaasInvoices = financeModalClient.asaasBilling?.invoices || [];
-                    const seenIds = new Set(asaasInvoices.map(i => i.paymentId));
-                    const extraHistory = (financeModalClient.paymentHistory || []).filter(p => !p.asaasPaymentId || !seenIds.has(p.asaasPaymentId));
-                    const totalEntries = asaasInvoices.length + extraHistory.length;
-
-                    if (totalEntries === 0) {
-                      return (
-                        <p style={{fontSize: "12.5px", color: "#71717a", margin: 0, padding: "12px", background: "#f8fafc", borderRadius: "10px", border: "1px dashed #cbd5e1"}}>
-                          Nenhum pagamento registrado ainda para esta empresa.
-                        </p>
-                      );
-                    }
-
-                    return (
-                      <div style={{display: "flex", flexDirection: "column", gap: "8px"}}>
-                        {asaasInvoices.map((inv) => {
-                          const isPaid = inv.status === "RECEIVED" || inv.status === "CONFIRMED" || inv.status === "RECEIVED_IN_CASH";
-                          const isOverdue = inv.status === "OVERDUE";
-                          const receiptHref = inv.transactionReceiptUrl || inv.invoiceUrl || inv.bankSlipUrl || null;
-                          return (
-                            <div key={inv.paymentId} style={{
-                              display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px",
-                              padding: "12px 14px", borderRadius: "11px", background: "#f8fafc", border: "1px solid #e2e8f0", fontSize: "13px"
-                            }}>
-                              <div style={{display: "flex", flexDirection: "column", gap: "3px"}}>
-                                <div style={{display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap"}}>
-                                  <strong style={{color: isPaid ? "#059669" : isOverdue ? "#be123c" : "#0f172a", fontSize: "14px"}}>
-                                    R$ {Number(inv.value || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
-                                  </strong>
-                                  <span style={{fontSize: "12px", fontWeight: 700, color: "#334155"}}>
-                                    {inv.planName} ({inv.billingCycle === "annual" ? "Anual" : "Mensal"}) · {inv.billingType}
-                                  </span>
-                                  <span style={{
-                                    padding: "2px 8px", borderRadius: "999px", fontSize: "11px", fontWeight: 800,
-                                    background: isPaid ? "#d1fae5" : isOverdue ? "#ffe4e6" : "#fef3c7",
-                                    color: isPaid ? "#047857" : isOverdue ? "#be123c" : "#b45309"
-                                  }}>
-                                    {isPaid ? "✅ Pago" : isOverdue ? "⚠️ Vencido" : "⏳ Aguardando"}
-                                  </span>
-                                </div>
-                                <span style={{color: "#64748b", fontSize: "11.5px"}}>
-                                  ID Asaas: <code>{inv.paymentId}</code> · Venc.: {inv.dueDate}
-                                  {inv.paidAt ? ` · Pago em ${new Date(inv.paidAt).toLocaleString("pt-BR")}` : ""}
-                                  {inv.setupFeeIncluded ? " · Inclui taxa de implantação única" : ""}
-                                </span>
-                              </div>
-                              {receiptHref && (
-                                <a
-                                  href={receiptHref}
-                                  target="_blank"
-                                  rel="noopener noreferrer"
-                                  style={{
-                                    padding: "7px 12px", borderRadius: "8px", background: "#6d28d9", color: "#fff",
-                                    fontSize: "12px", fontWeight: 700, textDecoration: "none", display: "inline-flex", alignItems: "center", gap: "5px"
-                                  }}
-                                >
-                                  🧾 Ver Comprovante
-                                </a>
-                              )}
-                            </div>
-                          );
-                        })}
-
-                        {extraHistory.map((p, idx) => (
-                          <div key={`hist_${idx}`} style={{
-                            display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px",
-                            padding: "12px 14px", borderRadius: "11px", background: "#f8fafc", border: "1px solid #e2e8f0", fontSize: "13px"
-                          }}>
-                            <div style={{display: "flex", flexDirection: "column", gap: "3px"}}>
-                              <div>
-                                <strong style={{color: "#059669"}}>R$ {String(p.amount || "0,00")}</strong>
-                                <span style={{color: "#334155", marginLeft: "8px", fontWeight: 600}}>
-                                  {p.planName || financeModalClient.plan.name} · {p.method || "Pagamento registrado"}
-                                </span>
-                              </div>
-                              <span style={{color: "#64748b", fontSize: "11.5px"}}>
-                                Vencimento: {String(p.dueDate || "—")} · Pago em: {p.paidAt ? new Date(String(p.paidAt)).toLocaleString("pt-BR") : "—"}
-                              </span>
-                            </div>
-                            {p.receiptUrl && (
-                              <a
-                                href={p.receiptUrl}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                style={{
-                                  padding: "7px 12px", borderRadius: "8px", background: "#6d28d9", color: "#fff",
-                                  fontSize: "12px", fontWeight: 700, textDecoration: "none", display: "inline-flex", alignItems: "center", gap: "5px"
-                                }}
-                              >
-                                🧾 Ver Comprovante
-                              </a>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    );
-                  })()}
-                </div>
-              </div>
-
-              <div className="nw-drawer-footer">
-                <button
-                  type="button"
-                  className="op-refresh"
-                  onClick={() => setFinanceModalClient(null)}
-                  style={{padding: "9px 16px", fontSize: "13px"}}
-                >
-                  Fechar
-                </button>
-                <button
-                  type="button"
-                  className="op-primary"
-                  onClick={() => {
-                    const name = financeModalClient.businessDetails?.ownerName || financeModalClient.name;
-                    const phone = (financeModalClient.businessDetails?.businessWhatsapp || "").replace(/\D/g, "");
-                    const msg = `Olá, ${name}! Tudo bem?\nSua mensalidade da NovaesWeb CRM AI referente à empresa ${financeModalClient.name} (R$ ${financeModalClient.plan.price}) venceu ou está com pendência.\nSe precisar, podemos encaminhar a chave PIX para pagamento: ${pixConfig.pixKey} (${pixConfig.beneficiaryName}).\nQualquer dúvida, estamos à disposição!`;
-                    if (phone) window.open(`https://wa.me/55${phone}?text=${encodeURIComponent(msg)}`, "_blank");
-                    else alert("WhatsApp comercial não informado no cadastro desta empresa.");
-                  }}
-                  style={{
-                    padding: "9px 18px", fontSize: "13px", background: "#22c55e", color: "#052e16",
-                    fontWeight: 800, display: "flex", alignItems: "center", gap: "8px", border: "none"
-                  }}
-                >
-                  <MessageCircle size={15}/> Cobrar no WhatsApp
-                </button>
-              </div>
+                    </div>
+                  </>
+                );
+              })()}
             </div>
           </div>
         )}
