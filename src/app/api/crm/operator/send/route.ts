@@ -7,6 +7,7 @@ import { sendMedia, sendText, type EvolutionMediaPayload, type EvolutionQuotedMe
 import { resolveChannelSlot } from "@/lib/crm/whatsapp-slots";
 import { normalizeLocalServiceUrl } from "@/lib/runtime-url";
 import { markOutboundEcho } from "@/lib/crm/chat-sync";
+import { discoverAndCacheContactLid } from "@/lib/crm/whatsapp-lid";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -192,6 +193,17 @@ export async function POST(request: NextRequest) {
             ...(replyTo.body ? { message: { conversation: replyTo.body } } : {})
           }
         : undefined;
+
+    // Resolve e armazena em cache o @lid real do contato (se usar modo LID no WhatsApp)
+    // antes do envio manual, evitando rejeicao silenciosa (status ERROR) em contas migradas para LID.
+    if (!contactPhone.includes("@lid")) {
+      await discoverAndCacheContactLid({
+        instance: targetInstance,
+        phone: contactPhone,
+        evolutionUrl,
+        evolutionKey
+      }).catch(() => null);
+    }
 
     let sendOutcome: { messageId?: string } | void;
     try {

@@ -7119,16 +7119,26 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                   <small style={{display: "flex", alignItems: "center", justifyContent: "flex-end", gap: "4px", fontSize: "10px", color: m.direction === "outbound" ? "rgba(255,255,255,0.78)" : "var(--crm-muted)", marginTop: "6px", fontVariantNumeric: "tabular-nums"}}>
                                     <span>{dateTime(m.created_at)}</span>
                                     {m.direction === "outbound" && (
-                                      <span
-                                        title={deliveryStatus === "read" ? "Lida pelo cliente" : deliveryStatus === "delivered" ? "Entregue no WhatsApp" : "Enviada"}
-                                        style={{display: "inline-flex", alignItems: "center", color: deliveryStatus === "read" ? "#38bdf8" : "rgba(255, 255, 255, 0.72)"}}
-                                      >
-                                        {deliveryStatus === "read" || deliveryStatus === "delivered" ? (
-                                          <CheckCheck size={13} />
-                                        ) : (
-                                          <Check size={12} />
-                                        )}
-                                      </span>
+                                      deliveryStatus === "failed" ? (
+                                        <span
+                                          title="O WhatsApp recusou a entrega desta mensagem"
+                                          style={{display: "inline-flex", alignItems: "center", gap: "3px", color: "#fca5a5", fontWeight: 700}}
+                                        >
+                                          <AlertTriangle size={12} />
+                                          <span>Não entregue</span>
+                                        </span>
+                                      ) : (
+                                        <span
+                                          title={deliveryStatus === "read" ? "Lida pelo cliente" : deliveryStatus === "delivered" ? "Entregue no WhatsApp" : "Enviada"}
+                                          style={{display: "inline-flex", alignItems: "center", color: deliveryStatus === "read" ? "#38bdf8" : "rgba(255, 255, 255, 0.72)"}}
+                                        >
+                                          {deliveryStatus === "read" || deliveryStatus === "delivered" ? (
+                                            <CheckCheck size={13} />
+                                          ) : (
+                                            <Check size={12} />
+                                          )}
+                                        </span>
+                                      )
                                     )}
                                   </small>
                                 </div>

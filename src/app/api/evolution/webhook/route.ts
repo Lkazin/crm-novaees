@@ -16,6 +16,11 @@ import {
   handleWhatsAppFromMeMessage,
   handleWhatsAppMessageUpdate
 } from "@/lib/crm/chat-sync";
+import {
+  discoverAndCacheContactLid,
+  extractLidFromWebhookPayload,
+  rememberContactLid
+} from "@/lib/crm/whatsapp-lid";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -274,7 +279,7 @@ export async function POST(request: NextRequest) {
         if (inst && supaUrl && supaKey) {
           const ch = await resolveChannelForInstance(inst).catch(() => null);
           if (ch?.tenant_id) {
-            await handleWhatsAppMessageUpdate(supaUrl, supaKey, ch.tenant_id, payloadRec);
+            await handleWhatsAppMessageUpdate(supaUrl, supaKey, ch.tenant_id, payloadRec, inst);
           }
         }
         return json({ status: "ignored", reason: "message_update_synced" });
@@ -326,9 +331,25 @@ export async function POST(request: NextRequest) {
     }
 
     if (incoming) {
+      const lidInfo = extractLidFromWebhookPayload(payload);
+      const lidSyncPromise = (async () => {
+        if (lidInfo?.lid && lidInfo.phone) {
+          await rememberContactLid(incoming.instance, incoming.number, lidInfo.lid);
+        } else if (lidInfo?.addressingMode === "lid" && cfg) {
+          await discoverAndCacheContactLid({
+            instance: incoming.instance,
+            phone: incoming.number,
+            evolutionUrl: cfg.evolutionUrl,
+            evolutionKey: cfg.evolutionKey,
+            messageId: incoming.id
+          });
+        }
+      })().catch(() => {});
+
       await Promise.allSettled([
         persistIncomingInSupabase(incoming),
         captureIncoming(incoming),
+        lidSyncPromise
       ]);
       // 3. Process AI response if configured
       const result = await processWebhook(payload, cfg, { maySend: outboundAllowed, resolvedIncoming: incoming });

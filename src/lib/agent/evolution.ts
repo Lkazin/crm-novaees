@@ -1,4 +1,5 @@
 import type { AgentConfig } from "./config";
+import { getCachedContactLid, isLidSendUnsupported, markLidSendUnsupported } from "@/lib/crm/whatsapp-lid";
 
 export type EvolutionSendConfig = Pick<AgentConfig, "evolutionUrl" | "evolutionKey" | "instance" | "sendFormat">;
 
@@ -29,56 +30,90 @@ export async function sendText(
   targetInstance?: string,
   quoted?: EvolutionQuotedMessage
 ): Promise<SendResult> {
-  const instance = encodeURIComponent(targetInstance || cfg.instance);
+  const rawInstance = targetInstance || cfg.instance;
+  const instance = encodeURIComponent(rawInstance);
   const endpoint = `${cfg.evolutionUrl}/message/sendText/${instance}`;
-  // Evolution v2 commonly accepts flat `text`; legacy installations can use textMessage.
-  const body = cfg.sendFormat === "legacy"
-    ? { number, textMessage: { text }, ...(quoted ? { options: { quoted } } : {}) }
-    : { number, text, ...(quoted ? { quoted } : {}) };
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15_000);
-  try {
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", apikey: cfg.evolutionKey },
-      body: JSON.stringify(body),
-      signal: controller.signal,
-      cache: "no-store",
-    });
-    if (!response.ok) {
-      console.error(`[evolution-send-error] HTTP ${response.status}`);
-      let detail = "";
-      try {
-        const errJson = await response.json();
-        detail = Array.isArray(errJson?.response?.message)
-          ? errJson.response.message.join("; ")
-          : (errJson?.message || errJson?.error || "");
-      } catch {
-        try {
-          detail = await response.text();
-        } catch {}
-      }
-      const fullMsg = `Evolution retornou HTTP ${response.status}${detail ? `: ${detail}` : ""}`;
-      // A timeout or server error may happen after provider acceptance: do not retry/refund automatically.
-      throw new EvolutionSendError(fullMsg, response.status >= 400 && response.status < 500 && response.status !== 408 ? "rejected" : "uncertain");
+
+  let resolvedNumber = number;
+  let usedCachedLid = false;
+  if (!number.includes("@lid") && !isLidSendUnsupported(rawInstance)) {
+    const cachedLid = await getCachedContactLid(rawInstance, number).catch(() => null);
+    if (cachedLid) {
+      resolvedNumber = cachedLid;
+      usedCachedLid = true;
     }
+  }
+
+  const buildPayload = (targetNum: string) => {
+    const targetQuoted = quoted
+      ? {
+          ...quoted,
+          key: {
+            ...quoted.key,
+            remoteJid: targetNum.includes("@") ? targetNum : quoted.key.remoteJid
+          }
+        }
+      : undefined;
+    // Evolution v2 commonly accepts flat `text`; legacy installations can use textMessage.
+    return cfg.sendFormat === "legacy"
+      ? { number: targetNum, textMessage: { text }, ...(targetQuoted ? { options: { quoted: targetQuoted } } : {}) }
+      : { number: targetNum, text, ...(targetQuoted ? { quoted: targetQuoted } : {}) };
+  };
+
+  const executePost = async (targetNum: string) => {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15_000);
     try {
-      const data = await response.json();
-      const messageId = data?.key?.id || data?.messageId || data?.id || undefined;
-      if (messageId) {
-        // Registra o eco IMEDIATAMENTE (antes de gravacoes de cota/banco) para que o webhook fromMe
-        // nunca confunda bolhas 2/3, avisos de horario ou auto-close com resposta manual no celular.
-        try {
-          const { markOutboundEcho } = await import("@/lib/crm/chat-sync");
-          await markOutboundEcho(String(messageId));
-        } catch {}
-      }
-      return { messageId };
-    } catch {
-      return {};
+      return await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: cfg.evolutionKey },
+        body: JSON.stringify(buildPayload(targetNum)),
+        signal: controller.signal,
+        cache: "no-store",
+      });
+    } finally {
+      clearTimeout(timeout);
     }
-  } finally {
-    clearTimeout(timeout);
+  };
+
+  let response = await executePost(resolvedNumber);
+  if (!response.ok && usedCachedLid && response.status === 400) {
+    console.warn(`[evolution-lid-fallback] HTTP 400 ao enviar texto via @lid em ${rawInstance}; tentando número padrão.`);
+    markLidSendUnsupported(rawInstance);
+    response = await executePost(number);
+  }
+
+  if (!response.ok) {
+    console.error(`[evolution-send-error] HTTP ${response.status}`);
+    let detail = "";
+    try {
+      const errJson = await response.json();
+      detail = Array.isArray(errJson?.response?.message)
+        ? errJson.response.message.join("; ")
+        : (errJson?.message || errJson?.error || "");
+    } catch {
+      try {
+        detail = await response.text();
+      } catch {}
+    }
+    const fullMsg = `Evolution retornou HTTP ${response.status}${detail ? `: ${detail}` : ""}`;
+    // A timeout or server error may happen after provider acceptance: do not retry/refund automatically.
+    throw new EvolutionSendError(fullMsg, response.status >= 400 && response.status < 500 && response.status !== 408 ? "rejected" : "uncertain");
+  }
+  try {
+    const data = await response.json();
+    const messageId = data?.key?.id || data?.messageId || data?.id || undefined;
+    if (messageId) {
+      // Registra o eco IMEDIATAMENTE (antes de gravacoes de cota/banco) para que o webhook fromMe
+      // nunca confunda bolhas 2/3, avisos de horario ou auto-close com resposta manual no celular.
+      try {
+        const { markOutboundEcho } = await import("@/lib/crm/chat-sync");
+        await markOutboundEcho(String(messageId));
+      } catch {}
+    }
+    return { messageId };
+  } catch {
+    return {};
   }
 }
 
@@ -170,70 +205,102 @@ export async function sendMedia(
   targetInstance?: string,
   quoted?: EvolutionQuotedMessage
 ): Promise<SendResult> {
-  const instance = encodeURIComponent(targetInstance || cfg.instance);
+  const rawInstance = targetInstance || cfg.instance;
+  const instance = encodeURIComponent(rawInstance);
   const cleanBase64 = media.base64.replace(/^data:[^;]+;base64,/, "").trim();
   const isAudio = media.mediatype === "audio";
   const endpoint = isAudio
     ? `${cfg.evolutionUrl}/message/sendWhatsAppAudio/${instance}`
     : `${cfg.evolutionUrl}/message/sendMedia/${instance}`;
 
-  const body = isAudio
-    ? {
-        number,
-        audio: cleanBase64,
-        ...(quoted ? { quoted } : {})
-      }
-    : {
-        number,
-        mediatype: media.mediatype,
-        mimetype: media.mimetype,
-        caption: media.caption || "",
-        media: cleanBase64,
-        fileName: media.fileName || (media.mediatype === "image" ? "imagem.png" : "arquivo"),
-        ...(quoted ? { quoted } : {})
-      };
+  let resolvedNumber = number;
+  let usedCachedLid = false;
+  if (!number.includes("@lid") && !isLidSendUnsupported(rawInstance)) {
+    const cachedLid = await getCachedContactLid(rawInstance, number).catch(() => null);
+    if (cachedLid) {
+      resolvedNumber = cachedLid;
+      usedCachedLid = true;
+    }
+  }
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 25_000);
-  try {
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", apikey: cfg.evolutionKey },
-      body: JSON.stringify(body),
-      signal: controller.signal,
-      cache: "no-store"
-    });
-    if (!response.ok) {
-      let detail = "";
-      try {
-        const errJson = await response.json();
-        detail = Array.isArray(errJson?.response?.message)
-          ? errJson.response.message.join("; ")
-          : (errJson?.message || errJson?.error || "");
-      } catch {
-        try {
-          detail = await response.text();
-        } catch {}
-      }
-      const fullMsg = `Evolution mídia retornou HTTP ${response.status}${detail ? `: ${detail}` : ""}`;
-      throw new EvolutionSendError(fullMsg, response.status >= 400 && response.status < 500 && response.status !== 408 ? "rejected" : "uncertain");
-    }
+  const buildPayload = (targetNum: string) => {
+    const targetQuoted = quoted
+      ? {
+          ...quoted,
+          key: {
+            ...quoted.key,
+            remoteJid: targetNum.includes("@") ? targetNum : quoted.key.remoteJid
+          }
+        }
+      : undefined;
+    return isAudio
+      ? {
+          number: targetNum,
+          audio: cleanBase64,
+          ...(targetQuoted ? { quoted: targetQuoted } : {})
+        }
+      : {
+          number: targetNum,
+          mediatype: media.mediatype,
+          mimetype: media.mimetype,
+          caption: media.caption || "",
+          media: cleanBase64,
+          fileName: media.fileName || (media.mediatype === "image" ? "imagem.png" : "arquivo"),
+          ...(targetQuoted ? { quoted: targetQuoted } : {})
+        };
+  };
+
+  const executePost = async (targetNum: string) => {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 25_000);
     try {
-      const data = await response.json();
-      const messageId = data?.key?.id || data?.messageId || data?.id || undefined;
-      if (messageId) {
-        // Registra o eco IMEDIATAMENTE (antes de gravacoes de cota/banco) para que o webhook fromMe
-        // nunca confunda bolhas 2/3, avisos de horario ou auto-close com resposta manual no celular.
-        try {
-          const { markOutboundEcho } = await import("@/lib/crm/chat-sync");
-          await markOutboundEcho(String(messageId));
-        } catch {}
-      }
-      return { messageId };
-    } catch {
-      return {};
+      return await fetch(endpoint, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", apikey: cfg.evolutionKey },
+        body: JSON.stringify(buildPayload(targetNum)),
+        signal: controller.signal,
+        cache: "no-store"
+      });
+    } finally {
+      clearTimeout(timeout);
     }
-  } finally {
-    clearTimeout(timeout);
+  };
+
+  let response = await executePost(resolvedNumber);
+  if (!response.ok && usedCachedLid && response.status === 400) {
+    console.warn(`[evolution-lid-fallback] HTTP 400 ao enviar mídia via @lid em ${rawInstance}; tentando número padrão.`);
+    markLidSendUnsupported(rawInstance);
+    response = await executePost(number);
+  }
+
+  if (!response.ok) {
+    let detail = "";
+    try {
+      const errJson = await response.json();
+      detail = Array.isArray(errJson?.response?.message)
+        ? errJson.response.message.join("; ")
+        : (errJson?.message || errJson?.error || "");
+    } catch {
+      try {
+        detail = await response.text();
+      } catch {}
+    }
+    const fullMsg = `Evolution mídia retornou HTTP ${response.status}${detail ? `: ${detail}` : ""}`;
+    throw new EvolutionSendError(fullMsg, response.status >= 400 && response.status < 500 && response.status !== 408 ? "rejected" : "uncertain");
+  }
+  try {
+    const data = await response.json();
+    const messageId = data?.key?.id || data?.messageId || data?.id || undefined;
+    if (messageId) {
+      // Registra o eco IMEDIATAMENTE (antes de gravacoes de cota/banco) para que o webhook fromMe
+      // nunca confunda bolhas 2/3, avisos de horario ou auto-close com resposta manual no celular.
+      try {
+        const { markOutboundEcho } = await import("@/lib/crm/chat-sync");
+        await markOutboundEcho(String(messageId));
+      } catch {}
+    }
+    return { messageId };
+  } catch {
+    return {};
   }
 }

@@ -1,6 +1,7 @@
 import "server-only";
 import { ensureRedisReady } from "./plans";
 import { normalizeLocalServiceUrl } from "@/lib/runtime-url";
+import { normalizeLid, rememberContactLid } from "./whatsapp-lid";
 
 type DeleteResult = { ok: boolean; status: number; detail?: string };
 
@@ -383,14 +384,16 @@ async function isOutboundEcho(externalId: string): Promise<boolean> {
 }
 
 const DELIVERY_RANK: Record<string, number> = {
+  failed: -1,
   pending: 0,
   sent: 1,
   delivered: 2,
   read: 3
 };
 
-export function mapEvolutionAckToDeliveryStatus(rawStatus: unknown): "sent" | "delivered" | "read" | null {
+export function mapEvolutionAckToDeliveryStatus(rawStatus: unknown): "failed" | "sent" | "delivered" | "read" | null {
   if (typeof rawStatus === "number") {
+    if (rawStatus === 0) return "failed";
     if (rawStatus >= 4) return "read";
     if (rawStatus === 3) return "delivered";
     if (rawStatus === 2) return "sent";
@@ -398,6 +401,7 @@ export function mapEvolutionAckToDeliveryStatus(rawStatus: unknown): "sent" | "d
   }
   const s = String(rawStatus ?? "").trim().toUpperCase();
   if (!s) return null;
+  if (s === "ERROR" || s === "FAILED" || s === "0") return "failed";
   if (s === "READ" || s === "PLAYED" || s === "4" || s === "5") return "read";
   if (s === "DELIVERY_ACK" || s === "DELIVERED" || s === "3") return "delivered";
   if (s === "SERVER_ACK" || s === "SENT" || s === "2") return "sent";
@@ -408,7 +412,8 @@ export async function handleWhatsAppMessageUpdate(
   supaUrl: string,
   supaKey: string,
   tenantId: string,
-  payload: Record<string, unknown>
+  payload: Record<string, unknown>,
+  instanceName?: string
 ): Promise<number> {
   const rawData = payload.data;
   const items = Array.isArray(rawData) ? rawData : rawData ? [rawData] : [];
@@ -428,19 +433,51 @@ export async function handleWhatsAppMessageUpdate(
     const updateObj = rec.update && typeof rec.update === "object" ? (rec.update as Record<string, unknown>) : null;
     const extId = String(rec.keyId ?? keyObj?.id ?? rec.id ?? "").trim();
     const nextStatus = mapEvolutionAckToDeliveryStatus(rec.status ?? updateObj?.status);
-    if (!extId || !nextStatus) continue;
+    const updateLid = normalizeLid(rec.remoteJid ?? keyObj?.remoteJid);
+    if (!extId || (!nextStatus && !updateLid)) continue;
 
     try {
       const rCheck = await fetch(
-        `${supaUrl}/rest/v1/crm_messages?tenant_id=eq.${encodeURIComponent(tenantId)}&external_id=eq.${encodeURIComponent(extId)}&select=id,delivery_status&limit=2`,
+        `${supaUrl}/rest/v1/crm_messages?tenant_id=eq.${encodeURIComponent(tenantId)}&external_id=eq.${encodeURIComponent(extId)}&select=id,delivery_status,conversation_id&limit=2`,
         { headers, cache: "no-store", signal: AbortSignal.timeout(4000) }
       );
       if (!rCheck.ok) continue;
-      const rows = (await rCheck.json()) as Array<{ id: string; delivery_status?: string | null }>;
+      const rows = (await rCheck.json()) as Array<{ id: string; delivery_status?: string | null; conversation_id?: string | null }>;
+
+      // Se o WhatsApp trouxe o @lid real neste update, vincula ao telefone do contato para futuros envios
+      if (updateLid && instanceName && rows[0]?.conversation_id) {
+        try {
+          const rConv = await fetch(
+            `${supaUrl}/rest/v1/crm_conversations?id=eq.${encodeURIComponent(rows[0].conversation_id)}&tenant_id=eq.${encodeURIComponent(tenantId)}&select=contact_id&limit=1`,
+            { headers, cache: "no-store", signal: AbortSignal.timeout(3000) }
+          );
+          if (rConv.ok) {
+            const convRows = (await rConv.json()) as Array<{ contact_id?: string }>;
+            if (convRows[0]?.contact_id) {
+              const rCt = await fetch(
+                `${supaUrl}/rest/v1/crm_contacts?id=eq.${encodeURIComponent(convRows[0].contact_id)}&tenant_id=eq.${encodeURIComponent(tenantId)}&select=phone&limit=1`,
+                { headers, cache: "no-store", signal: AbortSignal.timeout(3000) }
+              );
+              if (rCt.ok) {
+                const ctRows = (await rCt.json()) as Array<{ phone?: string }>;
+                if (ctRows[0]?.phone) {
+                  await rememberContactLid(instanceName, ctRows[0].phone, updateLid);
+                }
+              }
+            }
+          }
+        } catch {}
+      }
+
+      if (!nextStatus) continue;
+
       for (const row of rows) {
-        const curRank = DELIVERY_RANK[String(row.delivery_status || "sent").toLowerCase()] ?? 1;
+        const curStatus = String(row.delivery_status || "sent").toLowerCase();
+        const curRank = DELIVERY_RANK[curStatus] ?? 1;
         const nextRank = DELIVERY_RANK[nextStatus] ?? 1;
-        if (nextRank <= curRank) continue;
+        // Permite transicao de pending/sent -> failed, mas nunca rebaixa delivered/read para failed
+        const canTransitionToFailed = nextStatus === "failed" && curRank <= 1 && curStatus !== "failed";
+        if (!canTransitionToFailed && nextRank <= curRank) continue;
         const rPatch = await fetch(
           `${supaUrl}/rest/v1/crm_messages?id=eq.${encodeURIComponent(row.id)}&tenant_id=eq.${encodeURIComponent(tenantId)}`,
           {

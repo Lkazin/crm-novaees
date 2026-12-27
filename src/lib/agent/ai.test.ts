@@ -112,3 +112,26 @@ test("Etapa 3 & 7: mudança fluida de assunto e regra anti-alucinação de pedid
   assert.equal(prompt.includes("NUNCA é pedido ou pagamento confirmado"), true);
   assert.equal(prompt.includes("pedido confirmado"), true);
 });
+
+test("resolve alias legado auto/gpt para AI_MODEL concreto configurado no ambiente", async () => {
+  const previous = globalThis.fetch;
+  const called: string[] = [];
+  globalThis.fetch = (async (_input, init) => {
+    const body = JSON.parse(String(init?.body)) as { model: string };
+    called.push(body.model);
+    return Response.json({ choices: [{ message: { content: "Tudo certo!" } }] });
+  }) as typeof fetch;
+  try {
+    const envCfg: AiConfig = {
+      aiUrl: "http://localhost:20128/v1",
+      aiKey: "secret-hidden",
+      aiModel: "gemini/gemini-3.1-flash-lite",
+      systemPrompt: "Horario confirmado: nao definido."
+    };
+    const reply = await generateAnswer("Oi", envCfg, { primaryModel: "auto/gpt", allowFallback: true });
+    assert.equal(reply, "Tudo certo!");
+    assert.deepEqual(called, ["gemini/gemini-3.1-flash-lite"]);
+  } finally {
+    globalThis.fetch = previous;
+  }
+});
