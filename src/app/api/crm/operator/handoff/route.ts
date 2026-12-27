@@ -51,16 +51,54 @@ export async function POST(request: NextRequest) {
 
     const redisUrl = process.env.CRM_REDIS_URL;
 
+    // Resolve contactId + any BR 9th-digit variant contact rows for the same phone number on this tenant
+    const resolveContactFamilyIds = async (): Promise<string[]> => {
+      if (!contactId) return [];
+      const ids = new Set<string>([contactId]);
+      try {
+        const rSelf = await fetch(
+          url + `/rest/v1/crm_contacts?tenant_id=eq.${tenant}&id=eq.${contactId}&select=phone&limit=1`,
+          { headers: { apikey: secret, Authorization: `Bearer ${secret}` }, cache: "no-store", signal: AbortSignal.timeout(4000) }
+        );
+        if (rSelf.ok) {
+          const rows = (await rSelf.json()) as Array<{ phone?: string | null }>;
+          const rawPhone = (rows[0]?.phone || "").replace(/\D/g, "");
+          if (rawPhone) {
+            const variants = new Set<string>([rawPhone]);
+            const with9 = rawPhone.match(/^55(\d{2})9(\d{8})$/);
+            if (with9) variants.add(`55${with9[1]}${with9[2]}`);
+            const without9 = rawPhone.match(/^55(\d{2})(\d{8})$/);
+            if (without9) variants.add(`55${without9[1]}9${without9[2]}`);
+            const vList = Array.from(variants);
+            if (vList.length > 1) {
+              const rSib = await fetch(
+                url + `/rest/v1/crm_contacts?tenant_id=eq.${tenant}&phone=in.(${vList.map(v => encodeURIComponent(v)).join(",")})&select=id`,
+                { headers: { apikey: secret, Authorization: `Bearer ${secret}` }, cache: "no-store", signal: AbortSignal.timeout(4000) }
+              );
+              if (rSib.ok) {
+                const sibs = (await rSib.json()) as Array<{ id: string }>;
+                for (const s of sibs) if (s.id) ids.add(s.id);
+              }
+            }
+          }
+        }
+      } catch {}
+      return Array.from(ids);
+    };
+
     const setContactHumanLock = async (locked: boolean) => {
       if (!redisUrl || !contactId) return;
       try {
+        const familyIds = await resolveContactFamilyIds();
         const redis = new Redis(redisUrl, { lazyConnect: true, maxRetriesPerRequest: 1, connectTimeout: 800 });
         await redis.connect();
-        const lockKey = `crm:human_lock:${tenant}:${contactId}`;
-        if (locked) {
-          await redis.set(lockKey, "1");
-        } else {
-          await redis.del(lockKey);
+        for (const cid of familyIds) {
+          const lockKey = `crm:human_lock:${tenant}:${cid}`;
+          if (locked) {
+            await redis.set(lockKey, "1");
+          } else {
+            await redis.del(lockKey);
+          }
         }
         redis.disconnect();
       } catch {}
@@ -68,6 +106,10 @@ export async function POST(request: NextRequest) {
 
     const syncAllContactConversationsToHuman = async (assignedTo: string | null) => {
       if (!contactId) return;
+      const familyIds = await resolveContactFamilyIds();
+      const contactFilter = familyIds.length > 1
+        ? `contact_id=in.(${familyIds.map(id => encodeURIComponent(id)).join(",")})`
+        : `contact_id=eq.${encodeURIComponent(contactId)}`;
       const bodyPayload: Record<string, unknown> = {
         mode: "human",
         updated_at: new Date().toISOString()
@@ -76,13 +118,36 @@ export async function POST(request: NextRequest) {
         bodyPayload.assigned_to = assignedTo;
       }
       await fetch(
-        url + `/rest/v1/crm_conversations?tenant_id=eq.${tenant}&contact_id=eq.${contactId}&id=neq.${conversation}`,
+        url + `/rest/v1/crm_conversations?tenant_id=eq.${tenant}&${contactFilter}&id=neq.${conversation}`,
         {
           method: "PATCH",
           cache: "no-store",
           signal: AbortSignal.timeout(5000),
           headers: { apikey: secret, Authorization: "Bearer " + secret, "Content-Type": "application/json" },
           body: JSON.stringify(bodyPayload)
+        }
+      ).catch(() => {});
+    };
+
+    const syncAllContactConversationsToAi = async () => {
+      if (!contactId) return;
+      const familyIds = await resolveContactFamilyIds();
+      const contactFilter = familyIds.length > 1
+        ? `contact_id=in.(${familyIds.map(id => encodeURIComponent(id)).join(",")})`
+        : `contact_id=eq.${encodeURIComponent(contactId)}`;
+      await fetch(
+        url + `/rest/v1/crm_conversations?tenant_id=eq.${tenant}&${contactFilter}&id=neq.${conversation}&mode=eq.human`,
+        {
+          method: "PATCH",
+          cache: "no-store",
+          signal: AbortSignal.timeout(5000),
+          headers: { apikey: secret, Authorization: "Bearer " + secret, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            mode: "ai",
+            status: "open",
+            assigned_to: null,
+            updated_at: new Date().toISOString()
+          })
         }
       ).catch(() => {});
     };
@@ -132,7 +197,10 @@ export async function POST(request: NextRequest) {
           syncAllContactConversationsToHuman(operator.id)
         ]);
       } else if (patchData.mode === "ai") {
-        await setContactHumanLock(false);
+        await Promise.all([
+          setContactHumanLock(false),
+          syncAllContactConversationsToAi()
+        ]);
       }
 
       // Synchronize crm_handoffs table
@@ -232,7 +300,10 @@ export async function POST(request: NextRequest) {
         body: JSON.stringify({ mode: "ai", status: "open", assigned_to: null })
       });
       if (!r.ok) return privateJson({ error: "failed_to_resume_ai" }, 500);
-      await setContactHumanLock(false);
+      await Promise.all([
+        setContactHumanLock(false),
+        syncAllContactConversationsToAi()
+      ]);
 
       await fetch(
         `${url}/rest/v1/crm_handoffs?tenant_id=eq.${tenant}&conversation_id=eq.${conversation}&status=in.(pending,accepted)`,
