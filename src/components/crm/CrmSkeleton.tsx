@@ -195,7 +195,7 @@ export function ClientWorkspaceSkeleton({ embedded = false }: { embedded?: boole
 // ============================================================================
 export function MasterAdminSkeleton() {
   return (
-    <div className="nw-admin-light" style={{ minHeight: "100vh", display: "flex", background: "#f6f7fb" }}>
+    <div className="nw-admin-light" style={{ minHeight: "100vh", display: "flex" }}>
       {/* Sidebar Skeleton */}
       <aside
         style={{

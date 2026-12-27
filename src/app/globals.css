@@ -1436,15 +1436,28 @@ select:focus-visible {
   --crm-danger: #be123c;
   --crm-danger-soft: #fff1f2;
   --crm-danger-border: #fecdd3;
-  background: #f6f7fb !important;
+  background:
+    radial-gradient(ellipse 68% 54% at 90% 6%, rgba(225, 29, 72, 0.17) 0%, rgba(236, 72, 153, 0.09) 42%, transparent 72%),
+    radial-gradient(ellipse 62% 52% at 10% 16%, rgba(124, 58, 237, 0.19) 0%, rgba(139, 92, 246, 0.09) 45%, transparent 72%),
+    radial-gradient(ellipse 72% 55% at 52% 96%, rgba(236, 72, 153, 0.15) 0%, rgba(168, 85, 247, 0.09) 45%, transparent 75%),
+    linear-gradient(135deg, #f4eeff 0%, #fbf2f9 48%, #fdf0f4 100%) !important;
   color: #0f172a !important;
   color-scheme: light;
 }
 
 .nw-admin-light .nw-main-content {
-  background: #f6f7fb;
+  background:
+    radial-gradient(ellipse 68% 54% at 90% 6%, rgba(225, 29, 72, 0.17) 0%, rgba(236, 72, 153, 0.09) 42%, transparent 72%),
+    radial-gradient(ellipse 62% 52% at 10% 16%, rgba(124, 58, 237, 0.19) 0%, rgba(139, 92, 246, 0.09) 45%, transparent 72%),
+    radial-gradient(ellipse 72% 55% at 52% 96%, rgba(236, 72, 153, 0.15) 0%, rgba(168, 85, 247, 0.09) 45%, transparent 75%),
+    linear-gradient(135deg, #f4eeff 0%, #fbf2f9 48%, #fdf0f4 100%);
+  background-attachment: fixed;
   color: #0f172a;
   padding: 22px clamp(16px, 3vw, 36px) 36px;
+}
+
+.nw-admin-light .nw-light-canvas {
+  background: transparent !important;
 }
 
 /* Sidebar Minimalista (Branco + Cinza Claro + Roxo/Violeta) */
@@ -1559,9 +1572,11 @@ select:focus-visible {
 
 /* Topbar Executiva Clara */
 .nw-admin-light .nw-topbar {
-  background: rgba(255, 255, 255, 0.94);
-  border: 1px solid #e2e8f0;
-  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.04);
+  background: rgba(255, 255, 255, 0.86);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(124, 58, 237, 0.14);
+  box-shadow: 0 4px 18px rgba(109, 40, 217, 0.06);
   border-radius: 14px;
   padding: 12px 18px;
   margin-bottom: 22px;
@@ -1662,10 +1677,10 @@ select:focus-visible {
 /* Cards Modernos & Organizados */
 .nw-admin-light .op-card,
 .nw-admin-light .nw-metric-card {
-  background: #ffffff !important;
-  border: 1px solid #e2e8f0 !important;
+  background: rgba(255, 255, 255, 0.94) !important;
+  border: 1px solid rgba(124, 58, 237, 0.13) !important;
   color: #0f172a !important;
-  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05), 0 4px 16px rgba(15, 23, 42, 0.025) !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04), 0 8px 22px rgba(124, 58, 237, 0.05) !important;
   border-radius: 16px;
 }
 .nw-admin-light .nw-metric-card:hover {
