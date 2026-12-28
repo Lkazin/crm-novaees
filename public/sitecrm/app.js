@@ -813,7 +813,16 @@ document.addEventListener("DOMContentLoaded", () => {
   startNeuralNet();
   void syncLiveMasterPlans();
 
-  if (!entradaJaVista()) openModal("modal-entrada");
+  const urlParams = new URLSearchParams(window.location.search);
+  if (urlParams.get("cadastro") === "1") {
+    marcarEntradaVista();
+    openModal("modal-signup");
+    try {
+      window.history.replaceState({}, "", window.location.pathname + window.location.hash);
+    } catch {}
+  } else if (!entradaJaVista()) {
+    openModal("modal-entrada");
+  }
   $("#menu-toggle")?.addEventListener("click", () => {
     $(".nav")?.classList.toggle("open");
   });

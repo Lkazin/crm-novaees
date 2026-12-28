@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { headers } from "next/headers";
 import { resolveAppSurface } from "@/lib/crm/surface";
+import { SEO_LANDING_PATHS } from "@/lib/crm/seo-pages";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +26,18 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
     rules: [
       {
         userAgent: "*",
-        allow: ["/", "/sitemap.xml", "/favicon.ico", "/icon-48.png", "/apple-touch-icon.png", "/termos", "/privacidade", "/cobranca", "/sitecrm/"],
+        allow: [
+          "/",
+          "/sitemap.xml",
+          "/favicon.ico",
+          "/icon-48.png",
+          "/apple-touch-icon.png",
+          "/termos",
+          "/privacidade",
+          "/cobranca",
+          "/sitecrm/",
+          ...SEO_LANDING_PATHS,
+        ],
         disallow: [
           "/admin",
           "/admin/",
@@ -38,6 +50,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
           "/entrar",
           "/entrar/",
           "/reset-password",
+          "/descadastrar",
           "/acesso-",
           "/api/",
           "/site$",

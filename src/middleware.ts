@@ -111,7 +111,17 @@ function isValidOperatorJwtFormat(rawCookie: string | undefined): boolean {
   }
 }
 
-const PUBLIC_INDEXABLE_PATHS = new Set(["/", "/termos", "/privacidade", "/cobranca"]);
+const PUBLIC_INDEXABLE_PATHS = new Set([
+  "/",
+  "/termos",
+  "/privacidade",
+  "/cobranca",
+  "/chatbot-whatsapp-ia",
+  "/crm-whatsapp-multiatendente",
+  "/crm-para-pizzaria",
+  "/crm-para-hamburgueria",
+  "/crm-para-lojas-e-clinicas",
+]);
 
 function applyIndexingHeaders(
   response: NextResponse,
