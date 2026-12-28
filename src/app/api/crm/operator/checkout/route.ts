@@ -364,16 +364,30 @@ export async function POST(request: NextRequest) {
     const billing = getStoredAsaasBilling(dataObj);
     const includeSetupFee = false;
 
-    // Auto-cancel previous unpaid PENDING Asaas payment (e.g. expired 4-min PIX QR)
-    // so Asaas never accumulates duplicate invoices or sends stale overdue reminders.
-    let canceledPrevPaymentId: string | null = null;
+    // Auto-cancel any previous unpaid non-subscription PENDING PIX/checkout Asaas payment
+    // so regenerating a QR Code immediately voids the old one and never leaves stale charges.
+    const canceledPrevIds = new Set<string>();
+    const pendingIdsToCancel = new Set<string>();
     if (
       billing.latestCheckout?.paymentId &&
       (billing.latestCheckout.status || "").toUpperCase() === "PENDING"
     ) {
+      pendingIdsToCancel.add(billing.latestCheckout.paymentId);
+    }
+    for (const inv of Array.isArray(billing.invoices) ? billing.invoices : []) {
+      if (
+        inv?.paymentId &&
+        !inv.subscriptionId &&
+        (inv.status || "").toUpperCase() === "PENDING" &&
+        (inv.billingType || "").toUpperCase() === "PIX"
+      ) {
+        pendingIdsToCancel.add(inv.paymentId);
+      }
+    }
+    for (const oldPaymentId of pendingIdsToCancel) {
+      canceledPrevIds.add(oldPaymentId);
       try {
-        await deleteAsaasPayment(billing.latestCheckout.paymentId);
-        canceledPrevPaymentId = billing.latestCheckout.paymentId;
+        await deleteAsaasPayment(oldPaymentId);
       } catch (cancelErr) {
         console.warn("[operator-checkout] Previous pending payment cleanup warning:", cancelErr);
       }
@@ -406,8 +420,8 @@ export async function POST(request: NextRequest) {
         : formatBrazilDateYmd(new Date());
 
     const refKind = includeSetupFee ? "act" : "upg";
-    const externalReference = buildCrmExternalReference(refKind, tenantId, targetPlan.id, billingCycle);
-    const cycleLabel = billingCycle === "annual" ? "Anual (-20%)" : "Mensal";
+    const externalReference = buildCrmExternalReference(refKind, tenantId, targetPlan.id, effectiveCycle);
+    const cycleLabel = effectiveCycle === "annual" ? "Anual (-20%)" : "Mensal";
     const description = breakdown.includeSetupFee
       ? `Novaes CRM IA - Plano ${targetPlan.name} (${cycleLabel}) + Taxa de Implantação única`
       : `Novaes CRM IA - Plano ${targetPlan.name} (${cycleLabel})`;
@@ -450,7 +464,7 @@ export async function POST(request: NextRequest) {
       subscriptionId: payment.subscription || null,
       planId: targetPlan.id,
       planName: targetPlan.name,
-      billingCycle,
+      billingCycle: effectiveCycle,
       billingType,
       value: breakdown.totalDueTodayBrl,
       setupFeeIncluded: breakdown.includeSetupFee,
@@ -463,7 +477,7 @@ export async function POST(request: NextRequest) {
     };
 
     const existingInvoices = (Array.isArray(billing.invoices) ? billing.invoices : []).map((inv) =>
-      canceledPrevPaymentId && inv.paymentId === canceledPrevPaymentId
+      canceledPrevIds.has(inv.paymentId)
         ? { ...inv, status: "DELETED" }
         : inv
     );
@@ -474,7 +488,7 @@ export async function POST(request: NextRequest) {
         paymentId: payment.id,
         planId: targetPlan.id,
         planName: targetPlan.name,
-        billingCycle,
+        billingCycle: effectiveCycle,
         billingType,
         value: breakdown.totalDueTodayBrl,
         setupFeeBrl: Number((breakdown.setupFeeCents / 100).toFixed(2)),
@@ -499,6 +513,14 @@ export async function POST(request: NextRequest) {
     if (!businessDetails.ownerEmail && customerEmail) businessDetails.ownerEmail = customerEmail;
     if (!businessDetails.businessWhatsapp && customerPhone) businessDetails.businessWhatsapp = customerPhone;
 
+    const prevTerms = (dataObj as Record<string, unknown>).termsAcceptance as
+      | { marketingConsent?: boolean; marketingConsentAt?: string | null }
+      | undefined;
+    const resolvedMarketingConsent =
+      typeof body.marketingConsent === "boolean"
+        ? body.marketingConsent
+        : Boolean(prevTerms?.marketingConsent);
+
     await patchCrmConfig(tenantId, {
       asaasBilling: updatedBilling,
       businessDetails,
@@ -506,8 +528,10 @@ export async function POST(request: NextRequest) {
         accepted: true,
         acceptedAt: nowIso,
         version: "2026-lgpd-v2",
-        marketingConsent: body.marketingConsent === true,
-        marketingConsentAt: body.marketingConsent === true ? nowIso : null,
+        marketingConsent: resolvedMarketingConsent,
+        marketingConsentAt: resolvedMarketingConsent
+          ? prevTerms?.marketingConsentAt || nowIso
+          : null,
       },
     });
 

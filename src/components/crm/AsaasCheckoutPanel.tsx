@@ -193,6 +193,7 @@ export function AsaasCheckoutPanel({
   const [cpfCnpj, setCpfCnpj] = useState("");
 
   const [submitting, setSubmitting] = useState(false);
+  const [regeneratingPix, setRegeneratingPix] = useState(false);
   const [checkingPayment, setCheckingPayment] = useState(false);
   const [error, setError] = useState("");
   const [sessionExpired, setSessionExpired] = useState(false);
@@ -390,6 +391,87 @@ export function AsaasCheckoutPanel({
       setError("Falha de conexão ao iniciar pagamento. Tente novamente.");
     } finally {
       setSubmitting(false);
+    }
+  }
+
+  async function handleRegeneratePixQrCode() {
+    if (regeneratingPix || submitting || !tenantId || !activeCheckout) return;
+    const effectiveCpf = (cpfCnpj || payload?.customerDefaults.cpfCnpj || "").trim();
+    const effectiveName = (customerName || payload?.customerDefaults.name || "").trim();
+    const effectiveEmail = (customerEmail || payload?.customerDefaults.email || "").trim();
+    const effectivePhone = (customerPhone || payload?.customerDefaults.phone || "").trim();
+
+    if (!effectiveCpf || !effectiveEmail) {
+      setActiveCheckout(null);
+      setError("Confirme seu CPF/CNPJ e e-mail abaixo para gerar um novo QR Code PIX.");
+      return;
+    }
+
+    setRegeneratingPix(true);
+    setError("");
+    setSessionExpired(false);
+    setPixQrWarning("");
+    setCopiedPix(false);
+
+    try {
+      const res = await fetch("/api/crm/operator/checkout", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          tenantId,
+          planId: activeCheckout.planId,
+          billingCycle: activeCheckout.billingCycle,
+          billingType: "PIX",
+          cpfCnpj: effectiveCpf,
+          customerName: effectiveName,
+          customerEmail: effectiveEmail,
+          customerPhone: effectivePhone,
+          termsAccepted: true,
+        }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        if (res.status === 401) {
+          setSessionExpired(true);
+          setError(data.message || "Sua sessão expirou por inatividade. Entre novamente para gerar um novo QR Code PIX.");
+        } else {
+          setError(data.message || "Não foi possível atualizar o QR Code PIX agora. Tente novamente.");
+        }
+        return;
+      }
+
+      const freshExpiresAt =
+        data.pixLocalExpiresAt || new Date(Date.now() + 5 * 60 * 1000).toISOString();
+      const nextCheckout: LatestCheckoutState = {
+        paymentId: data.payment.id,
+        planId: activeCheckout.planId,
+        planName: data.breakdown.planName,
+        billingCycle: data.breakdown.billingCycle || activeCheckout.billingCycle,
+        billingType: "PIX",
+        value: data.payment.value,
+        setupFeeBrl: Number((data.breakdown.setupFeeCents / 100).toFixed(2)),
+        recurringBrl: data.breakdown.recurringAmountBrl,
+        status: data.payment.status || "PENDING",
+        dueDate: data.payment.dueDate,
+        invoiceUrl: data.payment.invoiceUrl,
+        bankSlipUrl: data.payment.bankSlipUrl,
+        pixEncodedImage: data.pixQrCode?.encodedImage || null,
+        pixPayload: data.pixQrCode?.payload || null,
+        pixExpirationDate: data.pixQrCode?.expirationDate || null,
+        pixLocalExpiresAt: freshExpiresAt,
+        createdAt: data.createdAt || new Date().toISOString(),
+      };
+      if (data.pixQrWarning) {
+        setPixQrWarning(String(data.pixQrWarning));
+      }
+      setPixSecondsLeft(300);
+      setActiveCheckout(nextCheckout);
+      void loadCheckout();
+    } catch {
+      setError("Falha de conexão ao atualizar o QR Code PIX. Tente novamente.");
+    } finally {
+      setRegeneratingPix(false);
     }
   }
 
@@ -895,25 +977,45 @@ export function AsaasCheckoutPanel({
 
             <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginTop: "6px" }}>
               {activeCheckout.billingType === "PIX" && pixSecondsLeft <= 0 ? (
-                <button
-                  type="button"
-                  onClick={() => setActiveCheckout(null)}
-                  style={{
-                    padding: "10px 16px",
-                    borderRadius: "10px",
-                    border: "none",
-                    background: "linear-gradient(135deg, #7c3aed, #ec4899)",
-                    color: "#fff",
-                    fontWeight: 800,
-                    fontSize: "13px",
-                    cursor: "pointer",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "6px",
-                  }}
-                >
-                  <RefreshCw size={15} /> Gerar Novo QR Code PIX
-                </button>
+                <>
+                  <button
+                    type="button"
+                    disabled={regeneratingPix}
+                    onClick={() => void handleRegeneratePixQrCode()}
+                    style={{
+                      padding: "10px 16px",
+                      borderRadius: "10px",
+                      border: "none",
+                      background: "linear-gradient(135deg, #7c3aed, #ec4899)",
+                      color: "#fff",
+                      fontWeight: 800,
+                      fontSize: "13px",
+                      cursor: regeneratingPix ? "wait" : "pointer",
+                      opacity: regeneratingPix ? 0.75 : 1,
+                      display: "inline-flex",
+                      alignItems: "center",
+                      gap: "6px",
+                    }}
+                  >
+                    <RefreshCw size={15} /> {regeneratingPix ? "Gerando novo QR Code..." : "Gerar Novo QR Code PIX"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveCheckout(null)}
+                    style={{
+                      padding: "9px 12px",
+                      borderRadius: "10px",
+                      border: "none",
+                      background: "transparent",
+                      color: "#64748b",
+                      fontWeight: 600,
+                      fontSize: "12.5px",
+                      cursor: "pointer",
+                    }}
+                  >
+                    Trocar plano / forma
+                  </button>
+                </>
               ) : (
                 <>
                   {activeCheckout.invoiceUrl && (
@@ -945,7 +1047,7 @@ export function AsaasCheckoutPanel({
                   )}
                   <button
                     type="button"
-                    disabled={checkingPayment}
+                    disabled={checkingPayment || regeneratingPix}
                     onClick={() => {
                       setCheckingPayment(true);
                       void loadCheckout(activeCheckout.paymentId);
@@ -966,8 +1068,33 @@ export function AsaasCheckoutPanel({
                   >
                     <RefreshCw size={14} /> {checkingPayment ? "Verificando..." : "Já paguei · Verificar agora"}
                   </button>
+                  {activeCheckout.billingType === "PIX" && (
+                    <button
+                      type="button"
+                      disabled={regeneratingPix || checkingPayment}
+                      onClick={() => void handleRegeneratePixQrCode()}
+                      title="Cancela o QR Code atual, gera um novo PIX e reinicia a contagem de 5 minutos"
+                      style={{
+                        padding: "9px 14px",
+                        borderRadius: "10px",
+                        border: "1px solid #c4b5fd",
+                        background: "#f5f3ff",
+                        color: "#5b21b6",
+                        fontWeight: 700,
+                        fontSize: "13px",
+                        cursor: regeneratingPix ? "wait" : "pointer",
+                        opacity: regeneratingPix ? 0.75 : 1,
+                        display: "inline-flex",
+                        alignItems: "center",
+                        gap: "6px",
+                      }}
+                    >
+                      <QrCode size={14} /> {regeneratingPix ? "Atualizando QR Code..." : "Atualizar QR Code"}
+                    </button>
+                  )}
                   <button
                     type="button"
+                    disabled={regeneratingPix}
                     onClick={() => setActiveCheckout(null)}
                     style={{
                       padding: "9px 12px",
