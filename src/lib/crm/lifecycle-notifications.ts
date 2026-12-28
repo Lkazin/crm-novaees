@@ -1,7 +1,14 @@
 import "server-only";
 import { dispatchRecoveryWhatsappMessage } from "./recovery-store";
-import { getEffectiveTenantPlan, getSupabaseConfig } from "./plans";
+import { ensureRedisReady, getEffectiveTenantPlan, getSupabaseConfig } from "./plans";
 import { patchCrmConfig } from "./tenant-access";
+import {
+  buildTrialExpiredEmail,
+  buildTrialExpiring2hEmail,
+  resolveResendConfig,
+  sendResendEmail,
+} from "./resend-email";
+import { NOVAESWEB_SUPPORT_WHATSAPP_DISPLAY } from "./support-contact";
 
 function resolveMasterAlertPhone(): string {
   return (
@@ -133,12 +140,13 @@ export async function notifyAsaasPaymentConfirmed(params: {
 export async function runTrialLifecycleReminders(): Promise<{
   checked: number;
   day5Sent: number;
+  lastHoursSent: number;
   expiredSent: number;
-  details: Array<{ tenantId: string; name: string; kind: "day5" | "expired"; delivered: boolean }>;
+  details: Array<{ tenantId: string; name: string; kind: "day5" | "last_hours" | "expired"; delivered: boolean; emailDelivered?: boolean }>;
 }> {
   const { url, serviceKey } = getSupabaseConfig();
   if (!url || !serviceKey) {
-    return { checked: 0, day5Sent: 0, expiredSent: 0, details: [] };
+    return { checked: 0, day5Sent: 0, lastHoursSent: 0, expiredSent: 0, details: [] };
   }
 
   const [rTenants, rSettings] = await Promise.all([
@@ -155,7 +163,7 @@ export async function runTrialLifecycleReminders(): Promise<{
   ]);
 
   if (!rTenants.ok || !rSettings.ok) {
-    return { checked: 0, day5Sent: 0, expiredSent: 0, details: [] };
+    return { checked: 0, day5Sent: 0, lastHoursSent: 0, expiredSent: 0, details: [] };
   }
 
   const tenants = (await rTenants.json()) as Array<{ id: string; name: string; status: string }>;
@@ -163,12 +171,15 @@ export async function runTrialLifecycleReminders(): Promise<{
   const settingsByTenant = new Map(settings.map((s) => [s.tenant_id, s.business_description || ""]));
 
   const customDomain = (process.env.CRM_CUSTOM_DOMAIN || "crm.novaesweb.site").trim();
+  const { masterEmail } = resolveResendConfig();
   let checked = 0;
   let day5Sent = 0;
+  let lastHoursSent = 0;
   let expiredSent = 0;
-  const details: Array<{ tenantId: string; name: string; kind: "day5" | "expired"; delivered: boolean }> = [];
+  const details: Array<{ tenantId: string; name: string; kind: "day5" | "last_hours" | "expired"; delivered: boolean; emailDelivered?: boolean }> = [];
 
   for (const t of tenants) {
+    if (t.status === "deleted") continue;
     const raw = settingsByTenant.get(t.id) || "";
     if (!raw.startsWith("{")) continue;
     let parsed: Record<string, unknown>;
@@ -187,7 +198,9 @@ export async function runTrialLifecycleReminders(): Promise<{
       ? parsed.businessDetails
       : {}) as Record<string, string>;
     const phone = normalizePhoneDigits(biz.businessWhatsapp);
-    if (!phone) continue;
+    const ownerEmail = String(biz.ownerEmail || "").trim().toLowerCase();
+    const ownerName = String(biz.ownerName || t.name || "empreendedor(a)").trim();
+    if (!phone && !ownerEmail) continue;
 
     const reminders = (parsed.trialRemindersSent && typeof parsed.trialRemindersSent === "object"
       ? { ...(parsed.trialRemindersSent as Record<string, string>) }
@@ -204,23 +217,96 @@ export async function runTrialLifecycleReminders(): Promise<{
       continue;
     }
 
+    const expiresMs = effective.trialExpiresAt ? Date.parse(effective.trialExpiresAt) : Number.NaN;
+    const msLeft = Number.isFinite(expiresMs) ? expiresMs - Date.now() : Number.NaN;
+
+    // 1. Trial expired or quota exhausted
     if ((effective.trialStatus === "expired" || effective.trialStatus === "quota_exhausted") && !reminders.expiredSentAt) {
       const msg = [
         `⏳ *Seu Teste Grátis de 7 Dias encerrou — ${t.name}*`,
         ``,
-        `Suas conversas, contatos, base de conhecimento e WhatsApp continuam *100% salvos*.`,
-        `Para a IA voltar a responder seus clientes 24h por dia, escolha seu plano (PIX na hora ou Cartão):`,
+        `Suas conversas, contatos, funil de vendas e o treinamento da IA continuam *100% salvos* (e sem nenhuma cobrança automática).`,
         ``,
+        `Para a IA voltar a responder seus clientes 24h por dia, escolha seu plano (sem taxa de implantação, PIX na hora ou Cartão):`,
         `👉 ${panelUrl}`,
+        ``,
+        `Ficou com alguma dúvida? Chama a gente no WhatsApp ${NOVAESWEB_SUPPORT_WHATSAPP_DISPLAY} 💜`,
       ].join("\n");
-      const sent = await dispatchRecoveryWhatsappMessage(phone, "", "phone_verification", msg);
-      if (sent.success) {
+
+      const waRes = phone
+        ? await dispatchRecoveryWhatsappMessage(phone, "", "phone_verification", msg).catch(() => ({ success: false }))
+        : { success: false };
+
+      let emailOk = false;
+      if (ownerEmail) {
+        const mail = buildTrialExpiredEmail({ storeName: t.name, ownerName, panelUrl });
+        const em = await sendResendEmail({
+          to: ownerEmail,
+          subject: mail.subject,
+          html: mail.html,
+          text: mail.text,
+          replyTo: masterEmail,
+        }).catch(() => ({ ok: false }));
+        emailOk = em.ok;
+      }
+
+      if (waRes.success || emailOk) {
         reminders.expiredSentAt = new Date().toISOString();
         await patchCrmConfig(t.id, { trialRemindersSent: reminders }).catch(() => {});
         expiredSent += 1;
       }
-      details.push({ tenantId: t.id, name: t.name, kind: "expired", delivered: sent.success });
-    } else if (
+      details.push({ tenantId: t.id, name: t.name, kind: "expired", delivered: waRes.success || emailOk, emailDelivered: emailOk });
+      continue;
+    }
+
+    // 2. Final ~2 hours before expiry (0 < msLeft <= 2h30m) — persuasive WhatsApp + Resend email!
+    if (Number.isFinite(msLeft) && msLeft > 0 && msLeft <= 2.5 * 3600 * 1000 && !reminders.lastHoursSentAt) {
+      const hoursLeft = Math.max(1, Math.round(msLeft / (3600 * 1000)));
+      const hoursLabel = hoursLeft <= 1 ? "cerca de 1 hora" : `cerca de ${hoursLeft} horas`;
+
+      const msg = [
+        `⏰ *Oi ${ownerName}! Faltam ${hoursLabel} para encerrar o seu Teste Grátis no Novaes CRM IA*`,
+        ``,
+        `Passando rapidinho para avisar que o período de 7 dias gratuitos da *${t.name}* está quase terminando — mas o seu atendimento 24h não precisa parar!`,
+        ``,
+        `💜 *Fica tranquilo(a):* todas as suas conversas, contatos, funil de vendas e o treinamento da sua IA continuam *100% salvos* (nada se perde).`,
+        ``,
+        `🚀 *Quer continuar vendendo 24h no WhatsApp?*`,
+        `Ative seu plano em 1 minuto direto no painel (sem taxa de implantação, PIX na hora ou Cartão):`,
+        `👉 ${panelUrl}`,
+        ``,
+        `💬 *Ficou com alguma dúvida ou quer ajuda para escolher o melhor plano?*`,
+        `É só responder por aqui ou chamar no WhatsApp ${NOVAESWEB_SUPPORT_WHATSAPP_DISPLAY} — vai ser um prazer te ajudar!`,
+      ].join("\n");
+
+      const waRes = phone
+        ? await dispatchRecoveryWhatsappMessage(phone, "", "phone_verification", msg).catch(() => ({ success: false }))
+        : { success: false };
+
+      let emailOk = false;
+      if (ownerEmail) {
+        const mail = buildTrialExpiring2hEmail({ storeName: t.name, ownerName, panelUrl, hoursLabel });
+        const em = await sendResendEmail({
+          to: ownerEmail,
+          subject: mail.subject,
+          html: mail.html,
+          text: mail.text,
+          replyTo: masterEmail,
+        }).catch(() => ({ ok: false }));
+        emailOk = em.ok;
+      }
+
+      if (waRes.success || emailOk) {
+        reminders.lastHoursSentAt = new Date().toISOString();
+        await patchCrmConfig(t.id, { trialRemindersSent: reminders }).catch(() => {});
+        lastHoursSent += 1;
+      }
+      details.push({ tenantId: t.id, name: t.name, kind: "last_hours", delivered: waRes.success || emailOk, emailDelivered: emailOk });
+      continue;
+    }
+
+    // 3. Day 5 reminder (~1-2 days left)
+    if (
       effective.trialStatus === "expiring_soon" &&
       typeof effective.trialDaysLeft === "number" &&
       effective.trialDaysLeft <= 2 &&
@@ -234,7 +320,9 @@ export async function runTrialLifecycleReminders(): Promise<{
         ``,
         `👉 ${panelUrl}`,
       ].join("\n");
-      const sent = await dispatchRecoveryWhatsappMessage(phone, "", "phone_verification", msg);
+      const sent = phone
+        ? await dispatchRecoveryWhatsappMessage(phone, "", "phone_verification", msg).catch(() => ({ success: false }))
+        : { success: false };
       if (sent.success) {
         reminders.day5SentAt = new Date().toISOString();
         await patchCrmConfig(t.id, { trialRemindersSent: reminders }).catch(() => {});
@@ -244,5 +332,25 @@ export async function runTrialLifecycleReminders(): Promise<{
     }
   }
 
-  return { checked, day5Sent, expiredSent, details };
+  return { checked, day5Sent, lastHoursSent, expiredSent, details };
+}
+
+/**
+ * Safe single-leader runner called every 15 minutes from Next.js instrumentation on Railway
+ * so the 2-hour-before-expiry WhatsApp + Resend reminders fire automatically.
+ */
+export async function runTrialLifecycleRemindersWithLock(): Promise<void> {
+  try {
+    const redis = await ensureRedisReady();
+    if (redis) {
+      const acquired = await redis.set("crm:lock:trial_reminders_tick", "1", "EX", 14 * 60, "NX").catch(() => null);
+      if (acquired !== "OK") return;
+    }
+    const res = await runTrialLifecycleReminders();
+    if (res.lastHoursSent > 0 || res.expiredSent > 0 || res.day5Sent > 0) {
+      console.log("[trial-reminders-auto]", JSON.stringify(res));
+    }
+  } catch (err) {
+    console.warn("[trial-reminders-auto] tick skipped:", err instanceof Error ? err.message : err);
+  }
 }

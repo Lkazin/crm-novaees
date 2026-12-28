@@ -13,6 +13,7 @@ import type { StoredTenantConfig } from "@/lib/crm/settings-types";
 import { TENANT_UUID } from "@/lib/crm/tenant-access";
 import { resolveAppSurface } from "@/lib/crm/surface";
 import { notifyTrialSignupWhatsapp } from "@/lib/crm/lifecycle-notifications";
+import { notifyTrialSignupEmails } from "@/lib/crm/resend-email";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -401,15 +402,34 @@ export async function POST(request: NextRequest) {
     const customDomain = (process.env.CRM_CUSTOM_DOMAIN || "crm.novaesweb.site").trim();
     const fullPanelUrl = `https://${customDomain}/acesso-${privateAccessSlug}`;
 
-    // Send automatic Welcome WhatsApp to client (with their unique link!) + Alert to Master (non-blocking)
-    void notifyTrialSignupWhatsapp({
-      storeName,
-      ownerName,
-      ownerPhone: whatsappDigits,
-      ownerEmail: email,
-      panelUrl: fullPanelUrl,
-      trialExpiresAt,
-    }).catch(() => {});
+    const planLabelMap: Record<string, string> = {
+      "crm-essential": "Essencial (R$ 79,80/mês)",
+      "crm-professional": "Profissional (R$ 139,90/mês)",
+      "crm-enterprise": "Empresarial (R$ 298,00/mês)",
+    };
+    const interestedPlanLabel = chosenTrialPlanId ? planLabelMap[chosenTrialPlanId] : "Teste Grátis 7 dias";
+
+    // Send automatic Welcome WhatsApp + Resend Email to client AND Alert to Master (novaesweb@gmail.com + WhatsApp)
+    void Promise.allSettled([
+      notifyTrialSignupWhatsapp({
+        storeName,
+        ownerName,
+        ownerPhone: whatsappDigits,
+        ownerEmail: email,
+        panelUrl: fullPanelUrl,
+        trialExpiresAt,
+      }),
+      notifyTrialSignupEmails({
+        storeName,
+        ownerName,
+        ownerPhone: whatsappDigits,
+        ownerEmail: email,
+        panelUrl: fullPanelUrl,
+        trialExpiresAt,
+        interestedPlanLabel,
+        niche,
+      }),
+    ]);
 
     const response = NextResponse.json(
       {

@@ -1,0 +1,121 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  buildClientTrialWelcomeEmail,
+  buildMasterTrialAlertEmail,
+  buildPasswordRecoveryEmail,
+  buildTrialExpiredEmail,
+  buildTrialExpiring2hEmail,
+  escapeHtml,
+  notifyTrialSignupEmails,
+} from "./resend-email";
+
+test("escapeHtml protege contra injeção de HTML nos e-mails do Resend", () => {
+  assert.equal(escapeHtml('<script>alert("x")</script>'), "&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;");
+});
+
+test("buildClientTrialWelcomeEmail inclui link exclusivo, e-mail, WhatsApp de suporte e validade", () => {
+  const mail = buildClientTrialWelcomeEmail({
+    storeName: "Pizzaria Bella Massa",
+    ownerName: "João Silva",
+    ownerPhone: "5521981309575",
+    ownerEmail: "joao@bellamassa.com.br",
+    panelUrl: "https://crm.novaesweb.site/acesso-abc123",
+    trialExpiresAt: "2027-01-04T03:00:00.000Z",
+  });
+  assert.ok(mail.subject.includes("Novaes CRM IA"));
+  assert.ok(mail.html.includes("Pizzaria Bella Massa"));
+  assert.ok(mail.html.includes("https://crm.novaesweb.site/acesso-abc123"));
+  assert.ok(mail.html.includes("(21) 98130-9575"));
+  assert.ok(mail.text.includes("joao@bellamassa.com.br"));
+});
+
+test("buildMasterTrialAlertEmail inclui dados completos e botão wa.me do cliente", () => {
+  const mail = buildMasterTrialAlertEmail({
+    storeName: "Hamburgueria Top",
+    ownerName: "Maria <Admin>",
+    ownerPhone: "21999998888",
+    ownerEmail: "maria@top.com",
+    panelUrl: "https://crm.novaesweb.site/acesso-xyz789",
+    trialExpiresAt: "2027-01-04T03:00:00.000Z",
+    interestedPlanLabel: "Profissional",
+  });
+  assert.ok(mail.subject.includes("Hamburgueria Top"));
+  assert.ok(mail.html.includes("Maria &lt;Admin&gt;"));
+  assert.ok(mail.html.includes("https://wa.me/5521999998888"));
+  assert.ok(mail.html.includes("Profissional"));
+});
+
+test("notifyTrialSignupEmails dispara 2 e-mails via Resend (cliente + novaesweb@gmail.com) com remetente verificado", async () => {
+  const prevKey = process.env.RESEND_API_KEY;
+  const prevFrom = process.env.RESEND_FROM_EMAIL;
+  const prevMaster = process.env.MASTER_NOTIFICATION_EMAIL;
+  process.env.RESEND_API_KEY = "re_test_fixture_key";
+  process.env.RESEND_FROM_EMAIL = "Novaes CRM IA <contato@send.novaesweb.site>";
+  process.env.MASTER_NOTIFICATION_EMAIL = "novaesweb@gmail.com";
+
+  const sentPayloads: Array<Record<string, unknown>> = [];
+  const mockFetch = (async (_url: string | URL | Request, init?: RequestInit) => {
+    const body = JSON.parse(String(init?.body || "{}")) as Record<string, unknown>;
+    sentPayloads.push(body);
+    return Response.json({ id: `email_${sentPayloads.length}` }, { status: 200 });
+  }) as typeof fetch;
+
+  try {
+    const result = await notifyTrialSignupEmails(
+      {
+        storeName: "Loja Exemplo",
+        ownerName: "Carlos",
+        ownerPhone: "5521981309575",
+        ownerEmail: "carlos@loja.com.br",
+        panelUrl: "https://crm.novaesweb.site/acesso-123456",
+        trialExpiresAt: "2027-01-04T03:00:00.000Z",
+        interestedPlanLabel: "Profissional",
+      },
+      mockFetch
+    );
+
+    assert.equal(result.client.ok, true);
+    assert.equal(result.master.ok, true);
+    assert.equal(sentPayloads.length, 2);
+    assert.deepEqual(sentPayloads[0].to, ["carlos@loja.com.br"]);
+    assert.deepEqual(sentPayloads[1].to, ["novaesweb@gmail.com"]);
+    assert.equal(sentPayloads[0].from, "Novaes CRM IA <contato@send.novaesweb.site>");
+    assert.equal(sentPayloads[1].from, "Novaes CRM IA <contato@send.novaesweb.site>");
+  } finally {
+    if (prevKey === undefined) delete process.env.RESEND_API_KEY;
+    else process.env.RESEND_API_KEY = prevKey;
+    if (prevFrom === undefined) delete process.env.RESEND_FROM_EMAIL;
+    else process.env.RESEND_FROM_EMAIL = prevFrom;
+    if (prevMaster === undefined) delete process.env.MASTER_NOTIFICATION_EMAIL;
+    else process.env.MASTER_NOTIFICATION_EMAIL = prevMaster;
+  }
+});
+
+test("templates de recuperação de senha, aviso 2h antes e expirado montam HTML e links corretos", () => {
+  const rec = buildPasswordRecoveryEmail({
+    email: "loja@teste.com",
+    resetUrl: "https://crm.novaesweb.site/reset-password#token=abc",
+  });
+  assert.ok(rec.subject.includes("Redefinição de senha"));
+  assert.ok(rec.html.includes("Criar Nova Senha"));
+  assert.ok(rec.html.includes("https://crm.novaesweb.site/reset-password#token=abc"));
+
+  const exp2h = buildTrialExpiring2hEmail({
+    storeName: "Pizzaria Bella",
+    ownerName: "Ana",
+    panelUrl: "https://crm.novaesweb.site/acesso-123",
+    hoursLabel: "cerca de 2 horas",
+  });
+  assert.ok(exp2h.subject.includes("cerca de 2 horas"));
+  assert.ok(exp2h.html.includes("100% salvos"));
+  assert.ok(exp2h.html.includes("(21) 98130-9575"));
+
+  const expired = buildTrialExpiredEmail({
+    storeName: "Pizzaria Bella",
+    ownerName: "Ana",
+    panelUrl: "https://crm.novaesweb.site/acesso-123",
+  });
+  assert.ok(expired.subject.includes("Pizzaria Bella"));
+  assert.ok(expired.html.includes("Ativar Meu Plano Agora"));
+});
