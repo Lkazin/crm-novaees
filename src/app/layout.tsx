@@ -18,28 +18,30 @@ export const metadata: Metadata = {
   description:
     "Plataforma completa de CRM e Atendimento Inteligente com Inteligência Artificial para WhatsApp. Multi-atendentes, automações de vendas, suporte 24/7 e gestão de clientes.",
   applicationName: "NovaesWeb CRM AI",
-  authors: [{ name: "NovaesWeb", url: "https://novaesweb.com.br" }],
+  authors: [{ name: "NovaesWeb", url: "https://crm.novaesweb.site" }],
   generator: "Next.js",
   keywords: [
-    "CRM",
+    "CRM IA",
+    "CRM com IA",
+    "CRM IA para loja",
     "WhatsApp",
     "Inteligência Artificial",
-    "NovaesWeb",
+    "Novaes CRM IA",
     "Atendimento Automático",
-    "Chatbot WhatsApp",
+    "Funil de Vendas WhatsApp",
     "Automação de Vendas",
-    "Multiempresa",
     "Gestão de Clientes"
   ],
   icons: {
     icon: [
-      { url: "/novaes-crm-ia-logo.jpg", sizes: "32x32", type: "image/jpeg" },
-      { url: "/novaes-crm-ia-logo.jpg", sizes: "192x192", type: "image/jpeg" },
+      { url: "/favicon.ico", sizes: "48x48" },
+      { url: "/icon-48.png", sizes: "48x48", type: "image/png" },
+      { url: "/sitecrm/assets/logo-mark-sm.png", sizes: "192x192", type: "image/png" },
     ],
     apple: [
-      { url: "/novaes-crm-ia-logo.jpg", sizes: "180x180", type: "image/jpeg" },
+      { url: "/apple-touch-icon.png", sizes: "180x180", type: "image/png" },
     ],
-    shortcut: ["/novaes-crm-ia-logo.jpg"],
+    shortcut: ["/favicon.ico"],
   },
   openGraph: {
     type: "website",
