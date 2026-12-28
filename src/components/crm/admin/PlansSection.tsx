@@ -59,7 +59,7 @@ export function PlansSection({
         <Zap size={22} color="#7c3aed" style={{ flexShrink: 0 }} />
         <div style={{ fontSize: "13.5px", color: "#334155", lineHeight: "1.5" }}>
           <strong style={{ color: "#4c1d95" }}>Modelo Estrutural por Recursos + Nível de IA:</strong>{" "}
-          Cada plano combina capacidade (WhatsApps e operadores), recursos liberados, nível de inteligência da IA, mensalidade fixa e <strong>taxa de implantação única editável</strong>. Clique em <strong>Editar</strong> em qualquer plano para ajustar o valor da implantação e da mensalidade quando desejar.
+          Cada plano combina capacidade (WhatsApps e operadores), recursos liberados, nível de inteligência da IA e mensalidade fixa — <strong>sem taxa de implantação</strong>. Clique em <strong>Editar</strong> em qualquer plano para ajustar o valor da mensalidade quando desejar.
         </div>
       </div>
 
@@ -132,11 +132,11 @@ export function PlansSection({
         <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
           <Wrench size={16} color="#7c3aed" />
           <h2 style={{ margin: 0, fontSize: "16px", fontWeight: 800, color: "#0f172a" }}>
-            Planos Estruturais &amp; Taxa de Implantação
+            Planos Estruturais &amp; Mensalidades
           </h2>
         </div>
         <span style={{ fontSize: "12px", color: "#64748b" }}>
-          Todos os valores de mensalidade e implantação são editáveis
+          Sem taxa de implantação · Valores de mensalidade editáveis
         </span>
       </div>
 
@@ -146,7 +146,6 @@ export function PlansSection({
           const isActive = p.isActive !== false;
           const aiTierKey = resolvePlanAiTier(p);
           const aiTierMeta = AI_INTELLIGENCE_TIERS[aiTierKey];
-          const setupFee = resolvePlanSetupFee(p);
           const fairUse = isPlanFairUseUnlimited(p);
           const isTrial = p.id === "crm-trial";
 
@@ -201,25 +200,6 @@ export function PlansSection({
               </div>
 
               <PlanPricing price={p.price} trial={isTrial} />
-
-              {/* Taxa de Implantação (Setup Inicial editável) */}
-              <div style={{
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: "8px",
-                padding: "9px 12px",
-                borderRadius: "10px",
-                marginBottom: "12px",
-                background: isTrial || isZeroFee(setupFee) ? "#f8fafc" : "#f5f3ff",
-                border: isTrial || isZeroFee(setupFee) ? "1px solid #e2e8f0" : "1px solid #ddd6fe",
-                fontSize: "12px"
-              }}>
-                <span style={{ color: "#475569", fontWeight: 600 }}>Taxa de implantação</span>
-                <strong style={{ color: isTrial || isZeroFee(setupFee) ? "#047857" : "#5b21b6" }}>
-                  {isTrial || isZeroFee(setupFee) ? "Isento (R$ 0,00)" : `R$ ${setupFee} (única)`}
-                </strong>
-              </div>
 
               <p style={{ fontSize: "13px", color: "#475569", lineHeight: "1.5", marginBottom: "14px", minHeight: "42px" }}>{p.description}</p>
 

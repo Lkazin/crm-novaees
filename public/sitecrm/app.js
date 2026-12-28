@@ -278,15 +278,6 @@ async function syncLiveMasterPlans() {
         if (plan.price) prices.monthly[key] = plan.price;
         if (plan.annualMonthlyPrice) prices.yearly[key] = plan.annualMonthlyPrice;
 
-        const setupEl = document.querySelector(`[data-setup="${key}"]`);
-        if (setupEl) {
-          if (plan.hasSetupFee && plan.setupFee) {
-            setupEl.textContent = `+ Taxa de implantação única: R$ ${plan.setupFee}`;
-            setupEl.hidden = false;
-          } else {
-            setupEl.hidden = true;
-          }
-        }
         const featEl = document.querySelector(`[data-features="${key}"]`);
         if (featEl && typeof plan.featuresCount === "number") {
           featEl.textContent = `${plan.featuresCount} recursos incluídos`;
@@ -503,6 +494,7 @@ function bindLiveForms() {
           interestedPlan: selectedInterestPlan || "",
           directCheckout: directCheckoutMode,
           termsAccepted: true,
+          marketingConsent: Boolean(signupForm.querySelector("#signup-marketing")?.checked),
         };
 
         const res = await fetch("/api/crm/public/trial-signup", {

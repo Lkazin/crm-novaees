@@ -111,8 +111,30 @@ function isValidOperatorJwtFormat(rawCookie: string | undefined): boolean {
   }
 }
 
+const PUBLIC_INDEXABLE_PATHS = new Set(["/", "/termos", "/privacidade", "/cobranca"]);
+
+function applyIndexingHeaders(
+  response: NextResponse,
+  surface: ReturnType<typeof resolveAppSurface>,
+  pathname: string
+): NextResponse {
+  const isIndexablePublicPage =
+    (surface === "public" || surface === "site") &&
+    PUBLIC_INDEXABLE_PATHS.has(pathname);
+
+  if (!isIndexablePublicPage) {
+    response.headers.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+  }
+  return response;
+}
+
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
+
+  // Allow robots.txt and sitemap.xml straight through without redirect/auth overhead
+  if (pathname === "/robots.txt" || pathname === "/sitemap.xml") {
+    return NextResponse.next();
+  }
 
   // 0. Host/Surface isolation:
   // On crm.novaesweb.site (surface = "public"), /admin, /novaescrmadm and /api/crm/admin/* return 404,
@@ -125,31 +147,39 @@ export async function middleware(request: NextRequest) {
     if (pathname.startsWith("/api/")) {
       return new NextResponse(JSON.stringify({ error: "not_found" }), {
         status: 404,
-        headers: { "Content-Type": "application/json", "Cache-Control": "no-store" },
+        headers: {
+          "Content-Type": "application/json",
+          "Cache-Control": "no-store",
+          "X-Robots-Tag": "noindex, nofollow, noarchive",
+        },
       });
     }
-    return new NextResponse("<!DOCTYPE html><html lang=\"pt-BR\"><head><meta charset=\"utf-8\"/><title>404 — Página não encontrada</title></head><body style=\"font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;background:#06020c;color:#fcfaff;\"><div style=\"text-align:center;\"><h1 style=\"font-size:48px;margin:0;\">404</h1><p style=\"color:#b4a7c7;\">Página não encontrada.</p><a href=\"/\" style=\"color:#ec4084;\">Voltar ao início</a></div></body></html>", {
+    return new NextResponse("<!DOCTYPE html><html lang=\"pt-BR\"><head><meta charset=\"utf-8\"/><meta name=\"robots\" content=\"noindex, nofollow\"/><title>404 — Página não encontrada</title></head><body style=\"font-family:system-ui,sans-serif;display:grid;place-items:center;min-height:100vh;margin:0;background:#06020c;color:#fcfaff;\"><div style=\"text-align:center;\"><h1 style=\"font-size:48px;margin:0;\">404</h1><p style=\"color:#b4a7c7;\">Página não encontrada.</p><a href=\"/\" style=\"color:#ec4084;\">Voltar ao início</a></div></body></html>", {
       status: 404,
-      headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
+      headers: {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "no-store",
+        "X-Robots-Tag": "noindex, nofollow, noarchive",
+      },
     });
   }
 
-  // Non-admin API routes pass straight through with zero extra overhead
+  // Non-admin API routes pass straight through with noindex header
   if (pathname.startsWith("/api/")) {
-    return NextResponse.next();
+    return applyIndexingHeaders(NextResponse.next(), surface, pathname);
   }
 
   if (surfaceDecision.action === "redirect") {
-    return NextResponse.redirect(new URL(surfaceDecision.destination, request.url));
+    return applyIndexingHeaders(NextResponse.redirect(new URL(surfaceDecision.destination, request.url)), surface, pathname);
   }
 
   if (surfaceDecision.action === "rewrite") {
     if (pathname === "/" && (request.nextUrl.searchParams.has("error") || request.nextUrl.searchParams.has("logout"))) {
       const target = new URL("/entrar", request.url);
       target.search = request.nextUrl.search;
-      return NextResponse.redirect(target);
+      return applyIndexingHeaders(NextResponse.redirect(target), surface, "/entrar");
     }
-    return NextResponse.rewrite(new URL(surfaceDecision.destination, request.url));
+    return applyIndexingHeaders(NextResponse.rewrite(new URL(surfaceDecision.destination, request.url)), surface, pathname);
   }
 
   const masterCookie = request.cookies.get("nw_master_session")?.value;
@@ -183,54 +213,54 @@ export async function middleware(request: NextRequest) {
     if (!hasValidMaster) {
       const loginUrl = new URL("/novaescrmadm", request.url);
       loginUrl.searchParams.set("error", "unauthorized_admin");
-      return NextResponse.redirect(loginUrl);
+      return applyIndexingHeaders(NextResponse.redirect(loginUrl), surface, pathname);
     }
-    return NextResponse.next();
+    return applyIndexingHeaders(NextResponse.next(), surface, pathname);
   }
 
   // 3. Secret Master Login ("/novaescrmadm"):
   // If already authenticated as Master, automatically redirect to /admin (except right after explicit logout)
   if (pathname === "/novaescrmadm" || pathname === "/novaescrmadm/") {
     if (request.nextUrl.searchParams.has("logout")) {
-      return NextResponse.next();
+      return applyIndexingHeaders(NextResponse.next(), surface, pathname);
     }
     if (hasValidMaster) {
-      return NextResponse.redirect(new URL("/admin", request.url));
+      return applyIndexingHeaders(NextResponse.redirect(new URL("/admin", request.url)), surface, pathname);
     }
-    return NextResponse.next();
+    return applyIndexingHeaders(NextResponse.next(), surface, pathname);
   }
 
-  // 4. Protect obfuscated client workspace ("/workspace-nw-8f3k") and internal "/cliente" routes
+  // 4. Protect obfuscated client workspace ("/acesso-*") and internal "/cliente" routes
   if (isObfuscatedClient || pathname === "/cliente" || pathname.startsWith("/cliente/")) {
     if ((pathname === "/cliente" || isObfuscatedClient) && hasValidMaster && request.nextUrl.searchParams.get("tenant") === "novaesweb") {
-      return NextResponse.redirect(new URL("/admin?section=crm", request.url));
+      return applyIndexingHeaders(NextResponse.redirect(new URL("/admin?section=crm", request.url)), surface, pathname);
     }
     if (!hasValidOperator && !hasValidMaster) {
       const loginPath = surface === "public" ? "/entrar" : "/";
       const loginUrl = new URL(loginPath, request.url);
       loginUrl.searchParams.set("error", "unauthorized_client");
-      return NextResponse.redirect(loginUrl);
+      return applyIndexingHeaders(NextResponse.redirect(loginUrl), surface, pathname);
     }
     if (isObfuscatedClient) {
       const rewritten = new URL(mapObfuscatedClientToInternalPath(pathname), request.url);
       rewritten.search = request.nextUrl.search;
-      return NextResponse.rewrite(rewritten);
+      return applyIndexingHeaders(NextResponse.rewrite(rewritten), surface, pathname);
     }
-    return NextResponse.next();
+    return applyIndexingHeaders(NextResponse.next(), surface, pathname);
   }
 
   // 5. Client Login ("/" on default surface, or "/entrar"):
   // If already authenticated, redirect to the respective workspace
   if (pathname === "/" || pathname === "/entrar" || pathname === "/entrar/") {
     if (request.nextUrl.searchParams.has("error") || request.nextUrl.searchParams.has("logout")) {
-      return NextResponse.next();
+      return applyIndexingHeaders(NextResponse.next(), surface, pathname);
     }
 
     if (hasValidOperator) {
-      return NextResponse.redirect(new URL(resolveClientWorkspacePath(surface), request.url));
+      return applyIndexingHeaders(NextResponse.redirect(new URL(resolveClientWorkspacePath(surface), request.url)), surface, pathname);
     }
-    return NextResponse.next();
+    return applyIndexingHeaders(NextResponse.next(), surface, pathname);
   }
 
-  return NextResponse.next();
+  return applyIndexingHeaders(NextResponse.next(), surface, pathname);
 }

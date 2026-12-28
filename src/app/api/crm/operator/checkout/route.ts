@@ -114,7 +114,7 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    const includeSetupFeeForTenant = !billing.setupFeePaid && (Boolean(effectivePlan.isTrial) || !billing.asaasSubscriptionId);
+    const includeSetupFeeForTenant = false;
 
     const paidPlans = masterPlans
       .filter((p) => p.status === "active" && p.id !== "crm-trial")
@@ -303,7 +303,7 @@ export async function POST(request: NextRequest) {
     }
 
     const billing = getStoredAsaasBilling(dataObj);
-    const includeSetupFee = !billing.setupFeePaid && (Boolean(effectivePlan.isTrial) || !billing.asaasSubscriptionId);
+    const includeSetupFee = false;
 
     // Auto-cancel previous unpaid PENDING Asaas payment (e.g. expired 4-min PIX QR)
     // so Asaas never accumulates duplicate invoices or sends stale overdue reminders.
@@ -432,7 +432,9 @@ export async function POST(request: NextRequest) {
       termsAcceptance: {
         accepted: true,
         acceptedAt: nowIso,
-        version: "2026-lgpd-v1",
+        version: "2026-lgpd-v2",
+        marketingConsent: body.marketingConsent === true,
+        marketingConsentAt: body.marketingConsent === true ? nowIso : null,
       },
     });
 

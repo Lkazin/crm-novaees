@@ -33,9 +33,7 @@ export async function GET() {
       .filter((p) => p.id !== "crm-trial")
       .map((plan) => {
         const aiTier = resolvePlanAiTier(plan);
-        const setupFee = resolvePlanSetupFee(plan);
         const annual = billingQuote(plan.price, "annual");
-        const setupFeeCents = parseBrlToCents(setupFee);
         return {
           id: plan.id,
           name: plan.name,
@@ -43,8 +41,8 @@ export async function GET() {
           price: plan.price,
           annualMonthlyPrice: annual.price,
           annualTotalPrice: formatCentsToBrl(annual.billingAmountCents),
-          setupFee,
-          hasSetupFee: setupFeeCents > 0,
+          setupFee: "0,00",
+          hasSetupFee: false,
           aiTier,
           aiTierMeta: AI_INTELLIGENCE_TIERS[aiTier],
           fairUseUnlimited: isPlanFairUseUnlimited(plan),

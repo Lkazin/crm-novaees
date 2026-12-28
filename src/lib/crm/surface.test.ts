@@ -51,6 +51,9 @@ test("public surface rewrites root to /site and maps obfuscated client workspace
   });
   assert.equal(evaluateSurfaceRoute(PUBLIC_CLIENT_WORKSPACE_PATH, "public").action, "allow");
   assert.equal(evaluateSurfaceRoute("/entrar", "public").action, "allow");
+  assert.equal(evaluateSurfaceRoute("/termos", "public").action, "allow");
+  assert.equal(evaluateSurfaceRoute("/privacidade", "public").action, "allow");
+  assert.equal(evaluateSurfaceRoute("/cobranca", "public").action, "allow");
   assert.equal(evaluateSurfaceRoute("/api/crm/public/plans", "public").action, "allow");
   assert.equal(evaluateSurfaceRoute("/api/crm/public/trial-signup", "public").action, "allow");
   assert.equal(evaluateSurfaceRoute("/api/crm/billing/webhook", "public").action, "allow");

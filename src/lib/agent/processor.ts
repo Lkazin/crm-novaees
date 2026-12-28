@@ -19,6 +19,7 @@ import {
 import { detectCustomerEscalation, detectAssistantHandoffCommitment } from "./escalation";
 import { getEffectiveTenantPlan, invalidateEffectivePlanCache } from "@/lib/crm/plans";
 import { resolveChannelSlot } from "@/lib/crm/whatsapp-slots";
+import { resolveDepartmentForRouting, type RoutableOperator } from "@/lib/crm/department-routing";
 
 export type ProcessResult = {
   status: "ignored" | "duplicate" | "disabled" | "sent" | "buffered";
@@ -181,6 +182,7 @@ async function getStoreAiContext(instanceName: string, query?: string): Promise<
   quotaUsed?: number;
   quotaPeriod?: string;
   allowAdvancedHours?: boolean;
+  teamOperators?: RoutableOperator[];
 }> {
   try {
     const url = process.env.CRM_SUPABASE_URL?.trim().replace(/\/$/, "");
@@ -245,6 +247,7 @@ async function getStoreAiContext(instanceName: string, query?: string): Promise<
     let quotaLimit = 200;
     let primaryModel = agents?.[0]?.provider_route || undefined;
     let fallbackModel = undefined;
+    let teamOperators: RoutableOperator[] = [];
 
     if (effectivePlan.isSuspended || (effectivePlan.autoBlock && effectivePlan.isOverdue)) {
       return { isBlocked: true, blockedReason: "store_suspended_or_overdue", channelFound: true, tenantId };
@@ -308,6 +311,18 @@ async function getStoreAiContext(instanceName: string, query?: string): Promise<
           if (parsed.ai_settings?.fallbackModel && effectivePlan.featureStates?.model_fallback?.state === "allowed") {
             fallbackModel = parsed.ai_settings.fallbackModel;
           }
+          if (Array.isArray(parsed.teamOperators)) {
+            teamOperators = (parsed.teamOperators as Array<Record<string, unknown>>)
+              .filter((op) => typeof op?.id === "string" && op.status !== "revoked")
+              .map((op) => ({
+                id: String(op.id),
+                name: typeof op.name === "string" && op.name.trim() ? op.name.trim() : "Operador",
+                role: typeof op.role === "string" ? op.role : "agent",
+                status: typeof op.status === "string" ? op.status : "active",
+                department: typeof op.department === "string" ? op.department : "geral",
+                departmentLabel: typeof op.departmentLabel === "string" ? op.departmentLabel : undefined,
+              }));
+          }
         } catch (err) {
           // JSON de settings corrompido fazia a IA cair no modelo padrao sem aviso.
           console.error("[crm-ai] ai_settings invalido, usando padroes:", err instanceof Error ? err.message : String(err));
@@ -325,6 +340,7 @@ async function getStoreAiContext(instanceName: string, query?: string): Promise<
       quotaUsed: effectivePlan.quotaUsed || 0,
       quotaPeriod: effectivePlan.quotaPeriod,
       allowAdvancedHours,
+      teamOperators,
       context: {
         storeName: tenants?.[0]?.name,
         agentLabel: agents?.[0]?.label || "Assistente Virtual",
@@ -387,7 +403,8 @@ export async function processWebhook(
     isTrial,
     quotaUsed = 0,
     quotaPeriod,
-    allowAdvancedHours = false
+    allowAdvancedHours = false,
+    teamOperators = []
   } = storeCtx;
   if (isBlocked || !tenantId) return { status: "disabled", reason: blockedReason || "store_context_unavailable" };
   const quotaStore = deps.quota ?? attendanceQuota();
@@ -499,11 +516,22 @@ export async function processWebhook(
           return false;
         }
         const urgent = esc.isEscalation && (esc.sentiment === "urgent" || esc.sentiment === "frustrated");
+        const routed = resolveDepartmentForRouting({
+          text: escText,
+          escalationCategory: esc.category,
+          operators: teamOperators,
+          forceHandoff: true,
+        });
+        const finalReason = routed.matched && routed.handoffReason
+          ? `${routed.handoffReason}${esc.reason ? ` · ${esc.reason}` : ""}`
+          : (esc.reason || "Solicitação de atendimento humano");
+
         const convId = await (deps.handoff ?? handoffToHuman)(
           incoming.instance,
           incoming.number,
           urgent,
-          esc.reason || "Solicitação de atendimento humano"
+          finalReason,
+          routed.operatorId
         ).catch(() => null);
 
         if (convId) {
@@ -512,9 +540,12 @@ export async function processWebhook(
               `crm:escalation:${convId}`,
               JSON.stringify({
                 category: esc.category,
-                reason: esc.reason || "Solicitação de Atendente Humano",
+                reason: finalReason,
                 sentiment: esc.sentiment || "neutral",
                 priority: urgent ? "urgent" : "high",
+                assignedOperatorId: routed.operatorId,
+                assignedOperatorName: routed.operatorName,
+                departmentLabel: routed.departmentLabel,
                 text: escText.slice(0, 300),
                 timestamp: new Date().toISOString()
               }),
@@ -524,7 +555,11 @@ export async function processWebhook(
           } catch {}
         }
 
-        const escalationReply = !convId ? HANDOFF_FAILURE_REPLY : esc.customerReply || "Claro! 😊 Vou encaminhar nossa conversa para um atendente da equipe, que continuará com você.";
+        const personalizedReply =
+          esc.category !== "legal" && routed.matched && routed.customerReply
+            ? routed.customerReply
+            : esc.customerReply || "Claro! 😊 Vou encaminhar nossa conversa para um atendente da equipe, que continuará com você.";
+        const escalationReply = !convId ? HANDOFF_FAILURE_REPLY : personalizedReply;
         await (deps.send ?? sendText)(incoming.number, escalationReply, cfg, incoming.instance);
         await markItemsDone(escItems);
         try {
@@ -576,13 +611,31 @@ export async function processWebhook(
         return { status: "disabled", reason: "conversation_in_human_mode" };
       }
 
-      // 8. If in AI mode and escalation/human request was detected BEFORE AI reply -> hand off to human without charging AI quota
-      if (escalation.isEscalation) {
-        const escalationSent = await performEscalation(escalation, combinedText, items);
+      // 8. If in AI mode and escalation, human request, OR explicit department/operator transfer request was detected -> hand off without charging AI quota
+      const directDeptTransfer =
+        !escalation.isEscalation && teamOperators.length > 0
+          ? resolveDepartmentForRouting({
+              text: combinedText,
+              operators: teamOperators,
+              forceHandoff: false,
+            })
+          : null;
+
+      if (escalation.isEscalation || (directDeptTransfer?.matched && directDeptTransfer.explicitRequest)) {
+        const effectiveEscalation = escalation.isEscalation
+          ? escalation
+          : {
+              isEscalation: true,
+              category: "human_request" as const,
+              sentiment: "neutral" as const,
+              reason: directDeptTransfer?.handoffReason || "Transferência para setor solicitado",
+              customerReply: directDeptTransfer?.customerReply || undefined,
+            };
+        const escalationSent = await performEscalation(effectiveEscalation, combinedText, items);
         if (!escalationSent) {
           return { status: "disabled", reason: "tenant_or_conversation_blocked" };
         }
-        return { status: "sent", reason: `escalated_${escalation.category || "human"}` };
+        return { status: "sent", reason: `escalated_${effectiveEscalation.category || "human"}` };
       }
 
       // 9. Operating hours check (respecting basic vs advanced hours)
@@ -825,11 +878,20 @@ export async function processWebhook(
         let aiCommittedHandoff = commercialGuardHandedOff;
         if (!aiCommittedHandoff && detectAssistantHandoffCommitment(answer)) {
           aiCommittedHandoff = true;
+          const aiRouted = resolveDepartmentForRouting({
+            text: `${combinedText}\n${answer}`,
+            operators: teamOperators,
+            forceHandoff: true,
+          });
+          const aiHandoffReason = aiRouted.matched && aiRouted.handoffReason
+            ? aiRouted.handoffReason
+            : "IA encaminhou atendimento para equipe humana";
           const handoffConvId = await (deps.handoff ?? handoffToHuman)(
             incoming.instance,
             incoming.number,
             false,
-            "IA encaminhou atendimento para equipe humana"
+            aiHandoffReason,
+            aiRouted.operatorId
           ).catch(() => null);
           if (handoffConvId) {
             try {
@@ -837,9 +899,12 @@ export async function processWebhook(
                 `crm:escalation:${handoffConvId}`,
                 JSON.stringify({
                   category: "human_request",
-                  reason: "IA encaminhou atendimento para equipe humana",
+                  reason: aiHandoffReason,
                   sentiment: "neutral",
                   priority: "high",
+                  assignedOperatorId: aiRouted.operatorId,
+                  assignedOperatorName: aiRouted.operatorName,
+                  departmentLabel: aiRouted.departmentLabel,
                   text: combinedText.slice(0, 300),
                   timestamp: new Date().toISOString()
                 }),

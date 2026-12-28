@@ -77,14 +77,9 @@ export function resolvePlanAiTier(plan?: { id?: string; name?: string; aiTier?: 
   return "recepcionista";
 }
 
-export function resolvePlanSetupFee(plan?: { id?: string; name?: string; setupFee?: string } | null): string {
-  if (typeof plan?.setupFee === "string" && plan.setupFee.trim().length > 0) return plan.setupFee.trim();
-  const id = (plan?.id || "").toLowerCase();
-  const name = (plan?.name || "").toLowerCase();
-  if (id === "crm-trial" || name.includes("grátis") || name.includes("teste")) return "0,00";
-  if (id === "crm-enterprise" || name.includes("empresarial")) return "497,00";
-  if (id === "crm-professional" || id === "crm-business" || name.includes("profissional")) return "297,00";
-  return "197,00";
+export function resolvePlanSetupFee(_plan?: { id?: string; name?: string; setupFee?: string } | null): string {
+  // Taxa de implantação removida definitivamente: clientes pagam apenas a mensalidade/anuidade do plano.
+  return "0,00";
 }
 
 export function isPlanFairUseUnlimited(plan?: { id?: string; fairUseUnlimited?: boolean } | null): boolean {
@@ -118,13 +113,13 @@ export const COMMERCIAL_PLANS: CrmPlan[] = [
     ...base, id: "crm-trial", name: "Grátis 7 dias", price: "0,00",
     setupFee: "0,00", aiTier: "vendedora", fairUseUnlimited: false,
     quotaLimit: 50, maxOperators: 1, maxWhatsappConnections: 1,
-    description: "Conheça na prática, sem cartão de crédito e sem taxa de implantação.",
+    description: "Conheça na prática por 7 dias, sem cartão de crédito.",
     features: [...PROFESSIONAL_FEATURES],
-    featureBullets: ["7 dias de acesso gratuito", "IA Vendedora em modo demonstração", "1 WhatsApp conectado", "1 operador", "Base de conhecimento e transferência para humano", "Etiquetas e funil de vendas", "Sem taxa de implantação", "Sem cartão de crédito"]
+    featureBullets: ["7 dias de acesso gratuito", "Recursos do plano escolhido", "1 WhatsApp conectado", "1 operador", "Base de conhecimento e transferência para humano", "Sem cartão de crédito"]
   },
   {
     ...base, id: "crm-essential", name: "Essencial", price: "79,80",
-    setupFee: "197,00", aiTier: "recepcionista", fairUseUnlimited: true,
+    setupFee: "0,00", aiTier: "recepcionista", fairUseUnlimited: true,
     quotaLimit: 300, maxOperators: 2, maxWhatsappConnections: 1,
     description: "Estrutura ideal para automatizar o atendimento 24h com IA Recepcionista.",
     features: [...ESSENTIAL_FEATURES],
@@ -132,7 +127,7 @@ export const COMMERCIAL_PLANS: CrmPlan[] = [
   },
   {
     ...base, id: "crm-professional", name: "Profissional", price: "139,90",
-    setupFee: "297,00", aiTier: "vendedora", fairUseUnlimited: true,
+    setupFee: "0,00", aiTier: "vendedora", fairUseUnlimited: true,
     quotaLimit: 1000, maxOperators: 10, maxWhatsappConnections: 3,
     isPopular: true, description: "Para equipes que querem vender mais com IA Vendedora e funil completo.",
     features: [...PROFESSIONAL_FEATURES],
@@ -140,7 +135,7 @@ export const COMMERCIAL_PLANS: CrmPlan[] = [
   },
   {
     ...base, id: "crm-enterprise", name: "Empresarial", price: "298,00",
-    setupFee: "497,00", aiTier: "completa", fairUseUnlimited: true,
+    setupFee: "0,00", aiTier: "completa", fairUseUnlimited: true,
     quotaLimit: 1400, maxOperators: 20, maxWhatsappConnections: 5,
     description: "Operação multi-equipe com IA Completa + Gestão e acompanhamento dedicado.",
     features: [...ENTERPRISE_FEATURES],

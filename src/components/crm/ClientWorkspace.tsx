@@ -2276,13 +2276,31 @@ export default function ClientWorkspace({
     }
   }
 
-  async function handleAddOperator(name: string, email: string, role: string, password?: string, allowedTabs?: string[] | null) {
+  async function handleAddOperator(
+    name: string,
+    email: string,
+    role: string,
+    password?: string,
+    allowedTabs?: string[] | null,
+    department?: string,
+    departmentLabel?: string
+  ) {
     try {
       const res = await fetch("/api/crm/operator/features", {
         method: "POST",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ tenantId: tenant, action: "add_operator", name, email, role, password, allowedTabs })
+        body: JSON.stringify({
+          tenantId: tenant,
+          action: "add_operator",
+          name,
+          email,
+          role,
+          password,
+          allowedTabs,
+          department,
+          departmentLabel,
+        })
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) return { ok: false, message: json.message || "Falha ao adicionar operador." };
@@ -2294,20 +2312,36 @@ export default function ClientWorkspace({
     }
   }
 
-  async function handleUpdateOperatorRole(operatorId: string, role: string, allowedTabs?: string[] | null) {
+  async function handleUpdateOperatorRole(
+    operatorId: string,
+    role: string,
+    allowedTabs?: string[] | null,
+    name?: string,
+    department?: string,
+    departmentLabel?: string
+  ) {
     try {
       const res = await fetch("/api/crm/operator/features", {
         method: "POST",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ tenantId: tenant, action: "update_operator", operatorId, role, allowedTabs })
+        body: JSON.stringify({
+          tenantId: tenant,
+          action: "update_operator",
+          operatorId,
+          role,
+          allowedTabs,
+          name,
+          department,
+          departmentLabel,
+        })
       });
       const json = await res.json().catch(() => ({}));
-      if (!res.ok) return { ok: false, message: json.message || "Falha ao atualizar a função do atendente." };
+      if (!res.ok) return { ok: false, message: json.message || "Falha ao atualizar dados do atendente." };
       if (Array.isArray(json.teamOperators)) setTeamOperators(json.teamOperators);
-      return { ok: true, message: "Função e permissões atualizadas com sucesso!" };
+      return { ok: true, message: "Nome, setor e permissões atualizados com sucesso!" };
     } catch {
-      return { ok: false, message: "Erro de conexão ao atualizar a função." };
+      return { ok: false, message: "Erro de conexão ao atualizar operador." };
     }
   }
 
@@ -6178,6 +6212,23 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                                     🏷️ {contactTag.name}
                                   </span>
                                 )}
+                                {c.assigned_to && (() => {
+                                  const assignedOp = teamOperators.find(o => o.id === c.assigned_to);
+                                  if (!assignedOp) return null;
+                                  return (
+                                    <span style={{
+                                      fontSize: "10px",
+                                      padding: "2px 7px",
+                                      borderRadius: "6px",
+                                      fontWeight: 800,
+                                      background: "#f5f3ff",
+                                      color: "#5b21b6",
+                                      border: "1px solid #c4b5fd"
+                                    }}>
+                                      👤 {assignedOp.name}{assignedOp.departmentLabel ? ` · ${assignedOp.departmentLabel}` : ""}
+                                    </span>
+                                  );
+                                })()}
                                 {stage === "waiting_human" ? (
                                   <span style={{
                                     fontSize: "10px",

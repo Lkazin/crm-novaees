@@ -63,14 +63,9 @@ export function calculateCheckoutBreakdown(params: {
   includeSetupFee: boolean;
 }): CheckoutQuoteBreakdown {
   const quote = billingQuote(params.price, params.billingCycle);
-  const resolvedSetupStr = resolvePlanSetupFee({
-    id: params.planId,
-    name: params.planName,
-    setupFee: params.setupFee,
-  });
-  const rawSetupCents = parseBrlToCents(resolvedSetupStr);
-  const setupFeeCents = params.includeSetupFee ? rawSetupCents : 0;
-  const totalDueTodayCents = quote.billingAmountCents + setupFeeCents;
+  // Taxa de implantação removida definitivamente: primeira cobrança = somente valor do plano.
+  const setupFeeCents = 0;
+  const totalDueTodayCents = quote.billingAmountCents;
 
   return {
     planId: params.planId,
@@ -79,11 +74,11 @@ export function calculateCheckoutBreakdown(params: {
     monthlyPriceCents: quote.monthlyEquivalentCents,
     recurringAmountCents: quote.billingAmountCents,
     setupFeeCents,
-    includeSetupFee: params.includeSetupFee && rawSetupCents > 0,
+    includeSetupFee: false,
     totalDueTodayCents,
     monthlyPriceFormatted: formatCentsToBrl(quote.monthlyEquivalentCents),
     recurringAmountFormatted: formatCentsToBrl(quote.billingAmountCents),
-    setupFeeFormatted: formatCentsToBrl(setupFeeCents),
+    setupFeeFormatted: "0,00",
     totalDueTodayFormatted: formatCentsToBrl(totalDueTodayCents),
     totalDueTodayBrl: Number((totalDueTodayCents / 100).toFixed(2)),
     recurringAmountBrl: Number((quote.billingAmountCents / 100).toFixed(2)),

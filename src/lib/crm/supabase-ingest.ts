@@ -2,6 +2,7 @@ import "server-only";
 import type { Incoming } from "@/lib/agent/parse";
 import { ensureRedisReady } from "./plans";
 import { buildBrPhoneVariants } from "./chat-sync";
+import { resolveDepartmentForRouting, type RoutableOperator } from "./department-routing";
 
 function buildPhoneFilter(phone: string): string {
   const variants = buildBrPhoneVariants(phone);
@@ -398,7 +399,64 @@ export async function fetchConversationContext(instance: string, phone: string, 
   }
 }
 
-export async function handoffToHuman(instance: string, phone: string, _isUrgent = false, reason = "Solicitação de atendimento humano"): Promise<string | null> {
+const UUID_OP_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export async function fetchTenantRoutableOperators(instance: string): Promise<RoutableOperator[]> {
+  if (!isIngestEnabled(instance)) return [];
+  try {
+    const channel = await resolveChannelForInstance(instance);
+    if (!channel) return [];
+    const t = channel.tenant_id;
+
+    const [settingsRows, memberships] = await Promise.all([
+      db<Array<{ business_description?: string | null }>>(
+        "crm_tenant_settings",
+        `?select=business_description&tenant_id=eq.${t}&limit=1`,
+        "GET"
+      ).catch(() => []),
+      db<Array<{ user_id: string; role: string }>>(
+        "crm_tenant_memberships",
+        `?select=user_id,role&tenant_id=eq.${t}&is_active=eq.true`,
+        "GET"
+      ).catch(() => []),
+    ]);
+
+    const rawDesc = settingsRows[0]?.business_description;
+    let storedOps: Array<Record<string, unknown>> = [];
+    if (rawDesc && rawDesc.trim().startsWith("{")) {
+      try {
+        const parsed = JSON.parse(rawDesc) as { teamOperators?: unknown };
+        if (Array.isArray(parsed.teamOperators)) {
+          storedOps = parsed.teamOperators as Array<Record<string, unknown>>;
+        }
+      } catch {}
+    }
+
+    const activeIds = new Set(memberships.map((m) => m.user_id));
+    const roleMap = new Map(memberships.map((m) => [m.user_id, m.role]));
+
+    return storedOps
+      .filter((op) => typeof op.id === "string" && activeIds.has(op.id) && op.status !== "revoked")
+      .map((op) => ({
+        id: String(op.id),
+        name: typeof op.name === "string" && op.name.trim() ? op.name.trim() : "Operador",
+        role: roleMap.get(String(op.id)) || (typeof op.role === "string" ? op.role : "agent"),
+        status: "active",
+        department: typeof op.department === "string" ? op.department : "geral",
+        departmentLabel: typeof op.departmentLabel === "string" ? op.departmentLabel : undefined,
+      }));
+  } catch {
+    return [];
+  }
+}
+
+export async function handoffToHuman(
+  instance: string,
+  phone: string,
+  _isUrgent = false,
+  reason = "Solicitação de atendimento humano",
+  assignedToOverride?: string | null
+): Promise<string | null> {
   // Retain the positional flag for callers; escalation currently uses the reason only.
   void _isUrgent;
   if (!isIngestEnabled(instance)) return null;
@@ -417,10 +475,33 @@ export async function handoffToHuman(instance: string, phone: string, _isUrgent 
     if (!threads.length) return null;
     const conv = threads[0];
 
+    let resolvedAssignedTo: string | null =
+      assignedToOverride && UUID_OP_RE.test(assignedToOverride) ? assignedToOverride : null;
+    let finalReason = reason;
+
+    if (!resolvedAssignedTo) {
+      try {
+        const ops = await fetchTenantRoutableOperators(instance);
+        if (ops.length > 0) {
+          const routed = resolveDepartmentForRouting({
+            text: reason,
+            operators: ops,
+            forceHandoff: true,
+          });
+          if (routed.matched && routed.operatorId && UUID_OP_RE.test(routed.operatorId)) {
+            resolvedAssignedTo = routed.operatorId;
+            if (routed.handoffReason && !finalReason.includes(routed.operatorName || "")) {
+              finalReason = `${routed.handoffReason} · ${reason}`;
+            }
+          }
+        }
+      } catch {}
+    }
+
     await db("crm_conversations", "?id=eq." + conv.id, "PATCH", {
       mode: "human",
       status: "pending",
-      assigned_to: null,
+      assigned_to: resolvedAssignedTo,
       last_message_at: new Date().toISOString(),
       updated_at: new Date().toISOString()
     });
@@ -430,7 +511,7 @@ export async function handoffToHuman(instance: string, phone: string, _isUrgent 
       conversation_id: conv.id,
       requested_by: "customer",
       status: "pending",
-      reason: reason.slice(0, 500)
+      reason: finalReason.slice(0, 500)
     });
 
     return conv.id;

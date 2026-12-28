@@ -258,7 +258,7 @@ it("offers only the four current plans in the default catalog", () => {
   assert.deepEqual(ALL_DEFAULT_PLANS.map(p => p.id), ["crm-trial", "crm-essential", "crm-professional", "crm-enterprise"]);
 });
 
-it("define níveis de inteligência de IA, taxa de implantação editável e modo Uso Justo nos planos oficiais", () => {
+it("define níveis de inteligência de IA, isenção de taxa de implantação e modo Uso Justo nos planos oficiais", () => {
   const essential = ALL_DEFAULT_PLANS.find(p => p.id === "crm-essential")!;
   const professional = ALL_DEFAULT_PLANS.find(p => p.id === "crm-professional")!;
   const enterprise = ALL_DEFAULT_PLANS.find(p => p.id === "crm-enterprise")!;
@@ -268,16 +268,16 @@ it("define níveis de inteligência de IA, taxa de implantação editável e mod
   assert.equal(professional.aiTier, "vendedora");
   assert.equal(enterprise.aiTier, "completa");
   assert.equal(trial.setupFee, "0,00");
-  assert.ok(essential.setupFee && essential.setupFee !== "0,00");
-  assert.ok(professional.setupFee && professional.setupFee !== "0,00");
-  assert.ok(enterprise.setupFee && enterprise.setupFee !== "0,00");
+  assert.equal(essential.setupFee, "0,00");
+  assert.equal(professional.setupFee, "0,00");
+  assert.equal(enterprise.setupFee, "0,00");
   assert.equal(essential.fairUseUnlimited, true);
   assert.equal(professional.fairUseUnlimited, true);
   assert.equal(enterprise.fairUseUnlimited, true);
 
-  // Taxa de implantação editada pelo Master deve ser preservada na normalização
+  // Taxa de implantação removida definitivamente: normalização sempre mantém 0,00 e preserva aiTier
   const edited = normalizeCatalogPlan({ ...professional, setupFee: "350,00", aiTier: "completa" });
-  assert.equal(edited.setupFee, "350,00");
+  assert.equal(edited.setupFee, "0,00");
   assert.equal(edited.aiTier, "completa");
 
   // Escadinha real de recursos 6 -> 14 -> 18 entre Essencial, Profissional e Empresarial

@@ -47,7 +47,7 @@ const MASTER_SECTIONS: Record<MasterSection, { title: string; description: strin
   clients: { title: "Empresas & Clientes", description: "Gerencie empresas/lojas, clientes responsáveis e logins de acesso em um só lugar." },
   customers: { title: "Empresas & Clientes", description: "Cadastre, edite e consulte os dados comerciais dos clientes responsáveis." },
   users: { title: "Empresas & Clientes", description: "Crie e gerencie logins de acesso, senhas e permissões vinculados às empresas." },
-  plans: { title: "Planos & Níveis de IA", description: "Planos estruturais (Essencial, Profissional e Empresarial), níveis de inteligência da IA, taxa de implantação editável e recursos." },
+  plans: { title: "Planos & Níveis de IA", description: "Planos estruturais (Essencial, Profissional e Empresarial), níveis de inteligência da IA, mensalidade e recursos." },
   kpis: { title: "Faturamento & Métricas", description: "Acompanhe receitas, mensalidades, despesas e indicadores das empresas." },
   receipts: { title: "Comprovantes & Pagamentos", description: "Clique em qualquer cliente para ver o que já pagou, o que falta pagar, baixar comprovantes ou enviar direto no WhatsApp." },
   providers: { title: "Provedores de IA", description: "Defina os modelos principal e reserva das lojas e acesse o roteador OmniRoute." },

@@ -5,6 +5,7 @@ import Redis from "ioredis";
 import { isAllowedOrigin, privateJson } from "@/lib/crm/supabase-server";
 import { ensureRedisReady, getEffectiveTenantPlan, requireTenantFeature, getMasterPlans, getMasterPixConfig, getRedis, RECHARGE_PACKAGES, DEFAULT_QUICK_REPLIES, type MessageRechargeItem } from "@/lib/crm/plans";
 import { getBrazilMonthKey } from "@/lib/agent/processor";
+import { normalizeDepartmentInput } from "@/lib/crm/department-routing";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -167,11 +168,14 @@ export async function GET(request: NextRequest) {
       const allowedTabs = Array.isArray(m.allowed_tabs)
         ? normalizeOperatorTabs(m.allowed_tabs, m.role)
         : normalizeOperatorTabs(meta.allowedTabs, m.role);
+      const dep = normalizeDepartmentInput(meta.department, meta.departmentLabel);
       return {
         id: m.user_id,
         name: idx === 0 ? "Operador Principal" : "Operador #" + (idx + 1),
         email: "—",
         ...meta,
+        department: dep.department,
+        departmentLabel: dep.departmentLabel,
         role: m.role,
         allowedTabs,
         status: "active",
@@ -798,11 +802,14 @@ export async function POST(request: NextRequest) {
           if (!rTabs.ok) throw new Error("operator_tabs_assignment_failed");
         }
 
+        const dep = normalizeDepartmentInput(body.department, body.departmentLabel);
         const newOp = {
           id: userId,
           name,
           email,
           role,
+          department: dep.department,
+          departmentLabel: dep.departmentLabel,
           allowedTabs: resolvedAllowedTabs,
           status: "active",
           createdAt: new Date().toISOString()
@@ -842,20 +849,51 @@ export async function POST(request: NextRequest) {
         }
 
         const idx = teamOperators.findIndex(o => o.id === operatorId);
+        const hasNameField = typeof body.name === "string" && body.name.trim().length > 0;
+        const cleanName = hasNameField ? String(body.name).trim().slice(0, 80) : "";
+        const hasDepartmentField = body.department !== undefined || body.departmentLabel !== undefined;
+        const normalizedDep = hasDepartmentField
+          ? normalizeDepartmentInput(body.department, body.departmentLabel)
+          : null;
+
+        if (hasNameField) {
+          try {
+            const rGetAuth = await fetch(`${url}/auth/v1/admin/users/${operatorId}`, {
+              headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey },
+              cache: "no-store",
+            });
+            const existingMeta = rGetAuth.ok
+              ? ((await rGetAuth.json()) as { user_metadata?: Record<string, unknown> })?.user_metadata || {}
+              : {};
+            await fetch(`${url}/auth/v1/admin/users/${operatorId}`, {
+              method: "PUT",
+              headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey, "Content-Type": "application/json" },
+              body: JSON.stringify({ user_metadata: { ...existingMeta, name: cleanName } }),
+            });
+          } catch {}
+        }
+
         if (idx >= 0) {
           teamOperators[idx].role = role;
-          if (typeof body.name === "string" && body.name.trim()) {
-            teamOperators[idx].name = body.name.trim();
+          if (cleanName) {
+            teamOperators[idx].name = cleanName;
+          }
+          if (normalizedDep) {
+            teamOperators[idx].department = normalizedDep.department;
+            teamOperators[idx].departmentLabel = normalizedDep.departmentLabel;
           }
           if (hasAllowedTabsField) {
             teamOperators[idx].allowedTabs = resolvedAllowedTabs;
           }
         } else {
+          const fallbackDep = normalizedDep ?? normalizeDepartmentInput(undefined, undefined);
           teamOperators.push({
             id: operatorId,
-            name: typeof body.name === "string" && body.name.trim() ? body.name.trim() : "Operador",
+            name: cleanName || "Operador",
             email: "—",
             role,
+            department: fallbackDep.department,
+            departmentLabel: fallbackDep.departmentLabel,
             allowedTabs: resolvedAllowedTabs ?? normalizeOperatorTabs(undefined, role),
             status: "active",
             createdAt: new Date().toISOString(),

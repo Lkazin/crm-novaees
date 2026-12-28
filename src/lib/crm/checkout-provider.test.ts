@@ -9,7 +9,7 @@ import {
   computeNextCycleDate,
 } from "./checkout-provider";
 
-test("calculateCheckoutBreakdown includes one-time setupFee on first activation and excludes on upgrade", () => {
+test("calculateCheckoutBreakdown charges only the plan price with zero setupFee", () => {
   const firstMonthly = calculateCheckoutBreakdown({
     planId: "crm-professional",
     planName: "Profissional",
@@ -19,10 +19,10 @@ test("calculateCheckoutBreakdown includes one-time setupFee on first activation 
     includeSetupFee: true,
   });
   assert.equal(firstMonthly.recurringAmountCents, 13990);
-  assert.equal(firstMonthly.setupFeeCents, 29700);
-  assert.equal(firstMonthly.totalDueTodayCents, 43690);
-  assert.equal(firstMonthly.totalDueTodayBrl, 436.9);
-  assert.equal(firstMonthly.includeSetupFee, true);
+  assert.equal(firstMonthly.setupFeeCents, 0);
+  assert.equal(firstMonthly.totalDueTodayCents, 13990);
+  assert.equal(firstMonthly.totalDueTodayBrl, 139.9);
+  assert.equal(firstMonthly.includeSetupFee, false);
 
   const upgradeMonthly = calculateCheckoutBreakdown({
     planId: "crm-enterprise",
@@ -37,7 +37,7 @@ test("calculateCheckoutBreakdown includes one-time setupFee on first activation 
   assert.equal(upgradeMonthly.includeSetupFee, false);
 });
 
-test("calculateCheckoutBreakdown applies 20% discount on annual cycle plus setupFee", () => {
+test("calculateCheckoutBreakdown applies 20% discount on annual cycle with zero setupFee", () => {
   const annual = calculateCheckoutBreakdown({
     planId: "crm-essential",
     planName: "Essencial",
@@ -46,11 +46,11 @@ test("calculateCheckoutBreakdown applies 20% discount on annual cycle plus setup
     billingCycle: "annual",
     includeSetupFee: true,
   });
-  // 20% off 100,00 = 80,00/month * 12 = 960,00 + 197,00 setup = 1157,00
+  // 20% off 100,00 = 80,00/month * 12 = 960,00 (no setup fee)
   assert.equal(annual.monthlyPriceCents, 8000);
   assert.equal(annual.recurringAmountCents, 96000);
-  assert.equal(annual.setupFeeCents, 19700);
-  assert.equal(annual.totalDueTodayCents, 115700);
+  assert.equal(annual.setupFeeCents, 0);
+  assert.equal(annual.totalDueTodayCents, 96000);
 });
 
 test("buildCrmExternalReference & parseCrmExternalReference isolate CRM payments from Novaes Connect", () => {

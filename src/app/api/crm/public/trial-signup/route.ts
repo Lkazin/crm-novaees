@@ -239,11 +239,18 @@ export async function POST(request: NextRequest) {
     const trialStartedAt = new Date().toISOString();
     const trialExpiresAt = new Date(Date.now() + 7 * 86400000).toISOString();
     const privateAccessSlug = randomBytes(12).toString("hex");
+    const chosenTrialPlanId =
+      interestedPlan === "crm-essential" ||
+      interestedPlan === "crm-professional" ||
+      interestedPlan === "crm-enterprise"
+        ? interestedPlan
+        : undefined;
     const planMeta: StoredTenantConfig & Record<string, unknown> = {
       privateAccessSlug,
       plan: {
         isTrial: true,
         planId: "crm-trial",
+        ...(chosenTrialPlanId ? { trialTargetPlanId: chosenTrialPlanId } : {}),
         name: TRIAL_PLAN.name,
         price: "0,00",
         quotaLimit: TRIAL_PLAN.quotaLimit,
@@ -281,7 +288,9 @@ export async function POST(request: NextRequest) {
       termsAcceptance: {
         accepted: true,
         acceptedAt: trialStartedAt,
-        version: "2026-lgpd-v1",
+        version: "2026-lgpd-v2",
+        marketingConsent: body.marketingConsent === true,
+        marketingConsentAt: body.marketingConsent === true ? trialStartedAt : null,
       },
     };
 

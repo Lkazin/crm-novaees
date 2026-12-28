@@ -1,5 +1,6 @@
 "use client";
 import { AI_USAGE_DESCRIPTION, RECHARGE_DESCRIPTION } from "@/lib/crm/commercial-catalog";
+import { OPERATOR_DEPARTMENTS, getDepartmentLabel } from "@/lib/crm/department-routing";
 import React, { useState } from "react";
 import { Copy,
   Smartphone, LockKeyhole, CheckCircle2, Sparkles, Users, UserPlus, Trash2,
@@ -58,6 +59,8 @@ export type TeamOperatorItem = {
   name: string;
   email: string;
   role: "admin" | "agent" | "viewer";
+  department?: string;
+  departmentLabel?: string;
   allowedTabs?: string[] | null;
   status: "active" | "revoked";
   createdAt: string;
@@ -90,23 +93,26 @@ export function CommercialPlansComparison({plans,featureStates,currentPlanId,onR
   plans: CommercialPlanItem[]; featureStates: Record<string,FeatureStateItem>; currentPlanId?: string;
   onRequestUpgrade: (plan:string,reason:string)=>void;
 }) {
-  return <section className="op-card" aria-labelledby="commercial-plans-heading">
-    <h3 id="commercial-plans-heading">Escolha seu plano</h3>
-    <p style={{color: "var(--crm-muted)"}}>Grátis 7 dias, Essencial, Profissional e Empresarial. Cobrança mensal, com limites claros.</p>
-    {!plans.length ? <p role="status">O catálogo está indisponível. Tente novamente antes de solicitar uma mudança.</p> :
+  return <section className="op-card" aria-labelledby="commercial-plans-heading" style={{color:"#0f172a"}}>
+    <h3 id="commercial-plans-heading" style={{color:"#0f172a",fontSize:21,fontWeight:900,margin:"0 0 6px"}}>Escolha seu plano</h3>
+    <p style={{color:"#1e293b",fontSize:14,margin:"0 0 18px",fontWeight:500}}>Grátis 7 dias, Essencial, Profissional e Empresarial. Pague somente a mensalidade, sem taxa de implantação e com recursos claros por plano.</p>
+    {!plans.length ? <p role="status" style={{color:"#0f172a"}}>O catálogo está indisponível. Tente novamente antes de solicitar uma mudança.</p> :
       <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,235px),1fr))",gap:16}}>
-        {plans.map(plan => <article key={plan.id} data-testid={`commercial-plan-${plan.id}`} style={{padding:20,border:plan.id === "crm-professional" ? "2px solid #8b5cf6" : "1px solid #514163",borderRadius:14,display:"flex",flexDirection:"column",gap:12,background:plan.id === "crm-professional" ? "rgba(139,92,246,0.07)" : "transparent"}}>
-          {plan.id === "crm-professional" && <span style={{color: "var(--crm-muted)",fontWeight:800,fontSize:12}}>MAIS POPULAR</span>}
-          <h4 style={{fontSize:19,margin:0}}>{plan.name}</h4>
-          <strong style={{fontSize:28}}>R$ {plan.price}<small style={{fontSize:12,fontWeight:400}}>{plan.isTrial ? " /7 dias" : "/mês"}</small></strong>
-          <p style={{margin:0,fontSize:13}}>{plan.quotaLimit.toLocaleString("pt-BR")} respostas da IA {plan.isTrial ? "no teste" : "por mês"}<br />{plan.maxWhatsappConnections} WhatsApp(s) · {plan.maxOperators} acesso(s), incluindo o titular</p>
-          <ul style={{paddingLeft:18,fontSize:12,lineHeight:1.8}}>{Object.values(featureStates).map(feature => <li key={feature.id} style={{color:plan.features.includes(feature.id)?"#e9dcf7":"#8e87a2"}}>{plan.features.includes(feature.id) ? "✓ " : "— "}{feature.name}</li>)}</ul>
-          <p style={{fontSize:12}}>{plan.id === "crm-enterprise" ? "Suporte prioritário + auxílio na configuração" : plan.id === "crm-professional" ? "Suporte prioritário" : "Suporte padrão"}</p>
-          {currentPlanId === plan.id ? <strong style={{marginTop:"auto",color:"var(--crm-success)"}}>Seu plano atual</strong> : plan.isTrial ? <p style={{fontSize:12,marginTop:"auto"}}>Teste inicial de 7 dias, sem cartão de crédito.</p> : <button type="button" className="op-primary" style={{marginTop:"auto",...(plan.id === "crm-professional" ? {background:"linear-gradient(110deg,#7c3aed,#2563eb)"} : {})}} onClick={()=>onRequestUpgrade(plan.id,`Interesse no plano ${plan.name}`)}>Escolher {plan.name}</button>}
+        {plans.map(plan => <article key={plan.id} data-testid={`commercial-plan-${plan.id}`} style={{padding:20,border:plan.id === "crm-professional" ? "2px solid #7c3aed" : "1px solid #cbd5e1",borderRadius:14,display:"flex",flexDirection:"column",gap:12,background:plan.id === "crm-professional" ? "#faf5ff" : "#ffffff",color:"#0f172a"}}>
+          {plan.id === "crm-professional" && <span style={{color:"#6d28d9",fontWeight:800,fontSize:11.5,letterSpacing:"0.4px"}}>MAIS POPULAR</span>}
+          <h4 style={{fontSize:19,margin:0,color:"#0f172a",fontWeight:900}}>{plan.name}</h4>
+          <strong style={{fontSize:28,color:"#0f172a",fontWeight:900}}>R$ {plan.price}<small style={{fontSize:13,fontWeight:600,color:"#1e293b"}}>{plan.isTrial ? " /7 dias" : "/mês"}</small></strong>
+          <p style={{margin:0,fontSize:13,color:"#0f172a",fontWeight:600,lineHeight:1.45}}>{plan.quotaLimit.toLocaleString("pt-BR")} respostas da IA {plan.isTrial ? "no teste" : "por mês"}<br />{plan.maxWhatsappConnections} WhatsApp(s) · {plan.maxOperators} acesso(s), incluindo o titular</p>
+          <ul style={{paddingLeft:16,margin:0,fontSize:12.5,lineHeight:1.75,listStyle:"none"}}>{Object.values(featureStates).map(feature => {
+            const included = plan.features.includes(feature.id);
+            return <li key={feature.id} style={{color:included ? "#0f172a" : "#475569",fontWeight:included ? 700 : 400,textDecoration:included ? "none" : "line-through",opacity:included ? 1 : 0.78}}><span style={{color:included ? "#059669" : "#94a3b8",fontWeight:900,marginRight:6}}>{included ? "✓" : "✕"}</span>{feature.name}</li>;
+          })}</ul>
+          <p style={{fontSize:12.5,color:"#0f172a",fontWeight:600,margin:0}}>{plan.id === "crm-enterprise" ? "Suporte prioritário + auxílio na configuração" : plan.id === "crm-professional" ? "Suporte prioritário" : "Suporte padrão"}</p>
+          {currentPlanId === plan.id ? <strong style={{marginTop:"auto",color:"#047857",fontSize:13.5}}>✓ Seu plano atual</strong> : plan.isTrial ? <p style={{fontSize:12.5,marginTop:"auto",color:"#1e293b",fontWeight:600}}>Teste inicial de 7 dias, sem cartão de crédito.</p> : <button type="button" className="op-primary" style={{marginTop:"auto",...(plan.id === "crm-professional" ? {background:"linear-gradient(110deg,#7c3aed,#2563eb)"} : {})}} onClick={()=>onRequestUpgrade(plan.id,`Interesse no plano ${plan.name}`)}>Escolher {plan.name}</button>}
         </article>)}
       </div>}
-    <p style={{marginTop:20}}><strong>{RECHARGE_DESCRIPTION}</strong></p>
-    <p style={{fontSize:12,color: "var(--crm-muted)"}}>{AI_USAGE_DESCRIPTION} Os limites de operadores incluem o titular.</p>
+    <p style={{marginTop:20,color:"#0f172a"}}><strong>{RECHARGE_DESCRIPTION}</strong></p>
+    <p style={{fontSize:12.5,color:"#1e293b",fontWeight:500}}>{AI_USAGE_DESCRIPTION} Os limites de operadores incluem o titular.</p>
   </section>;
 }
 
@@ -128,10 +134,10 @@ export function commercialPlanId(value: string): string {
 
 export function FeatureUnavailable({feature, onUpgrade}: {feature?:FeatureStateItem;onUpgrade?:(plan:string,reason:string)=>void}) {
   const locked = feature?.state === "locked_by_plan";
-  return <div role="status" className="op-card" style={{padding:"16px",border:"1px dashed #615477"}}>
-    <strong>{feature?.state === "maintenance" ? "Recurso em manutenção" : feature?.state === "suspended" ? "Recurso suspenso" : locked ? "Recurso bloqueado pelo plano" : "Permissão indisponível"}</strong>
-    <p>{feature?.reason || (locked ? `Disponível no plano ${feature.minPlanName}.` : "Não foi possível confirmar a permissão para este recurso.")}</p>
-    {locked && onUpgrade && <button type="button" className="op-primary" onClick={()=>onUpgrade(feature.minPlanId,feature.name)}>Solicitar {feature.minPlanName}</button>}
+  return <div role="status" className="op-card" style={{padding:"16px",border:"1.5px dashed #7c3aed",background:"#faf5ff",color:"#0f172a"}}>
+    <strong style={{color:"#0f172a",display:"block",marginBottom:4}}>{feature?.state === "maintenance" ? "Recurso em manutenção" : feature?.state === "suspended" ? "Recurso suspenso" : locked ? "🔒 Recurso bloqueado pelo plano" : "Permissão indisponível"}</strong>
+    <p style={{color:"#1e293b",margin:"0 0 10px",fontSize:13.5}}>{feature?.reason || (locked ? `Disponível a partir do plano ${feature.minPlanName}.` : "Não foi possível confirmar a permissão para este recurso.")}</p>
+    {locked && onUpgrade && <button type="button" className="op-primary" onClick={()=>onUpgrade(feature.minPlanId,feature.name)}>Fazer upgrade para {feature.minPlanName}</button>}
   </div>;
 }
 
@@ -634,8 +640,23 @@ export function TeamOperatorsSection({
   isSuspended: boolean;
   ownerEmail?: string;
   ownerName?: string;
-  onAddOperator: (name: string, email: string, role: string, password?: string, allowedTabs?: string[] | null) => Promise<{ ok: boolean; message?: string }>;
-  onUpdateOperatorRole?: (operatorId: string, role: string, allowedTabs?: string[] | null) => Promise<{ ok: boolean; message?: string }>;
+  onAddOperator: (
+    name: string,
+    email: string,
+    role: string,
+    password?: string,
+    allowedTabs?: string[] | null,
+    department?: string,
+    departmentLabel?: string
+  ) => Promise<{ ok: boolean; message?: string }>;
+  onUpdateOperatorRole?: (
+    operatorId: string,
+    role: string,
+    allowedTabs?: string[] | null,
+    name?: string,
+    department?: string,
+    departmentLabel?: string
+  ) => Promise<{ ok: boolean; message?: string }>;
   onRevokeOperator: (operatorId: string) => Promise<void>;
   onRequestUpgrade: (targetPlan: string, reason: string) => void;
 }) {
@@ -645,15 +666,20 @@ export function TeamOperatorsSection({
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [role, setRole] = useState("agent");
+  const [department, setDepartment] = useState("geral");
+  const [customDepartment, setCustomDepartment] = useState("");
   const [accessMode, setAccessMode] = useState<"whatsapp_only" | "custom">("whatsapp_only");
   const [customTabs, setCustomTabs] = useState<string[]>(["atendimentos"]);
   const [submitting, setSubmitting] = useState(false);
   const [notice, setNotice] = useState("");
   const [err, setErr] = useState("");
 
-  // Edit Role Modal state
+  // Edit Operator Modal state (Name + Department + Role + Permissions)
   const [editRoleModalOpen, setEditRoleModalOpen] = useState(false);
   const [selectedOpToEdit, setSelectedOpToEdit] = useState<TeamOperatorItem | null>(null);
+  const [editName, setEditName] = useState("");
+  const [editDepartment, setEditDepartment] = useState("geral");
+  const [editCustomDepartment, setEditCustomDepartment] = useState("");
   const [newRole, setNewRole] = useState("agent");
   const [editAccessMode, setEditAccessMode] = useState<"whatsapp_only" | "custom">("whatsapp_only");
   const [editCustomTabs, setEditCustomTabs] = useState<string[]>(["atendimentos"]);
@@ -702,18 +728,33 @@ export function TeamOperatorsSection({
       return;
     }
     const allowedTabsToSend = expandAllowedTabsForSubmit(accessMode, customTabs);
+    const chosenDept = department === "__custom__" ? customDepartment.trim() || "geral" : department;
+    const chosenDeptLabel =
+      department === "__custom__"
+        ? customDepartment.trim() || "Atendimento Geral"
+        : getDepartmentLabel(department);
     setSubmitting(true);
     try {
-      const res = await onAddOperator(name.trim(), email.trim(), role, password, allowedTabsToSend);
+      const res = await onAddOperator(
+        name.trim(),
+        email.trim(),
+        role,
+        password,
+        allowedTabsToSend,
+        chosenDept,
+        chosenDeptLabel
+      );
       if (res.ok) {
         setName("");
         setEmail("");
         setPassword("");
         setRole("agent");
+        setDepartment("geral");
+        setCustomDepartment("");
         setAccessMode("whatsapp_only");
         setCustomTabs(["atendimentos"]);
         setModalOpen(false);
-        setNotice("Atendente convidado com sucesso! O acesso exclusivo foi criado.");
+        setNotice("Atendente convidado com sucesso! O acesso exclusivo e o setor foram salvos.");
       } else {
         setErr(res.message || "Não foi possível cadastrar o atendente.");
       }
@@ -724,20 +765,36 @@ export function TeamOperatorsSection({
 
   const handleSaveRole = async () => {
     if (!selectedOpToEdit || !onUpdateOperatorRole) return;
+    if (!editName.trim()) {
+      setErr("Informe o nome do operador.");
+      return;
+    }
     if (editAccessMode === "custom" && editCustomTabs.length === 0) {
       setErr("Selecione pelo menos uma área de acesso para o atendente.");
       return;
     }
     const allowedTabsToSend = expandAllowedTabsForSubmit(editAccessMode, editCustomTabs);
+    const chosenDept = editDepartment === "__custom__" ? editCustomDepartment.trim() || "geral" : editDepartment;
+    const chosenDeptLabel =
+      editDepartment === "__custom__"
+        ? editCustomDepartment.trim() || "Atendimento Geral"
+        : getDepartmentLabel(editDepartment);
     setUpdatingRole(true);
     try {
-      const res = await onUpdateOperatorRole(selectedOpToEdit.id, newRole, allowedTabsToSend);
+      const res = await onUpdateOperatorRole(
+        selectedOpToEdit.id,
+        newRole,
+        allowedTabsToSend,
+        editName.trim(),
+        chosenDept,
+        chosenDeptLabel
+      );
       if (res.ok) {
         setEditRoleModalOpen(false);
         setSelectedOpToEdit(null);
-        setNotice("Função e permissões do atendente atualizadas com sucesso!");
+        setNotice("Nome, setor e permissões do operador atualizados com sucesso!");
       } else {
-        setErr(res.message || "Falha ao atualizar função do atendente.");
+        setErr(res.message || "Falha ao atualizar dados do atendente.");
       }
     } finally {
       setUpdatingRole(false);
@@ -994,7 +1051,18 @@ export function TeamOperatorsSection({
                       </strong>
                       <span style={{
                         fontSize: "11px",
-                        color: op.role === "admin" ? "#f472b6" : op.role === "viewer" ? "#9ca3af" : "#c084fc",
+                        color: "#5b21b6",
+                        background: "#f5f3ff",
+                        border: "1px solid #ddd6fe",
+                        padding: "2px 9px",
+                        borderRadius: "999px",
+                        fontWeight: 800
+                      }}>
+                        🏷️ Setor: {getDepartmentLabel(op.department, op.departmentLabel)}
+                      </span>
+                      <span style={{
+                        fontSize: "11px",
+                        color: op.role === "admin" ? "#be185d" : op.role === "viewer" ? "#475569" : "#6d28d9",
                         background: "var(--crm-card-soft)",
                         padding: "2px 8px",
                         borderRadius: "6px",
@@ -1029,6 +1097,18 @@ export function TeamOperatorsSection({
                       type="button"
                       onClick={() => {
                         setSelectedOpToEdit(op);
+                        setEditName(op.name || "");
+                        const knownDept = OPERATOR_DEPARTMENTS.find(d => d.key === op.department);
+                        if (knownDept) {
+                          setEditDepartment(knownDept.key);
+                          setEditCustomDepartment("");
+                        } else if (op.departmentLabel || op.department) {
+                          setEditDepartment("__custom__");
+                          setEditCustomDepartment(op.departmentLabel || op.department || "");
+                        } else {
+                          setEditDepartment("geral");
+                          setEditCustomDepartment("");
+                        }
                         setNewRole(op.role);
                         if (effectiveTabs === null) {
                           setEditAccessMode("custom");
@@ -1043,9 +1123,9 @@ export function TeamOperatorsSection({
                         setEditRoleModalOpen(true);
                       }}
                       className="op-refresh"
-                      style={{ padding: "6px 12px", fontSize: "12px" }}
+                      style={{ padding: "6px 12px", fontSize: "12px", fontWeight: 700 }}
                     >
-                      Alterar Função
+                      ✏️ Editar Operador
                     </button>
                   )}
 
@@ -1158,6 +1238,33 @@ export function TeamOperatorsSection({
                 <small style={{ color: "var(--crm-muted)", fontSize: "11px", marginTop: "4px", display: "block" }}>
                   O atendente poderá alterar esta senha posteriormente no painel dele.
                 </small>
+              </div>
+
+              <div>
+                <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "var(--crm-ink-2)", marginBottom: "4px" }}>
+                  Setor / Departamento (para a IA transferir automaticamente)
+                </label>
+                <select
+                  value={department}
+                  onChange={e => setDepartment(e.target.value)}
+                  style={{ width: "100%", padding: "10px 14px", borderRadius: "10px", background: "var(--crm-card)", border: "1px solid var(--crm-border)", color: "var(--crm-ink)", fontSize: "13px" }}
+                >
+                  {OPERATOR_DEPARTMENTS.map(dep => (
+                    <option key={dep.key} value={dep.key}>
+                      {dep.label} — {dep.description}
+                    </option>
+                  ))}
+                  <option value="__custom__">Outro setor personalizado...</option>
+                </select>
+                {department === "__custom__" && (
+                  <input
+                    type="text"
+                    placeholder="Digite o nome do setor (Ex: Cozinha, Ortopedia, Cobrança)"
+                    value={customDepartment}
+                    onChange={e => setCustomDepartment(e.target.value)}
+                    style={{ width: "100%", marginTop: "8px", padding: "10px 14px", borderRadius: "10px", background: "var(--crm-card)", border: "1px solid var(--crm-border)", color: "var(--crm-ink)", fontSize: "13px" }}
+                  />
+                )}
               </div>
 
               <div>
@@ -1303,21 +1410,66 @@ export function TeamOperatorsSection({
         }}>
           <div className="op-card" style={{ maxWidth: "520px", width: "100%", maxHeight: "90vh", overflowY: "auto", background: "var(--crm-card)", border: "1px solid rgba(139, 92, 246, 0.35)", borderRadius: "20px", padding: "24px", display: "flex", flexDirection: "column", gap: "16px", boxShadow: "0 20px 50px rgba(0, 0, 0, 0.7)" }}>
             <h3 style={{ margin: 0, fontSize: "17px", color: "var(--crm-ink)" }}>
-              Alterar Função — {selectedOpToEdit.name}
+              Editar Operador — {selectedOpToEdit.name}
             </h3>
             <p style={{ margin: 0, fontSize: "13px", color: "var(--crm-ink-2)" }}>
-              Selecione o nível de permissão e as áreas liberadas no painel da sua loja:
+              Edite o nome, o setor para roteamento automático da IA, a função e as áreas liberadas:
             </p>
 
-            <select
-              value={newRole}
-              onChange={e => setNewRole(e.target.value)}
-              style={{ width: "100%", padding: "10px 14px", borderRadius: "10px", background: "var(--crm-card)", border: "1px solid var(--crm-border)", color: "var(--crm-ink)", fontSize: "13px" }}
-            >
-              <option value="agent">Atendente Comercial (Atende conversas e assume clientes)</option>
-              <option value="admin">Supervisor (Pode visualizar todas as conversas e relatórios)</option>
-              <option value="viewer">Visualizador (Somente leitura)</option>
-            </select>
+            <div>
+              <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "var(--crm-ink-2)", marginBottom: "4px" }}>
+                Nome do Operador
+              </label>
+              <input
+                type="text"
+                value={editName}
+                onChange={e => setEditName(e.target.value)}
+                placeholder="Ex: Julia"
+                style={{ width: "100%", padding: "10px 14px", borderRadius: "10px", background: "var(--crm-card)", border: "1px solid var(--crm-border)", color: "var(--crm-ink)", fontSize: "13px" }}
+              />
+            </div>
+
+            <div>
+              <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "var(--crm-ink-2)", marginBottom: "4px" }}>
+                Setor / Departamento (IA transfere para esta pessoa)
+              </label>
+              <select
+                value={editDepartment}
+                onChange={e => setEditDepartment(e.target.value)}
+                style={{ width: "100%", padding: "10px 14px", borderRadius: "10px", background: "var(--crm-card)", border: "1px solid var(--crm-border)", color: "var(--crm-ink)", fontSize: "13px" }}
+              >
+                {OPERATOR_DEPARTMENTS.map(dep => (
+                  <option key={dep.key} value={dep.key}>
+                    {dep.label} — {dep.description}
+                  </option>
+                ))}
+                <option value="__custom__">Outro setor personalizado...</option>
+              </select>
+              {editDepartment === "__custom__" && (
+                <input
+                  type="text"
+                  placeholder="Digite o nome do setor (Ex: Cozinha, RH, Estoque)"
+                  value={editCustomDepartment}
+                  onChange={e => setEditCustomDepartment(e.target.value)}
+                  style={{ width: "100%", marginTop: "8px", padding: "10px 14px", borderRadius: "10px", background: "var(--crm-card)", border: "1px solid var(--crm-border)", color: "var(--crm-ink)", fontSize: "13px" }}
+                />
+              )}
+            </div>
+
+            <div>
+              <label style={{ display: "block", fontSize: "12px", fontWeight: 700, color: "var(--crm-ink-2)", marginBottom: "4px" }}>
+                Função no Atendimento
+              </label>
+              <select
+                value={newRole}
+                onChange={e => setNewRole(e.target.value)}
+                style={{ width: "100%", padding: "10px 14px", borderRadius: "10px", background: "var(--crm-card)", border: "1px solid var(--crm-border)", color: "var(--crm-ink)", fontSize: "13px" }}
+              >
+                <option value="agent">Atendente Comercial (Atende conversas e assume clientes)</option>
+                <option value="admin">Supervisor (Pode visualizar todas as conversas e relatórios)</option>
+                <option value="viewer">Visualizador (Somente leitura)</option>
+              </select>
+            </div>
 
             <div style={{ display: "flex", flexDirection: "column", gap: "8px", padding: "12px", borderRadius: "12px", background: "var(--crm-card-soft)", border: "1px solid var(--crm-border)" }}>
               <label style={{ fontSize: "12px", fontWeight: 700, color: "var(--crm-ink-2)" }}>

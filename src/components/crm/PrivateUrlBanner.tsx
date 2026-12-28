@@ -481,6 +481,36 @@ export function ClientAccessUrlsCard({ tenantId }: { tenantId?: string }) {
           </a>
         </div>
       </div>
+
+      {/* DOCUMENTOS LEGAIS E TRANSPARÊNCIA */}
+      <div
+        style={{
+          padding: "14px 16px",
+          borderRadius: "12px",
+          background: "#f8fafc",
+          border: "1px solid #e2e8f0",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          flexWrap: "wrap",
+          gap: "10px",
+        }}
+      >
+        <span style={{ fontSize: "12.5px", fontWeight: 700, color: "#0f172a" }}>
+          📄 Documentos Legais &amp; Transparência da Conta
+        </span>
+        <div style={{ display: "flex", gap: "12px", flexWrap: "wrap", fontSize: "12.5px", fontWeight: 700 }}>
+          <a href="/termos" target="_blank" rel="noopener noreferrer" style={{ color: "#5b21b6", textDecoration: "underline" }}>
+            Termos de Uso
+          </a>
+          <a href="/privacidade" target="_blank" rel="noopener noreferrer" style={{ color: "#5b21b6", textDecoration: "underline" }}>
+            Política de Privacidade (LGPD)
+          </a>
+          <a href="/cobranca" target="_blank" rel="noopener noreferrer" style={{ color: "#5b21b6", textDecoration: "underline" }}>
+            Regras de Cobrança &amp; Cancelamento
+          </a>
+        </div>
+      </div>
     </div>
   );
 }

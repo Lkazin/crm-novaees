@@ -1671,9 +1671,22 @@ export async function getEffectiveTenantPlan(
   }
 
   let matchedPlan: CrmPlan;
+  let trialFeaturePlan: CrmPlan | null = null;
 
   if (isTrial) {
     matchedPlan = masterPlans.find(p => p.id === "crm-trial") || TRIAL_PLAN;
+    const rawTargetId =
+      typeof (rawTenantPlan as { trialTargetPlanId?: unknown }).trialTargetPlanId === "string"
+        ? String((rawTenantPlan as { trialTargetPlanId?: string }).trialTargetPlanId).trim()
+        : typeof (parsedRoot.businessDetails as { interestedPlan?: unknown } | undefined)?.interestedPlan === "string"
+          ? String((parsedRoot.businessDetails as { interestedPlan?: string }).interestedPlan).trim()
+          : "";
+    if (rawTargetId === "crm-essential" || rawTargetId === "crm-professional" || rawTargetId === "crm-enterprise") {
+      trialFeaturePlan =
+        masterPlans.find(p => p.id === rawTargetId) ||
+        ALL_DEFAULT_PLANS.find(p => p.id === rawTargetId) ||
+        null;
+    }
     trialStartedAt = typeof rawTenantPlan.trialStartedAt === "string" ? rawTenantPlan.trialStartedAt : undefined;
     if (!trialStartedAt || !Number.isFinite(Date.parse(trialStartedAt))) throw new Error("invalid_trial_start");
     trialExpiresAt = typeof rawTenantPlan.trialExpiresAt === "string"
@@ -1713,7 +1726,7 @@ export async function getEffectiveTenantPlan(
 
   // 4. Check for lifecycle states: pendingPlanUpdate vs contractedPlan vs master catalog
   let baseQuota = matchedPlan.quotaLimit;
-  let baseFeatures: FeatureId[] = [...matchedPlan.features];
+  let baseFeatures: FeatureId[] = [...(trialFeaturePlan ? trialFeaturePlan.features : matchedPlan.features)];
   let basePrice = matchedPlan.price;
   let baseMaxOperators = matchedPlan.maxOperators || 1;
   let baseMaxWhatsapp = matchedPlan.maxWhatsappConnections || 1;
@@ -1758,8 +1771,9 @@ export async function getEffectiveTenantPlan(
   // resource or connection that is absent from the currently published plan.
   // This also removes legacy Premium permissions left on a Business snapshot.
   const tierCeiling = [...ALL_DEFAULT_PLANS, ...LEGACY_CONTRACT_PLANS].find(p => p.id === matchedPlan.id) || matchedPlan;
+  const featureAllowancePlan = trialFeaturePlan || (pendingUpdate && now < parsePlanEffectiveDate(pendingUpdate.effectiveAt) ? tierCeiling : matchedPlan);
   const allowance = pendingUpdate && now < parsePlanEffectiveDate(pendingUpdate.effectiveAt) ? tierCeiling : matchedPlan;
-  baseFeatures = normalizeFeatureIds(baseFeatures).filter(feature => allowance.features.includes(feature));
+  baseFeatures = normalizeFeatureIds(baseFeatures).filter(feature => featureAllowancePlan.features.includes(feature));
   baseMaxOperators = Math.min(baseMaxOperators, allowance.maxOperators, tierCeiling.maxOperators);
   if (matchedPlan.id === "crm-premium" || isTrial) {
     baseMaxOperators = Math.max(baseMaxOperators, matchedPlan.maxOperators || (isTrial ? 1 : 3));

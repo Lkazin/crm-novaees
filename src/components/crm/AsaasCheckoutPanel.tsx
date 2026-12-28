@@ -193,6 +193,7 @@ export function AsaasCheckoutPanel({
   const [activeCheckout, setActiveCheckout] = useState<LatestCheckoutState | null>(null);
   const [pixSecondsLeft, setPixSecondsLeft] = useState<number>(240);
   const [termsAccepted, setTermsAccepted] = useState(false);
+  const [marketingConsent, setMarketingConsent] = useState(false);
   const [termsModalOpen, setTermsModalOpen] = useState(false);
   const [cancelSubOpen, setCancelSubOpen] = useState(false);
   const [cancelReason, setCancelReason] = useState("");
@@ -315,6 +316,7 @@ export function AsaasCheckoutPanel({
           customerEmail,
           customerPhone,
           termsAccepted: true,
+          marketingConsent,
         }),
       });
       const data = await res.json();
@@ -454,16 +456,13 @@ export function AsaasCheckoutPanel({
           >
             <ShieldCheck size={13} /> Pagamento Online Seguro · Liberação Automática
           </span>
-          <h3 style={{ margin: "8px 0 4px", fontSize: "21px", fontWeight: 900, color: "var(--crm-ink)" }}>
+          <h3 style={{ margin: "8px 0 4px", fontSize: "21px", fontWeight: 900, color: "#0f172a" }}>
             {highlightTrialPaywall
               ? "Ative seu plano definitivo — seus dados estão 100% salvos"
-              : "Assinar ou Fazer Upgrade Online"}
+              : "Escolha seu Plano e Pague Online"}
           </h3>
-          <p style={{ margin: 0, fontSize: "13.5px", color: "var(--crm-muted)" }}>
-            Pague com PIX (liberação na hora) ou Cartão de Crédito.{" "}
-            {payload.includeSetupFeeForTenant
-              ? "A Taxa de Implantação é cobrada apenas 1 vez na primeira contratação."
-              : "Sem taxa de implantação adicional para upgrades."}
+          <p style={{ margin: 0, fontSize: "13.5px", color: "#1e293b", fontWeight: 500 }}>
+            Pague com PIX (liberação na hora), Cartão de Crédito ou Boleto. Sem taxa de implantação — você paga somente o valor do plano escolhido.
           </p>
         </div>
 
@@ -643,21 +642,16 @@ export function AsaasCheckoutPanel({
                   <strong style={{ fontSize: "26px", fontWeight: 900, color: "#0f172a" }}>
                     R$ {q.monthlyPriceFormatted}
                   </strong>
-                  <span style={{ fontSize: "12.5px", color: "#64748b" }}>/mês</span>
+                  <span style={{ fontSize: "13px", color: "#1e293b", fontWeight: 600 }}>/mês</span>
                 </div>
                 {billingCycle === "annual" && (
-                  <span style={{ fontSize: "11.5px", color: "#6d28d9", fontWeight: 700, display: "block" }}>
+                  <span style={{ fontSize: "11.5px", color: "#5b21b6", fontWeight: 700, display: "block" }}>
                     Cobrança anual: R$ {q.recurringAmountFormatted} (economia de 20%)
-                  </span>
-                )}
-                {q.includeSetupFee && (
-                  <span style={{ fontSize: "11.5px", color: "#475569", display: "block", marginTop: "2px" }}>
-                    + Taxa de implantação única: <strong>R$ {q.setupFeeFormatted}</strong>
                   </span>
                 )}
               </div>
 
-              <div style={{ fontSize: "12.5px", color: "#334155", display: "flex", flexDirection: "column", gap: "4px" }}>
+              <div style={{ fontSize: "13px", color: "#0f172a", fontWeight: 600, display: "flex", flexDirection: "column", gap: "4px" }}>
                 <span>• {plan.maxWhatsappConnections} WhatsApp(s) conectado(s)</span>
                 <span>• Até {plan.maxOperators} operadores humanos</span>
                 <span>• {plan.featuresCount} recursos liberados</span>
@@ -1052,25 +1046,20 @@ export function AsaasCheckoutPanel({
               gap: "12px",
             }}
           >
-            <div style={{ fontSize: "13px", color: "#334155", display: "flex", flexDirection: "column", gap: "3px" }}>
+            <div style={{ fontSize: "13.5px", color: "#0f172a", display: "flex", flexDirection: "column", gap: "3px" }}>
               <div>
                 <strong>Plano {breakdown.planName} ({billingCycle === "annual" ? "Anual -20%" : "Mensal"}):</strong>{" "}
                 R$ {breakdown.recurringAmountFormatted}
               </div>
-              {breakdown.includeSetupFee && (
-                <div>
-                  <strong>Taxa de Implantação (única, não repete):</strong> R$ {breakdown.setupFeeFormatted}
-                </div>
-              )}
-              <div style={{ fontSize: "12px", color: "#64748b" }}>
-                Próximas cobranças ({billingCycle === "annual" ? "anuais" : "mensais"}):{" "}
+              <div style={{ fontSize: "12.5px", color: "#1e293b", fontWeight: 500 }}>
+                Sem taxa de implantação · Próximas cobranças ({billingCycle === "annual" ? "anuais" : "mensais"}):{" "}
                 <strong>R$ {breakdown.recurringAmountFormatted}</strong>
               </div>
             </div>
 
             <div style={{ textAlign: "right" }}>
-              <span style={{ fontSize: "11.5px", color: "#64748b", display: "block" }}>Total a pagar hoje</span>
-              <strong style={{ fontSize: "24px", fontWeight: 900, color: "#6d28d9" }}>
+              <span style={{ fontSize: "12px", color: "#1e293b", fontWeight: 700, display: "block" }}>Total a pagar hoje</span>
+              <strong style={{ fontSize: "24px", fontWeight: 900, color: "#5b21b6" }}>
                 R$ {breakdown.totalDueTodayFormatted}
               </strong>
             </div>
@@ -1120,6 +1109,18 @@ export function AsaasCheckoutPanel({
               />
               <span>
                 Li e aceito os{" "}
+                <a href="/termos" target="_blank" rel="noopener noreferrer" style={{ color: "#5b21b6", fontWeight: 800, textDecoration: "underline" }}>
+                  Termos de Uso
+                </a>
+                , a{" "}
+                <a href="/privacidade" target="_blank" rel="noopener noreferrer" style={{ color: "#5b21b6", fontWeight: 800, textDecoration: "underline" }}>
+                  Política de Privacidade (LGPD)
+                </a>{" "}
+                e as{" "}
+                <a href="/cobranca" target="_blank" rel="noopener noreferrer" style={{ color: "#5b21b6", fontWeight: 800, textDecoration: "underline" }}>
+                  Regras de Cobrança e Cancelamento
+                </a>{" "}
+                do Novaes CRM IA (obrigatório).{" "}
                 <button
                   type="button"
                   onClick={() => setTermsModalOpen(true)}
@@ -1128,15 +1129,38 @@ export function AsaasCheckoutPanel({
                     border: "none",
                     padding: 0,
                     color: "#6d28d9",
-                    fontWeight: 800,
+                    fontWeight: 700,
                     textDecoration: "underline",
                     cursor: "pointer",
-                    fontSize: "12.5px",
+                    fontSize: "12px",
                   }}
                 >
-                  Termos de Uso, Política de Privacidade (LGPD) e Regras de Cobrança da NovaesWeb
+                  (Ver resumo rápido)
                 </button>
-                , ciente de que meus dados financeiros/cartão não são salvos pela NovaesWeb e servem apenas para o pagamento.
+              </span>
+            </label>
+
+            <label
+              style={{
+                display: "flex",
+                alignItems: "flex-start",
+                gap: "10px",
+                fontSize: "12px",
+                color: "#1e293b",
+                fontWeight: 500,
+                cursor: "pointer",
+                paddingTop: "4px",
+              }}
+            >
+              <input
+                type="checkbox"
+                checked={marketingConsent}
+                onChange={(e) => setMarketingConsent(e.target.checked)}
+                style={{ width: "15px", height: "15px", marginTop: "2px", accentColor: "#7c3aed", flexShrink: 0 }}
+              />
+              <span>
+                Quero receber novidades, atualizações de recursos e ofertas da NovaesWeb no WhatsApp ou e-mail{" "}
+                <strong>(opcional — você pode cancelar quando quiser)</strong>.
               </span>
             </label>
           </div>
@@ -1409,7 +1433,7 @@ export function AsaasCheckoutPanel({
                 <strong>3. Teste Grátis de 7 Dias:</strong> A avaliação gratuita dura 7 dias corridos (sem exigir cartão de crédito). Ao término do prazo ou da cota de demonstração, os envios automáticos da IA são pausados sem cobrança surpresa, mantendo 100% do seu histórico e configurações salvos até a contratação de um plano.
               </p>
               <p style={{ margin: 0 }}>
-                <strong>4. Taxa de Implantação, Mensalidade e Recorrência:</strong> A Taxa de Implantação é cobrada <strong>uma única vez</strong> apenas na primeira contratação. A partir da confirmação do pagamento, a assinatura recorrente (Mensal ou Anual com 20% de desconto) renova somente o valor do plano escolhido, sem repetir a taxa de implantação.
+                <strong>4. Mensalidade Transparente e Recorrência:</strong> Não cobramos taxa de implantação. Você paga exclusivamente o valor do plano escolhido (Mensal ou Anual com 20% de desconto), com renovação transparente no ciclo selecionado.
               </p>
               <p style={{ margin: 0 }}>
                 <strong>5. Validade do QR Code PIX:</strong> Por segurança, cada QR Code PIX gerado tem tempo limite de <strong>4 minutos</strong>. Caso expire antes do pagamento, basta gerar um novo QR Code atualizado.

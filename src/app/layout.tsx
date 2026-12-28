@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "https://crm.novaesweb.com.br";
+const siteUrl = "https://crm.novaesweb.site";
 
 export const viewport: Viewport = {
   themeColor: "#0f0b1e",
@@ -66,14 +66,13 @@ export const metadata: Metadata = {
     images: ["/novaes-crm-ia-logo.jpg"],
   },
   robots: {
-    index: true,
-    follow: true,
+    index: false,
+    follow: false,
+    nocache: true,
     googleBot: {
-      index: true,
-      follow: true,
-      "max-image-preview": "large",
-      "max-snippet": -1,
-      "max-video-preview": -1,
+      index: false,
+      follow: false,
+      noimageindex: true,
     },
   },
 };
