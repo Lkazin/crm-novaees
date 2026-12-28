@@ -21,7 +21,7 @@ export default function RegrasDeCobrancaPage() {
       <section>
         <h2 style={{ margin: "0 0 8px", fontSize: "18px", color: "#0f172a" }}>1. Preços Transparentes e Sem Taxa de Implantação</h2>
         <p style={{ margin: 0 }}>
-          O Novaes CRM IA <strong>não cobra taxa de implantação</strong>. Você cria sua conta sozinho pelo site conforme o plano escolhido e, ao ativar sua assinatura, paga <strong>somente o valor do plano selecionado</strong> (ciclo Mensal ou ciclo Anual com 20% de desconto). Os pagamentos podem ser realizados via PIX (QR Code com validade de segurança de 4 minutos e liberação automática), Cartão de Crédito ou Boleto Bancário por meio da instituição financeira Asaas.
+          O Novaes CRM IA <strong>não cobra taxa de implantação</strong>. Você cria sua conta sozinho pelo site conforme o plano escolhido e, ao ativar sua assinatura, paga <strong>somente o valor do plano selecionado</strong> (ciclo Mensal ou ciclo Anual com 20% de desconto). Os pagamentos podem ser realizados via PIX (QR Code com validade de segurança de 5 minutos e liberação automática), Cartão de Crédito ou Boleto Bancário por meio da instituição financeira Asaas.
         </p>
       </section>
 

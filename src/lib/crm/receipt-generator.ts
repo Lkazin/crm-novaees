@@ -127,18 +127,54 @@ function formatMethodLabel(raw?: string): string {
 
 const PAID_STATUSES = new Set(["RECEIVED", "CONFIRMED", "RECEIVED_IN_CASH", "PAID"]);
 const OPEN_STATUSES = new Set(["PENDING", "OVERDUE", "AWAITING_RISK_ANALYSIS"]);
+export const PIX_CHECKOUT_EXPIRY_MS = 5 * 60 * 1000;
 
-export function summarizeClientPayments(client: ReceiptClientLike): ClientPaymentSummary {
+/**
+ * Unpaid one-off checkout attempts (e.g. a PIX QR Code generated in the checkout screen)
+ * expire after 5 minutes and are NOT real customer debts ("falta pagar").
+ * Real pending balances are OVERDUE invoices, recurring subscription invoices, or active (< 5 min) checkouts.
+ */
+export function isExpiredCheckoutInvoice(
+  inv: ReceiptInvoiceLike,
+  isTrialTenant = false,
+  nowMs = Date.now()
+): boolean {
+  const statusUpper = String(inv.status || "").toUpperCase();
+  if (statusUpper === "EXPIRED" || statusUpper === "DELETED" || statusUpper === "CANCELED" || statusUpper === "REFUNDED") {
+    return true;
+  }
+  if (statusUpper === "OVERDUE") return false;
+  if (inv.subscriptionId) return false;
+
+  if (statusUpper === "PENDING") {
+    // Trial accounts that only generated a checkout QR Code/link have NOT become paying customers yet -> never show as debt
+    if (isTrialTenant) {
+      return true;
+    }
+    const methodUpper = String(inv.billingType || "").toUpperCase();
+    const isInstantCheckout = methodUpper === "PIX" || methodUpper === "CREDIT_CARD" || methodUpper === "UNDEFINED" || !methodUpper;
+    if (isInstantCheckout) {
+      const createdMs = inv.createdAt ? Date.parse(inv.createdAt) : Number.NaN;
+      if (Number.isFinite(createdMs) && nowMs - createdMs >= PIX_CHECKOUT_EXPIRY_MS) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+export function summarizeClientPayments(client: ReceiptClientLike, nowMs = Date.now()): ClientPaymentSummary {
   const paidItems: UnifiedPaymentEntry[] = [];
   const pendingItems: UnifiedPaymentEntry[] = [];
   const seenAsaasIds = new Set<string>();
+  const isTrialTenant = Boolean(client.plan?.isTrial);
 
   const asaasInvoices = client.asaasBilling?.invoices || [];
   for (const inv of asaasInvoices) {
     if (!inv?.paymentId) continue;
     seenAsaasIds.add(inv.paymentId);
     const statusUpper = String(inv.status || "").toUpperCase();
-    if (statusUpper === "DELETED" || statusUpper === "REFUNDED" || statusUpper === "CANCELED") {
+    if (statusUpper === "DELETED" || statusUpper === "REFUNDED" || statusUpper === "CANCELED" || statusUpper === "EXPIRED") {
       continue;
     }
 
@@ -166,6 +202,9 @@ export function summarizeClientPayments(client: ReceiptClientLike): ClientPaymen
         setupFeeIncluded: Boolean(inv.setupFeeIncluded),
       });
     } else if (OPEN_STATUSES.has(statusUpper)) {
+      if (isExpiredCheckoutInvoice(inv, isTrialTenant, nowMs)) {
+        continue;
+      }
       pendingItems.push({
         id: inv.paymentId,
         source: "asaas",

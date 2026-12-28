@@ -1,5 +1,7 @@
 import {
   COMMERCIAL_PLANS,
+  TEST_PAYMENT_PLAN,
+  TEST_PAYMENT_PLAN_ID,
   resolvePlanAiTier,
   resolvePlanSetupFee,
   isPlanFairUseUnlimited,
@@ -1754,7 +1756,9 @@ export async function getEffectiveTenantPlan(
   } else {
     const planId = typeof rawTenantPlan.planId === "string" ? rawTenantPlan.planId : "";
     const planName = typeof rawTenantPlan.name === "string" ? rawTenantPlan.name : "";
-    matchedPlan = (planId ? masterPlans.find(p => p.id === planId) : masterPlans.find(p => p.name.toLowerCase() === planName.toLowerCase())) as CrmPlan;
+    matchedPlan = (planId === TEST_PAYMENT_PLAN_ID
+      ? TEST_PAYMENT_PLAN
+      : planId ? masterPlans.find(p => p.id === planId) : masterPlans.find(p => p.name.toLowerCase() === planName.toLowerCase())) as CrmPlan;
     if (!matchedPlan) matchedPlan = LEGACY_CONTRACT_PLANS.find(p => planId ? p.id === planId : p.name.toLowerCase() === planName.toLowerCase()) as CrmPlan;
     if (!matchedPlan) throw new Error("tenant_plan_unknown");
   }
@@ -1805,7 +1809,7 @@ export async function getEffectiveTenantPlan(
   // A stored contract may preserve a smaller allowance, but never grant a
   // resource or connection that is absent from the currently published plan.
   // This also removes legacy Premium permissions left on a Business snapshot.
-  const tierCeiling = [...ALL_DEFAULT_PLANS, ...LEGACY_CONTRACT_PLANS].find(p => p.id === matchedPlan.id) || matchedPlan;
+  const tierCeiling = [...ALL_DEFAULT_PLANS, ...LEGACY_CONTRACT_PLANS, TEST_PAYMENT_PLAN].find(p => p.id === matchedPlan.id) || matchedPlan;
   const featureAllowancePlan = trialFeaturePlan || (pendingUpdate && now < parsePlanEffectiveDate(pendingUpdate.effectiveAt) ? tierCeiling : matchedPlan);
   const allowance = pendingUpdate && now < parsePlanEffectiveDate(pendingUpdate.effectiveAt) ? tierCeiling : matchedPlan;
   baseFeatures = normalizeFeatureIds(baseFeatures).filter(feature => featureAllowancePlan.features.includes(feature));

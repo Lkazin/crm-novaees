@@ -160,6 +160,9 @@ function formatStatusLabel(status: string): { label: string; color: string; bg: 
   if (s === "REFUNDED" || s === "DELETED") {
     return { label: "Cancelado", color: "#475569", bg: "#f1f5f9" };
   }
+  if (s === "EXPIRED") {
+    return { label: "Expirado", color: "#64748b", bg: "#f1f5f9" };
+  }
   return { label: "Aguardando pagamento", color: "#b45309", bg: "#fef3c7" };
 }
 
@@ -198,7 +201,7 @@ export function AsaasCheckoutPanel({
   const [copiedPix, setCopiedPix] = useState(false);
   const [activeCheckout, setActiveCheckout] = useState<LatestCheckoutState | null>(null);
   const checkoutBoxRef = useRef<HTMLDivElement | null>(null);
-  const [pixSecondsLeft, setPixSecondsLeft] = useState<number>(240);
+  const [pixSecondsLeft, setPixSecondsLeft] = useState<number>(300);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [marketingConsent, setMarketingConsent] = useState(false);
   const [termsModalOpen, setTermsModalOpen] = useState(false);
@@ -267,10 +270,10 @@ export function AsaasCheckoutPanel({
     }
   }, [initialPlanId, payload?.plans]);
 
-  // 4-minute hard countdown for PIX QR Code security
+  // 5-minute hard countdown for PIX QR Code security
   useEffect(() => {
     if (!activeCheckout || activeCheckout.billingType !== "PIX") {
-      setPixSecondsLeft(240);
+      setPixSecondsLeft(300);
       return;
     }
     const status = (activeCheckout.status || "").toUpperCase();
@@ -279,17 +282,23 @@ export function AsaasCheckoutPanel({
     const targetMs = activeCheckout.pixLocalExpiresAt
       ? Date.parse(activeCheckout.pixLocalExpiresAt)
       : activeCheckout.createdAt
-        ? Date.parse(activeCheckout.createdAt) + 4 * 60 * 1000
-        : Date.now() + 4 * 60 * 1000;
+        ? Date.parse(activeCheckout.createdAt) + 5 * 60 * 1000
+        : Date.now() + 5 * 60 * 1000;
 
+    let expiredTriggered = false;
     const tick = () => {
       const diffSec = Math.max(0, Math.ceil((targetMs - Date.now()) / 1000));
       setPixSecondsLeft(diffSec);
+      if (diffSec === 0 && !expiredTriggered) {
+        expiredTriggered = true;
+        // Refresh checkout so backend marks expired PIX QR code and clears pending debt
+        void loadCheckout();
+      }
     };
     tick();
     const timer = setInterval(tick, 1000);
     return () => clearInterval(timer);
-  }, [activeCheckout]);
+  }, [activeCheckout, loadCheckout]);
 
   // Automatic status polling every 5s while waiting for a pending PIX / Credit Card payment
   useEffect(() => {
@@ -362,7 +371,7 @@ export function AsaasCheckoutPanel({
         pixEncodedImage: data.pixQrCode?.encodedImage || null,
         pixPayload: data.pixQrCode?.payload || null,
         pixExpirationDate: data.pixQrCode?.expirationDate || null,
-        pixLocalExpiresAt: data.pixLocalExpiresAt || (billingType === "PIX" ? new Date(Date.now() + 4 * 60 * 1000).toISOString() : null),
+        pixLocalExpiresAt: data.pixLocalExpiresAt || (billingType === "PIX" ? new Date(Date.now() + 5 * 60 * 1000).toISOString() : null),
         createdAt: data.createdAt || new Date().toISOString(),
       };
       if (data.pixQrWarning) {
@@ -664,6 +673,21 @@ export function AsaasCheckoutPanel({
                     MAIS VENDIDO
                   </span>
                 )}
+                {plan.id === "crm-test-5" && (
+                  <span
+                    style={{
+                      fontSize: "10.5px",
+                      fontWeight: 800,
+                      padding: "2px 8px",
+                      borderRadius: "999px",
+                      background: "#fef3c7",
+                      color: "#b45309",
+                      border: "1px solid #fcd34d",
+                    }}
+                  >
+                    TESTE REAL R$ 5
+                  </span>
+                )}
               </div>
 
               <div>
@@ -674,13 +698,19 @@ export function AsaasCheckoutPanel({
                   <strong style={{ fontSize: "26px", fontWeight: 900, color: "#0f172a" }}>
                     R$ {q.monthlyPriceFormatted}
                   </strong>
-                  <span style={{ fontSize: "13px", color: "#1e293b", fontWeight: 600 }}>/mês</span>
+                  <span style={{ fontSize: "13px", color: "#1e293b", fontWeight: 600 }}>
+                    {plan.id === "crm-test-5" ? "/único" : "/mês"}
+                  </span>
                 </div>
-                {billingCycle === "annual" && (
+                {plan.id === "crm-test-5" ? (
+                  <span style={{ fontSize: "11.5px", color: "#b45309", fontWeight: 700, display: "block" }}>
+                    Pagamento único de teste (sem cobrança recorrente)
+                  </span>
+                ) : billingCycle === "annual" ? (
                   <span style={{ fontSize: "11.5px", color: "#5b21b6", fontWeight: 700, display: "block" }}>
                     Cobrança anual: R$ {q.recurringAmountFormatted} (economia de 20%)
                   </span>
-                )}
+                ) : null}
               </div>
 
               <div style={{ fontSize: "13px", color: "#0f172a", fontWeight: 600, display: "flex", flexDirection: "column", gap: "4px" }}>
@@ -789,7 +819,7 @@ export function AsaasCheckoutPanel({
                 <Clock size={14} />
                 {pixSecondsLeft > 0
                   ? `QR Code PIX expira em ${String(Math.floor(pixSecondsLeft / 60)).padStart(2, "0")}:${String(pixSecondsLeft % 60).padStart(2, "0")}`
-                  : "Tempo limite de 4 minutos encerrado — gere um novo QR Code"}
+                  : "Tempo limite de 5 minutos encerrado — gere um novo QR Code"}
               </span>
             )}
             <h4 style={{ margin: 0, fontSize: "24px", fontWeight: 900, color: "#0f172a" }}>
@@ -798,8 +828,8 @@ export function AsaasCheckoutPanel({
             <p style={{ margin: 0, fontSize: "13px", color: "#475569", lineHeight: 1.5 }}>
               {activeCheckout.billingType === "PIX"
                 ? pixSecondsLeft > 0
-                  ? "Escaneie o QR Code ou copie o código PIX em até 4 minutos. Assim que o pagamento for confirmado, seu plano será liberado automaticamente em segundos!"
-                  : "Por segurança, este QR Code PIX expirou após 4 minutos. Clique abaixo para gerar um novo QR Code atualizado."
+                  ? "Escaneie o QR Code ou copie o código PIX em até 5 minutos. Assim que o pagamento for confirmado, seu plano será liberado automaticamente em segundos!"
+                  : "Por segurança, este QR Code PIX expirou após 5 minutos e foi removido sem gerar pendência. Clique abaixo para gerar um novo QR Code atualizado."
                 : "Finalize seu pagamento com segurança no ambiente oficial do Asaas. Assim que confirmado, seu plano será liberado automaticamente."}
             </p>
 
@@ -1105,12 +1135,26 @@ export function AsaasCheckoutPanel({
           >
             <div style={{ fontSize: "13.5px", color: "#0f172a", display: "flex", flexDirection: "column", gap: "3px" }}>
               <div>
-                <strong>Plano {breakdown.planName} ({billingCycle === "annual" ? "Anual -20%" : "Mensal"}):</strong>{" "}
+                <strong>
+                  Plano {breakdown.planName}{" "}
+                  {selectedPlan.id === "crm-test-5"
+                    ? "(Teste Único)"
+                    : `(${billingCycle === "annual" ? "Anual -20%" : "Mensal"})`}
+                  :
+                </strong>{" "}
                 R$ {breakdown.recurringAmountFormatted}
               </div>
               <div style={{ fontSize: "12.5px", color: "#1e293b", fontWeight: 500 }}>
-                Sem taxa de implantação · Próximas cobranças ({billingCycle === "annual" ? "anuais" : "mensais"}):{" "}
-                <strong>R$ {breakdown.recurringAmountFormatted}</strong>
+                {selectedPlan.id === "crm-test-5" ? (
+                  <>
+                    Cobrança única de teste no Asaas · <strong>Sem assinatura recorrente</strong> nos próximos meses
+                  </>
+                ) : (
+                  <>
+                    Sem taxa de implantação · Próximas cobranças ({billingCycle === "annual" ? "anuais" : "mensais"}):{" "}
+                    <strong>R$ {breakdown.recurringAmountFormatted}</strong>
+                  </>
+                )}
               </div>
             </div>
 
@@ -1140,7 +1184,7 @@ export function AsaasCheckoutPanel({
                 <strong style={{ color: "#0f172a", display: "block", marginBottom: "2px" }}>
                   Privacidade &amp; Segurança dos Seus Dados (LGPD / PCI-DSS)
                 </strong>
-                A <strong>NovaesWeb nunca salva e ninguém consegue ver</strong> número do seu cartão de crédito, CVV ou senhas bancárias. Os dados informados acima (CPF/CNPJ, Nome e E-mail) são utilizados <strong>exclusivamente para emissão da cobrança e recibo oficial</strong> junto à instituição de pagamento regulamentada (Asaas). O QR Code PIX possui validade de segurança de <strong>4 minutos</strong>.
+                A <strong>NovaesWeb nunca salva e ninguém consegue ver</strong> número do seu cartão de crédito, CVV ou senhas bancárias. Os dados informados acima (CPF/CNPJ, Nome e E-mail) são utilizados <strong>exclusivamente para emissão da cobrança e recibo oficial</strong> junto à instituição de pagamento regulamentada (Asaas). O QR Code PIX possui validade de segurança de <strong>5 minutos</strong>.
               </div>
             </div>
 
@@ -1617,7 +1661,7 @@ export function AsaasCheckoutPanel({
                 <strong>4. Mensalidade Transparente e Recorrência:</strong> Não cobramos taxa de implantação. Você paga exclusivamente o valor do plano escolhido (Mensal ou Anual com 20% de desconto), com renovação transparente no ciclo selecionado.
               </p>
               <p style={{ margin: 0 }}>
-                <strong>5. Validade do QR Code PIX:</strong> Por segurança, cada QR Code PIX gerado tem tempo limite de <strong>4 minutos</strong>. Caso expire antes do pagamento, basta gerar um novo QR Code atualizado.
+                <strong>5. Validade do QR Code PIX:</strong> Por segurança, cada QR Code PIX gerado tem tempo limite de <strong>5 minutos</strong>. Caso expire antes do pagamento, o QR Code é descartado sem gerar pendência e basta gerar um novo QR Code atualizado.
               </p>
               <p style={{ margin: 0 }}>
                 <strong>6. Isolamento Multi-Empresa e Cancelamento:</strong> Seus contatos, conversas e base de conhecimento ficam isolados exclusivamente na sua empresa. Você pode solicitar troca de plano, cancelamento sem fidelidade ou exercer o direito de arrependimento em até 7 dias (art. 49 do CDC) pelo suporte oficial da NovaesWeb.

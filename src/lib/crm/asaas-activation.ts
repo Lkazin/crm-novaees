@@ -25,6 +25,7 @@ import {
   computeNextCycleDate,
   type CheckoutBillingCycle,
 } from "./checkout-provider";
+import { TEST_PAYMENT_PLAN, TEST_PAYMENT_PLAN_ID } from "./commercial-catalog";
 import { notifyAsaasPaymentConfirmed } from "./lifecycle-notifications";
 import { notifyPaymentOverdueEmail } from "./resend-email";
 
@@ -151,9 +152,10 @@ export async function confirmAsaasPaymentAndActivateTenant(params: {
     }
 
     const masterPlans = await getMasterPlans();
-    const targetPlan: CrmPlan | undefined = masterPlans.find(
-      (p) => p.id === planId && p.status === "active" && p.id !== "crm-trial"
-    );
+    const targetPlan: CrmPlan | undefined =
+      planId === TEST_PAYMENT_PLAN_ID
+        ? TEST_PAYMENT_PLAN
+        : masterPlans.find((p) => p.id === planId && p.status === "active" && p.id !== "crm-trial");
     if (!targetPlan) {
       throw new Error(`target_plan_not_found:${planId}`);
     }
@@ -233,7 +235,12 @@ export async function confirmAsaasPaymentAndActivateTenant(params: {
     let subscriptionId = payment.subscription || billing.asaasSubscriptionId || undefined;
     const customerId = payment.customer || billing.asaasCustomerId;
 
-    if (!payment.subscription && customerId && (kind === "act" || kind === "upg")) {
+    if (
+      targetPlan.id !== TEST_PAYMENT_PLAN_ID &&
+      !payment.subscription &&
+      customerId &&
+      (kind === "act" || kind === "upg")
+    ) {
       const subRef = buildCrmExternalReference("sub", tenantId, targetPlan.id, cycle);
       const subCycle = cycle === "annual" ? "YEARLY" : "MONTHLY";
       const subBillingType: AsaasBillingType =

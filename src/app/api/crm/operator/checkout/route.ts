@@ -4,10 +4,13 @@ import { isAllowedOrigin, privateJson } from "@/lib/crm/supabase-server";
 import { getEffectiveTenantPlan, getMasterPlans } from "@/lib/crm/plans";
 import {
   AI_INTELLIGENCE_TIERS,
+  TEST_PAYMENT_PLAN,
+  TEST_PAYMENT_PLAN_ID,
   isPlanFairUseUnlimited,
   resolvePlanAiTier,
   resolvePlanSetupFee,
 } from "@/lib/crm/commercial-catalog";
+import { isExpiredCheckoutInvoice, PIX_CHECKOUT_EXPIRY_MS } from "@/lib/crm/receipt-generator";
 import {
   cancelAsaasSubscription,
   createAsaasPayment,
@@ -114,10 +117,53 @@ export async function GET(request: NextRequest) {
       }
     }
 
+    // Auto-expire abandoned unpaid checkout PIX QR Codes older than 5 minutes so they disappear cleanly
+    // from the client financial screen and never accumulate as fake debts.
+    const nowMs = Date.now();
+    const expiredPaymentIdsToClean: string[] = [];
+    const cleanedInvoices = (Array.isArray(billing.invoices) ? billing.invoices : []).map((inv) => {
+      if (isExpiredCheckoutInvoice(inv, Boolean(effectivePlan.isTrial), nowMs) && String(inv.status || "").toUpperCase() === "PENDING") {
+        expiredPaymentIdsToClean.push(inv.paymentId);
+        return { ...inv, status: "EXPIRED" };
+      }
+      return inv;
+    });
+    const latestIsExpiredPix =
+      billing.latestCheckout &&
+      String(billing.latestCheckout.status || "").toUpperCase() === "PENDING" &&
+      String(billing.latestCheckout.billingType || "").toUpperCase() === "PIX" &&
+      ((billing.latestCheckout.pixLocalExpiresAt && Date.parse(billing.latestCheckout.pixLocalExpiresAt) <= nowMs) ||
+        (billing.latestCheckout.createdAt && nowMs - Date.parse(billing.latestCheckout.createdAt) >= PIX_CHECKOUT_EXPIRY_MS));
+
+    if (expiredPaymentIdsToClean.length > 0 || latestIsExpiredPix) {
+      billing = {
+        ...billing,
+        latestCheckout: latestIsExpiredPix ? undefined : billing.latestCheckout,
+        invoices: cleanedInvoices,
+        updatedAt: new Date().toISOString(),
+      };
+      void patchCrmConfig(tenantId, { asaasBilling: billing }).catch(() => {});
+      if (asaasCfg.configured && expiredPaymentIdsToClean.length > 0) {
+        for (const staleId of expiredPaymentIdsToClean.slice(0, 3)) {
+          void deleteAsaasPayment(staleId).catch(() => {});
+        }
+      }
+    }
+
+    const visibleInvoices = (Array.isArray(billing.invoices) ? billing.invoices : []).filter((inv) => {
+      const st = String(inv.status || "").toUpperCase();
+      if (st === "EXPIRED" || st === "DELETED" || st === "CANCELED") return false;
+      return !isExpiredCheckoutInvoice(inv, Boolean(effectivePlan.isTrial), nowMs);
+    });
+
     const includeSetupFeeForTenant = false;
 
-    const paidPlans = masterPlans
-      .filter((p) => p.status === "active" && p.id !== "crm-trial")
+    const checkoutCatalog = [
+      ...masterPlans.filter((p) => p.status === "active" && p.id !== "crm-trial"),
+      TEST_PAYMENT_PLAN,
+    ];
+
+    const paidPlans = checkoutCatalog
       .map((p) => {
         const aiTier = resolvePlanAiTier(p);
         const setupFee = resolvePlanSetupFee(p);
@@ -129,14 +175,18 @@ export async function GET(request: NextRequest) {
           billingCycle: "monthly",
           includeSetupFee: includeSetupFeeForTenant,
         });
-        const annualBreakdown = calculateCheckoutBreakdown({
-          planId: p.id,
-          planName: p.name,
-          price: p.price,
-          setupFee,
-          billingCycle: "annual",
-          includeSetupFee: includeSetupFeeForTenant,
-        });
+        // Keep test plan at R$ 5,00 even if user toggles annual (Asaas minimum is R$ 5,00)
+        const annualBreakdown =
+          p.id === TEST_PAYMENT_PLAN_ID
+            ? monthlyBreakdown
+            : calculateCheckoutBreakdown({
+                planId: p.id,
+                planName: p.name,
+                price: p.price,
+                setupFee,
+                billingCycle: "annual",
+                includeSetupFee: includeSetupFeeForTenant,
+              });
         return {
           id: p.id,
           name: p.name,
@@ -189,7 +239,7 @@ export async function GET(request: NextRequest) {
         subscriptionStatus: billing.subscriptionStatus || null,
         setupFeePaid: Boolean(billing.setupFeePaid),
         latestCheckout: billing.latestCheckout || null,
-        invoices: Array.isArray(billing.invoices) ? billing.invoices : [],
+        invoices: visibleInvoices,
       },
       commercialWhatsapp: resolveCommercialWhatsapp(),
     });
@@ -265,9 +315,12 @@ export async function POST(request: NextRequest) {
       loadTenantConfigByService(tenantId),
     ]);
 
-    const targetPlan = masterPlans.find(
-      (p) => p.status === "active" && p.id !== "crm-trial" && p.id === planId
-    );
+    const targetPlan =
+      planId === TEST_PAYMENT_PLAN_ID
+        ? TEST_PAYMENT_PLAN
+        : masterPlans.find(
+            (p) => p.status === "active" && p.id !== "crm-trial" && p.id === planId
+          );
     if (!targetPlan) {
       return privateJson({ error: "invalid_plan", message: "Plano comercial inválido ou inativo." }, 400);
     }
@@ -326,12 +379,14 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    const effectiveCycle: CheckoutBillingCycle =
+      targetPlan.id === TEST_PAYMENT_PLAN_ID ? "monthly" : billingCycle;
     const breakdown = calculateCheckoutBreakdown({
       planId: targetPlan.id,
       planName: targetPlan.name,
       price: targetPlan.price,
       setupFee: resolvePlanSetupFee(targetPlan),
-      billingCycle,
+      billingCycle: effectiveCycle,
       includeSetupFee,
     });
 
@@ -389,7 +444,7 @@ export async function POST(request: NextRequest) {
     }
 
     const nowIso = new Date().toISOString();
-    const pixLocalExpiresAt = billingType === "PIX" ? new Date(Date.now() + 4 * 60 * 1000).toISOString() : null;
+    const pixLocalExpiresAt = billingType === "PIX" ? new Date(Date.now() + PIX_CHECKOUT_EXPIRY_MS).toISOString() : null;
     const newInvoice: StoredAsaasInvoice = {
       paymentId: payment.id,
       subscriptionId: payment.subscription || null,

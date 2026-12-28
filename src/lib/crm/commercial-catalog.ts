@@ -156,3 +156,30 @@ export const COMMERCIAL_PLANS: CrmPlan[] = [
 
 export const RECHARGE_DESCRIPTION = "100 respostas adicionais da IA por R$ 20";
 export const AI_USAGE_DESCRIPTION = "Mensalidade fixa por estrutura, recursos e nível de inteligência da IA, com política de uso justo e teto técnico de proteção configurável no Painel Master.";
+
+/**
+ * Temporary internal payment test plan (R$ 5,00 — Asaas minimum).
+ * Intentionally EXCLUDED from COMMERCIAL_PLANS so it NEVER appears on the public site crm.novaesweb.site.
+ * Shown only inside the authenticated Client Panel checkout for live PIX/Card verification.
+ */
+export const TEST_PAYMENT_PLAN_ID = "crm-test-5";
+export const TEST_PAYMENT_PLAN: CrmPlan = {
+  ...base,
+  id: TEST_PAYMENT_PLAN_ID,
+  name: "Teste Pagamento (R$ 5)",
+  price: "5,00",
+  setupFee: "0,00",
+  aiTier: "vendedora",
+  fairUseUnlimited: true,
+  quotaLimit: 100,
+  maxOperators: 2,
+  maxWhatsappConnections: 1,
+  description: "Plano temporário de R$ 5,00 para teste real de PIX/Cartão, ativação e envio automático de comprovante.",
+  features: [...PROFESSIONAL_FEATURES],
+  featureBullets: [
+    "Teste real de pagamento (PIX ou Cartão)",
+    "Ativação imediata após confirmação no Asaas",
+    "Envio automático de comprovante no e-mail e WhatsApp",
+    "Sem cobrança recorrente automática no próximo mês",
+  ],
+};

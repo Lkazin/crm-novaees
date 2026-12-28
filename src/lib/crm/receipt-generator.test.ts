@@ -85,3 +85,59 @@ test("summarizeClientPayments separates paid receipts and pending balances witho
   assert.match(waCharge, /Lembrete Financeiro/);
   assert.match(waCharge, /https:\/\/www\.asaas\.com\/i\/pay_open_2/);
 });
+
+test("summarizeClientPayments ignores expired (>5min) unpaid checkout PIX QR Codes while keeping real overdue bills", () => {
+  const nowMs = Date.parse("2026-12-28T16:30:00.000Z");
+  const trialClient: ReceiptClientLike = {
+    id: "t-trial",
+    name: "Pizzaria Noa",
+    plan: { name: "Grátis 7 dias", price: "0,00", dueDate: "2027-01-04", status: "trial", isTrial: true },
+    asaasBilling: {
+      invoices: [
+        {
+          paymentId: "pay_expired_qr",
+          subscriptionId: null,
+          planId: "crm-professional",
+          planName: "Profissional",
+          billingCycle: "monthly",
+          billingType: "PIX",
+          value: 139.9,
+          status: "PENDING",
+          dueDate: "2026-12-28",
+          createdAt: "2026-12-28T16:20:00.000Z", // 10 min ago -> expired!
+        },
+      ],
+    },
+  };
+
+  const trialSummary = summarizeClientPayments(trialClient, nowMs);
+  assert.equal(trialSummary.pendingItems.length, 0);
+  assert.equal(trialSummary.totalPending, 0);
+
+  const overdueClient: ReceiptClientLike = {
+    id: "t-paid",
+    name: "Loja Pagante",
+    plan: { name: "Profissional", price: "139,90", dueDate: "2026-12-20", status: "pending", isOverdue: true },
+    asaasBilling: {
+      invoices: [
+        {
+          paymentId: "pay_real_overdue",
+          subscriptionId: "sub_999",
+          planId: "crm-professional",
+          planName: "Profissional",
+          billingCycle: "monthly",
+          billingType: "PIX",
+          value: 139.9,
+          status: "OVERDUE",
+          dueDate: "2026-12-20",
+          createdAt: "2026-12-15T10:00:00.000Z",
+        },
+      ],
+    },
+  };
+
+  const overdueSummary = summarizeClientPayments(overdueClient, nowMs);
+  assert.equal(overdueSummary.pendingItems.length, 1);
+  assert.equal(overdueSummary.pendingItems[0].isOverdue, true);
+  assert.equal(overdueSummary.totalPending, 139.9);
+});
