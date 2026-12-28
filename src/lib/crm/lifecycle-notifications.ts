@@ -5,6 +5,7 @@ import { patchCrmConfig } from "./tenant-access";
 import {
   buildTrialExpiredEmail,
   buildTrialExpiring2hEmail,
+  notifyPaymentConfirmedEmails,
   resolveResendConfig,
   sendResendEmail,
 } from "./resend-email";
@@ -96,13 +97,18 @@ export async function notifyTrialSignupWhatsapp(params: {
 
 export async function notifyAsaasPaymentConfirmed(params: {
   tenantName: string;
+  ownerName?: string;
   ownerPhone?: string;
+  ownerEmail?: string;
   planName: string;
   billingCycle: "monthly" | "annual";
   valueBrl: number;
   billingType: string;
   paymentId: string;
+  paidAt?: string;
   nextDueDate: string;
+  panelUrl?: string;
+  receiptUrl?: string;
 }): Promise<void> {
   const valueFmt = params.valueBrl.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   const cycleLabel = params.billingCycle === "annual" ? "Anual (-20%)" : "Mensal";
@@ -117,9 +123,12 @@ export async function notifyAsaasPaymentConfirmed(params: {
       ``,
       `🚀 Seu plano já foi liberado automaticamente e seus dados/WhatsApp continuam 100% preservados.`,
       `📅 Próxima renovação prevista: *${params.nextDueDate}*`,
+      params.receiptUrl ? `🧾 Comprovante oficial: ${params.receiptUrl}` : ``,
       ``,
-      `Obrigado por confiar na NovaesWeb! 💜`,
-    ].join("\n");
+      `Também enviamos o comprovante completo no seu e-mail. Obrigado por confiar na NovaesWeb! 💜`,
+    ]
+      .filter(Boolean)
+      .join("\n");
     await dispatchRecoveryWhatsappMessage(clientPhone, "", "phone_verification", clientMsg).catch(() => {});
   }
 
@@ -135,6 +144,23 @@ export async function notifyAsaasPaymentConfirmed(params: {
     ].join("\n");
     await dispatchRecoveryWhatsappMessage(masterPhone, "", "phone_verification", masterMsg).catch(() => {});
   }
+
+  // Send branded Resend confirmation + printable HTML receipt attachment to client AND novaesweb@gmail.com
+  await notifyPaymentConfirmedEmails({
+    tenantName: params.tenantName,
+    ownerName: params.ownerName,
+    ownerEmail: params.ownerEmail,
+    ownerPhone: params.ownerPhone,
+    planName: params.planName,
+    billingCycle: params.billingCycle,
+    valueBrl: params.valueBrl,
+    billingType: params.billingType,
+    paymentId: params.paymentId,
+    paidAt: params.paidAt,
+    nextDueDate: params.nextDueDate,
+    panelUrl: params.panelUrl,
+    receiptUrl: params.receiptUrl,
+  }).catch(() => {});
 }
 
 export async function runTrialLifecycleReminders(): Promise<{

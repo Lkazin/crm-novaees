@@ -26,6 +26,7 @@ import {
   type CheckoutBillingCycle,
 } from "./checkout-provider";
 import { notifyAsaasPaymentConfirmed } from "./lifecycle-notifications";
+import { notifyPaymentOverdueEmail } from "./resend-email";
 
 export type StoredAsaasInvoice = {
   paymentId: string;
@@ -397,15 +398,31 @@ export async function confirmAsaasPaymentAndActivateTenant(params: {
         if (rows[0]?.name) tenantDisplayName = rows[0].name;
       }
     } catch {}
+    const customDomain = (process.env.CRM_CUSTOM_DOMAIN || "crm.novaesweb.site").trim();
+    const rawSlug =
+      typeof (dataObj as Record<string, unknown>).privateAccessSlug === "string"
+        ? String((dataObj as Record<string, unknown>).privateAccessSlug)
+        : typeof biz.privateAccessSlug === "string"
+          ? biz.privateAccessSlug
+          : "";
+    const panelUrl = rawSlug
+      ? `https://${customDomain}/acesso-${rawSlug}`
+      : `https://${customDomain}/entrar`;
+
     void notifyAsaasPaymentConfirmed({
       tenantName: tenantDisplayName,
+      ownerName: biz.ownerName,
       ownerPhone: biz.businessWhatsapp,
+      ownerEmail: biz.ownerEmail,
       planName: targetPlan.name,
       billingCycle: cycle,
       valueBrl: Number(payment.value || breakdown.recurringAmountBrl),
       billingType: payment.billingType || "PIX",
       paymentId: payment.id,
+      paidAt: paidDate,
       nextDueDate,
+      panelUrl,
+      receiptUrl: payment.transactionReceiptUrl || payment.invoiceUrl || undefined,
     }).catch(() => {});
 
     return {
@@ -441,12 +458,60 @@ export async function markAsaasPaymentOverdue(params: {
     status: "pending",
   };
   await replaceTenantPlan(tenantId, nextPlan, url, serviceKey).catch(() => {});
+  const overdueNotified = Array.isArray((billing as Record<string, unknown>).overdueNotifiedPaymentIds)
+    ? ([...((billing as Record<string, unknown>).overdueNotifiedPaymentIds as string[])])
+    : [];
+  const shouldNotifyOverdue = Boolean(payment.id) && !overdueNotified.includes(payment.id);
+  if (shouldNotifyOverdue) {
+    overdueNotified.unshift(payment.id);
+  }
+
   await patchCrmConfig(tenantId, {
     asaasBilling: {
       ...billing,
       invoices,
+      overdueNotifiedPaymentIds: overdueNotified.slice(0, 60),
       updatedAt: new Date().toISOString(),
     },
   }).catch(() => {});
   await invalidateEffectivePlanCache(tenantId);
+
+  if (shouldNotifyOverdue) {
+    const biz = (dataObj.businessDetails && typeof dataObj.businessDetails === "object"
+      ? dataObj.businessDetails
+      : {}) as Record<string, string>;
+    let tenantDisplayName = biz.ownerName || tenantId;
+    try {
+      const rT = await fetch(`${url}/rest/v1/crm_tenants?id=eq.${encodeURIComponent(tenantId)}&select=name&limit=1`, {
+        headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` },
+        cache: "no-store",
+        signal: AbortSignal.timeout(4000),
+      });
+      if (rT.ok) {
+        const rows = (await rT.json()) as Array<{ name?: string }>;
+        if (rows[0]?.name) tenantDisplayName = rows[0].name;
+      }
+    } catch {}
+
+    const customDomain = (process.env.CRM_CUSTOM_DOMAIN || "crm.novaesweb.site").trim();
+    const rawSlug =
+      typeof (dataObj as Record<string, unknown>).privateAccessSlug === "string"
+        ? String((dataObj as Record<string, unknown>).privateAccessSlug)
+        : "";
+    const panelUrl = rawSlug
+      ? `https://${customDomain}/acesso-${rawSlug}`
+      : `https://${customDomain}/entrar`;
+
+    void notifyPaymentOverdueEmail({
+      tenantName: tenantDisplayName,
+      ownerName: biz.ownerName,
+      ownerEmail: biz.ownerEmail,
+      planName: String(dataObj.plan?.name || "Novaes CRM IA"),
+      valueBrl: Number(payment.value || 0),
+      dueDate: String(payment.dueDate || dataObj.plan?.dueDate || new Date().toISOString().slice(0, 10)),
+      paymentId: payment.id,
+      invoiceUrl: payment.invoiceUrl || payment.bankSlipUrl || undefined,
+      panelUrl,
+    }).catch(() => {});
+  }
 }

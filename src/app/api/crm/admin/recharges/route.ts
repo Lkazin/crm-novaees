@@ -11,6 +11,7 @@ import {
   type MasterPixConfig
 } from "@/lib/crm/plans";
 import { patchCrmConfig } from "@/lib/crm/tenant-access";
+import { notifyRechargeConfirmedEmails } from "@/lib/crm/resend-email";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -222,6 +223,37 @@ export async function POST(request: NextRequest) {
 
         await patchCrmConfig(tenantId, { recharges });
         await invalidateEffectivePlanCache(tenantId);
+
+        try {
+          const biz = (dataObj.businessDetails && typeof dataObj.businessDetails === "object"
+            ? dataObj.businessDetails
+            : {}) as Record<string, string>;
+          let tenantName = biz.ownerName || "Sua Loja";
+          const rTenant = await fetch(url + `/rest/v1/crm_tenants?id=eq.${tenantId}&select=name&limit=1`, {
+            headers: { apikey: serviceKey, Authorization: "Bearer " + serviceKey },
+            cache: "no-store",
+            signal: AbortSignal.timeout(4000),
+          }).catch(() => null);
+          if (rTenant && rTenant.ok) {
+            const tRows = (await rTenant.json()) as Array<{ name?: string }>;
+            if (tRows[0]?.name) tenantName = tRows[0].name;
+          }
+          const customDomain = (process.env.CRM_CUSTOM_DOMAIN || "crm.novaesweb.site").trim();
+          const slug = typeof dataObj.privateAccessSlug === "string" ? dataObj.privateAccessSlug : "";
+          const panelUrl = slug ? `https://${customDomain}/acesso-${slug}` : `https://${customDomain}/entrar`;
+
+          void notifyRechargeConfirmedEmails({
+            tenantName,
+            ownerName: biz.ownerName,
+            ownerEmail: biz.ownerEmail,
+            ownerPhone: biz.businessWhatsapp,
+            messagesAdded: Number(target.messagesAdded || 0),
+            valueBrl: Number(target.pricePaid || 0),
+            rechargeId: target.id,
+            approvedAt: target.approvedAt,
+            panelUrl,
+          }).catch(() => {});
+        } catch {}
 
         return privateJson({
           ok: true,

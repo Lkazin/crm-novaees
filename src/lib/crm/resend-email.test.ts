@@ -1,12 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
+  buildClientOverduePaymentEmail,
+  buildClientPaymentConfirmedEmail,
+  buildClientRechargeConfirmedEmail,
   buildClientTrialWelcomeEmail,
   buildMasterTrialAlertEmail,
   buildPasswordRecoveryEmail,
   buildTrialExpiredEmail,
   buildTrialExpiring2hEmail,
   escapeHtml,
+  notifyPaymentConfirmedEmails,
   notifyTrialSignupEmails,
 } from "./resend-email";
 
@@ -118,4 +122,82 @@ test("templates de recuperação de senha, aviso 2h antes e expirado montam HTML
   });
   assert.ok(expired.subject.includes("Pizzaria Bella"));
   assert.ok(expired.html.includes("Ativar Meu Plano Agora"));
+});
+
+test("e-mails de pagamento confirmado (com comprovante HTML anexado), recarga e atraso funcionam corretamente", async () => {
+  const paidMail = buildClientPaymentConfirmedEmail({
+    tenantName: "Pizzaria Bella",
+    ownerName: "Ana",
+    ownerEmail: "ana@bella.com",
+    planName: "Profissional",
+    billingCycle: "monthly",
+    valueBrl: 139.9,
+    billingType: "PIX",
+    paymentId: "pay_123456",
+    nextDueDate: "2027-01-28",
+    receiptUrl: "https://www.asaas.com/comprovantes/pay_123456",
+  });
+  assert.ok(paidMail.subject.includes("Pagamento confirmado"));
+  assert.ok(paidMail.html.includes("139,90"));
+  assert.ok(paidMail.html.includes("https://www.asaas.com/comprovantes/pay_123456"));
+  assert.equal(paidMail.attachment.filename, "comprovante-novaes-crm-pay_123456.html");
+  assert.ok(Buffer.from(paidMail.attachment.content, "base64").toString("utf-8").includes("PAGO / CONFIRMADO"));
+
+  const rechargeMail = buildClientRechargeConfirmedEmail({
+    tenantName: "Pizzaria Bella",
+    ownerName: "Ana",
+    ownerEmail: "ana@bella.com",
+    messagesAdded: 100,
+    valueBrl: 20,
+    rechargeId: "rec_999",
+  });
+  assert.ok(rechargeMail.subject.includes("+100"));
+  assert.ok(rechargeMail.attachment.filename.includes("comprovante-recarga"));
+
+  const overdueMail = buildClientOverduePaymentEmail({
+    tenantName: "Pizzaria Bella",
+    ownerName: "Ana",
+    ownerEmail: "ana@bella.com",
+    planName: "Profissional",
+    valueBrl: 139.9,
+    dueDate: "2027-01-28",
+    paymentId: "pay_overdue",
+    invoiceUrl: "https://www.asaas.com/i/pay_overdue",
+  });
+  assert.ok(overdueMail.subject.includes("Fatura em aberto"));
+  assert.ok(overdueMail.html.includes("https://www.asaas.com/i/pay_overdue"));
+
+  // Disparo via mock inclui attachment no payload do Resend para cliente e novaesweb@gmail.com
+  const prevKey = process.env.RESEND_API_KEY;
+  process.env.RESEND_API_KEY = "re_fixture_test";
+  const payloads: Array<Record<string, unknown>> = [];
+  const mockFetch = (async (_url: string | URL | Request, init?: RequestInit) => {
+    payloads.push(JSON.parse(String(init?.body || "{}")));
+    return Response.json({ id: `em_${payloads.length}` }, { status: 200 });
+  }) as typeof fetch;
+  try {
+    const out = await notifyPaymentConfirmedEmails(
+      {
+        tenantName: "Pizzaria Bella",
+        ownerName: "Ana",
+        ownerEmail: "ana@bella.com",
+        ownerPhone: "5521981309575",
+        planName: "Profissional",
+        billingCycle: "monthly",
+        valueBrl: 139.9,
+        billingType: "PIX",
+        paymentId: "pay_123456",
+        nextDueDate: "2027-01-28",
+      },
+      mockFetch
+    );
+    assert.equal(out.client.ok, true);
+    assert.equal(out.master.ok, true);
+    assert.equal(payloads.length, 2);
+    assert.ok(Array.isArray(payloads[0].attachments));
+    assert.equal((payloads[0].attachments as unknown[]).length, 1);
+  } finally {
+    if (prevKey === undefined) delete process.env.RESEND_API_KEY;
+    else process.env.RESEND_API_KEY = prevKey;
+  }
 });
