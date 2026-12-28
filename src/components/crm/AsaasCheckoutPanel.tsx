@@ -185,7 +185,7 @@ export function AsaasCheckoutPanel({
   const [payload, setPayload] = useState<CheckoutPayload | null>(null);
   const [selectedPlanId, setSelectedPlanId] = useState<string>(initialPlanId || "crm-professional");
   const [billingCycle, setBillingCycle] = useState<"monthly" | "annual">("monthly");
-  const [billingType, setBillingType] = useState<"PIX" | "CREDIT_CARD" | "BOLETO">("PIX");
+  const [billingType, setBillingType] = useState<"PIX" | "CREDIT_CARD">("PIX");
 
   const [customerName, setCustomerName] = useState("");
   const [customerEmail, setCustomerEmail] = useState("");
@@ -202,6 +202,11 @@ export function AsaasCheckoutPanel({
   const [copiedPix, setCopiedPix] = useState(false);
   const [activeCheckout, setActiveCheckout] = useState<LatestCheckoutState | null>(null);
   const checkoutBoxRef = useRef<HTMLDivElement | null>(null);
+  const onActivatedRef = useRef(onActivated);
+  onActivatedRef.current = onActivated;
+  const hasInitializedSelectionRef = useRef(false);
+  const hasInitializedActiveCheckoutRef = useRef(false);
+  const lastInitialPlanIdRef = useRef<string | undefined>(undefined);
   const [pixSecondsLeft, setPixSecondsLeft] = useState<number>(300);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [marketingConsent, setMarketingConsent] = useState(false);
@@ -229,16 +234,27 @@ export function AsaasCheckoutPanel({
           setCustomerEmail((prev) => prev || json.customerDefaults.email || "");
           setCustomerPhone((prev) => prev || json.customerDefaults.phone || "");
           setCpfCnpj((prev) => prev || formatCpfCnpjInput(json.customerDefaults.cpfCnpj || ""));
-          if (initialPlanId && json.plans.some((p) => p.id === initialPlanId)) {
-            setSelectedPlanId(initialPlanId);
-          } else if (json.currentPlan.planId && json.plans.some((p) => p.id === json.currentPlan.planId)) {
-            setSelectedPlanId(json.currentPlan.planId);
-          } else if (json.plans.some((p) => p.id === "crm-professional")) {
-            setSelectedPlanId("crm-professional");
-          } else if (json.plans[0]) {
-            setSelectedPlanId(json.plans[0].id);
+
+          if (!hasInitializedSelectionRef.current) {
+            hasInitializedSelectionRef.current = true;
+            if (initialPlanId && json.plans.some((p) => p.id === initialPlanId)) {
+              lastInitialPlanIdRef.current = initialPlanId;
+              setSelectedPlanId(initialPlanId);
+            } else if (json.currentPlan.planId && json.plans.some((p) => p.id === json.currentPlan.planId)) {
+              setSelectedPlanId(json.currentPlan.planId);
+            } else if (json.plans.some((p) => p.id === "crm-professional")) {
+              setSelectedPlanId("crm-professional");
+            } else if (json.plans[0]) {
+              setSelectedPlanId(json.plans[0].id);
+            }
           }
-          if (json.billing.latestCheckout && json.billing.latestCheckout.status === "PENDING") {
+
+          if (
+            !hasInitializedActiveCheckoutRef.current &&
+            json.billing.latestCheckout &&
+            json.billing.latestCheckout.status === "PENDING"
+          ) {
+            hasInitializedActiveCheckoutRef.current = true;
             setActiveCheckout(json.billing.latestCheckout);
           }
         }
@@ -248,7 +264,7 @@ export function AsaasCheckoutPanel({
           setSuccessMsg(
             `Pagamento confirmado! Seu plano ${json.activatedPlanName || ""} foi ativado automaticamente.`
           );
-          onActivated?.();
+          onActivatedRef.current?.();
         }
       } catch {
         // silent retry
@@ -257,19 +273,36 @@ export function AsaasCheckoutPanel({
         setCheckingPayment(false);
       }
     },
-    [tenantId, initialPlanId, onActivated]
+    [tenantId, initialPlanId]
   );
 
   useEffect(() => {
+    hasInitializedSelectionRef.current = false;
+    hasInitializedActiveCheckoutRef.current = false;
     void loadCheckout();
   }, [loadCheckout]);
 
   useEffect(() => {
-    if (initialPlanId && payload?.plans.some((p) => p.id === initialPlanId)) {
+    if (
+      initialPlanId &&
+      initialPlanId !== lastInitialPlanIdRef.current &&
+      payload?.plans.some((p) => p.id === initialPlanId)
+    ) {
+      lastInitialPlanIdRef.current = initialPlanId;
+      hasInitializedSelectionRef.current = true;
       setSelectedPlanId(initialPlanId);
       setActiveCheckout(null);
     }
   }, [initialPlanId, payload?.plans]);
+
+  function handleSelectPlan(planId: string) {
+    hasInitializedSelectionRef.current = true;
+    setSelectedPlanId(planId);
+    setError("");
+    if (activeCheckout && activeCheckout.planId !== planId) {
+      setActiveCheckout(null);
+    }
+  }
 
   // 5-minute hard countdown for PIX QR Code security
   useEffect(() => {
@@ -585,7 +618,7 @@ export function AsaasCheckoutPanel({
               : "Escolha seu Plano e Pague Online"}
           </h3>
           <p style={{ margin: 0, fontSize: "13.5px", color: "#1e293b", fontWeight: 500 }}>
-            Pague com PIX (liberação na hora), Cartão de Crédito ou Boleto. Sem taxa de implantação — você paga somente o valor do plano escolhido.
+            Pague com PIX (liberação na hora) ou Cartão de Crédito. Sem taxa de implantação — você paga somente o valor do plano escolhido.
           </p>
         </div>
 
@@ -710,7 +743,7 @@ export function AsaasCheckoutPanel({
           return (
             <div
               key={plan.id}
-              onClick={() => setSelectedPlanId(plan.id)}
+              onClick={() => handleSelectPlan(plan.id)}
               style={{
                 padding: "18px",
                 borderRadius: "14px",
@@ -755,21 +788,6 @@ export function AsaasCheckoutPanel({
                     MAIS VENDIDO
                   </span>
                 )}
-                {plan.id === "crm-test-5" && (
-                  <span
-                    style={{
-                      fontSize: "10.5px",
-                      fontWeight: 800,
-                      padding: "2px 8px",
-                      borderRadius: "999px",
-                      background: "#fef3c7",
-                      color: "#b45309",
-                      border: "1px solid #fcd34d",
-                    }}
-                  >
-                    TESTE REAL R$ 5
-                  </span>
-                )}
               </div>
 
               <div>
@@ -780,19 +798,13 @@ export function AsaasCheckoutPanel({
                   <strong style={{ fontSize: "26px", fontWeight: 900, color: "#0f172a" }}>
                     R$ {q.monthlyPriceFormatted}
                   </strong>
-                  <span style={{ fontSize: "13px", color: "#1e293b", fontWeight: 600 }}>
-                    {plan.id === "crm-test-5" ? "/único" : "/mês"}
-                  </span>
+                  <span style={{ fontSize: "13px", color: "#1e293b", fontWeight: 600 }}>/mês</span>
                 </div>
-                {plan.id === "crm-test-5" ? (
-                  <span style={{ fontSize: "11.5px", color: "#b45309", fontWeight: 700, display: "block" }}>
-                    Pagamento único de teste (sem cobrança recorrente)
-                  </span>
-                ) : billingCycle === "annual" ? (
+                {billingCycle === "annual" && (
                   <span style={{ fontSize: "11.5px", color: "#5b21b6", fontWeight: 700, display: "block" }}>
                     Cobrança anual: R$ {q.recurringAmountFormatted} (economia de 20%)
                   </span>
-                ) : null}
+                )}
               </div>
 
               <div style={{ fontSize: "13px", color: "#0f172a", fontWeight: 600, display: "flex", flexDirection: "column", gap: "4px" }}>
@@ -807,7 +819,7 @@ export function AsaasCheckoutPanel({
                   type="button"
                   onClick={(ev) => {
                     ev.stopPropagation();
-                    setSelectedPlanId(plan.id);
+                    handleSelectPlan(plan.id);
                   }}
                   style={{
                     width: "100%",
@@ -1160,7 +1172,6 @@ export function AsaasCheckoutPanel({
               {[
                 { id: "PIX" as const, label: "PIX (Aprovação na hora)", icon: <QrCode size={16} /> },
                 { id: "CREDIT_CARD" as const, label: "Cartão de Crédito", icon: <CreditCard size={16} /> },
-                { id: "BOLETO" as const, label: "Boleto Bancário", icon: <FileText size={16} /> },
               ].map((opt) => (
                 <button
                   key={opt.id}
@@ -1263,25 +1274,13 @@ export function AsaasCheckoutPanel({
             <div style={{ fontSize: "13.5px", color: "#0f172a", display: "flex", flexDirection: "column", gap: "3px" }}>
               <div>
                 <strong>
-                  Plano {breakdown.planName}{" "}
-                  {selectedPlan.id === "crm-test-5"
-                    ? "(Teste Único)"
-                    : `(${billingCycle === "annual" ? "Anual -20%" : "Mensal"})`}
-                  :
+                  Plano {breakdown.planName} ({billingCycle === "annual" ? "Anual -20%" : "Mensal"}):
                 </strong>{" "}
                 R$ {breakdown.recurringAmountFormatted}
               </div>
               <div style={{ fontSize: "12.5px", color: "#1e293b", fontWeight: 500 }}>
-                {selectedPlan.id === "crm-test-5" ? (
-                  <>
-                    Cobrança única de teste no Asaas · <strong>Sem assinatura recorrente</strong> nos próximos meses
-                  </>
-                ) : (
-                  <>
-                    Sem taxa de implantação · Próximas cobranças ({billingCycle === "annual" ? "anuais" : "mensais"}):{" "}
-                    <strong>R$ {breakdown.recurringAmountFormatted}</strong>
-                  </>
-                )}
+                Sem taxa de implantação · Próximas cobranças ({billingCycle === "annual" ? "anuais" : "mensais"}):{" "}
+                <strong>R$ {breakdown.recurringAmountFormatted}</strong>
               </div>
             </div>
 
@@ -1462,9 +1461,7 @@ export function AsaasCheckoutPanel({
                 ? "Gerando cobrança segura no Asaas..."
                 : billingType === "PIX"
                   ? `Gerar QR Code PIX — R$ ${breakdown.totalDueTodayFormatted}`
-                  : billingType === "CREDIT_CARD"
-                    ? `Pagar com Cartão no Asaas — R$ ${breakdown.totalDueTodayFormatted}`
-                    : `Gerar Boleto no Asaas — R$ ${breakdown.totalDueTodayFormatted}`}
+                  : `Pagar com Cartão no Asaas — R$ ${breakdown.totalDueTodayFormatted}`}
           </button>
         </form>
       )}
@@ -1776,7 +1773,7 @@ export function AsaasCheckoutPanel({
             </div>
             <div style={{ padding: "20px 22px", overflowY: "auto", fontSize: "13.5px", color: "#334155", lineHeight: 1.65, display: "flex", flexDirection: "column", gap: "12px" }}>
               <p style={{ margin: 0 }}>
-                <strong>1. Segurança Absoluta de Dados Financeiros e Cartão:</strong> A NovaesWeb <strong>não coleta, não armazena e não tem acesso</strong> aos dados do seu cartão de crédito (número, validade ou CVV) nem a senhas bancárias. Todo pagamento (PIX, Cartão de Crédito ou Boleto) é processado diretamente em ambiente criptografado da instituição de pagamento regulamentada <strong>Asaas</strong> (padrão internacional PCI-DSS). Nenhum administrador consegue visualizar dados do seu cartão.
+                <strong>1. Segurança Absoluta de Dados Financeiros e Cartão:</strong> A NovaesWeb <strong>não coleta, não armazena e não tem acesso</strong> aos dados do seu cartão de crédito (número, validade ou CVV) nem a senhas bancárias. Todo pagamento (PIX ou Cartão de Crédito) é processado diretamente em ambiente criptografado da instituição de pagamento regulamentada <strong>Asaas</strong> (padrão internacional PCI-DSS). Nenhum administrador consegue visualizar dados do seu cartão.
               </p>
               <p style={{ margin: 0 }}>
                 <strong>2. Finalidade Exclusiva dos Dados (LGPD — Lei nº 13.709/2018):</strong> Os dados cadastrais solicitados no checkout (Nome/Razão Social, CPF/CNPJ e E-mail) são utilizados estritamente para identificação fiscal da cobrança, emissão de comprovante oficial e liberação automática do seu plano. Nunca vendemos, compartilhamos ou utilizamos seus dados para outros fins.

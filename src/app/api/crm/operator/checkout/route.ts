@@ -4,8 +4,6 @@ import { isAllowedOrigin, privateJson } from "@/lib/crm/supabase-server";
 import { getEffectiveTenantPlan, getMasterPlans } from "@/lib/crm/plans";
 import {
   AI_INTELLIGENCE_TIERS,
-  TEST_PAYMENT_PLAN,
-  TEST_PAYMENT_PLAN_ID,
   isPlanFairUseUnlimited,
   resolvePlanAiTier,
   resolvePlanSetupFee,
@@ -171,12 +169,8 @@ export async function GET(request: NextRequest) {
 
     const includeSetupFeeForTenant = false;
 
-    const checkoutCatalog = [
-      ...masterPlans.filter((p) => p.status === "active" && p.id !== "crm-trial"),
-      TEST_PAYMENT_PLAN,
-    ];
-
-    const paidPlans = checkoutCatalog
+    const paidPlans = masterPlans
+      .filter((p) => p.status === "active" && p.id !== "crm-trial")
       .map((p) => {
         const aiTier = resolvePlanAiTier(p);
         const setupFee = resolvePlanSetupFee(p);
@@ -188,18 +182,14 @@ export async function GET(request: NextRequest) {
           billingCycle: "monthly",
           includeSetupFee: includeSetupFeeForTenant,
         });
-        // Keep test plan at R$ 5,00 even if user toggles annual (Asaas minimum is R$ 5,00)
-        const annualBreakdown =
-          p.id === TEST_PAYMENT_PLAN_ID
-            ? monthlyBreakdown
-            : calculateCheckoutBreakdown({
-                planId: p.id,
-                planName: p.name,
-                price: p.price,
-                setupFee,
-                billingCycle: "annual",
-                includeSetupFee: includeSetupFeeForTenant,
-              });
+        const annualBreakdown = calculateCheckoutBreakdown({
+          planId: p.id,
+          planName: p.name,
+          price: p.price,
+          setupFee,
+          billingCycle: "annual",
+          includeSetupFee: includeSetupFeeForTenant,
+        });
         return {
           id: p.id,
           name: p.name,
@@ -295,7 +285,7 @@ export async function POST(request: NextRequest) {
     const billingCycle: CheckoutBillingCycle = body.billingCycle === "annual" ? "annual" : "monthly";
     const rawMethod = typeof body.billingType === "string" ? body.billingType.trim().toUpperCase() : "PIX";
     const billingType: AsaasBillingType =
-      rawMethod === "CREDIT_CARD" || rawMethod === "BOLETO" ? rawMethod : "PIX";
+      rawMethod === "CREDIT_CARD" ? "CREDIT_CARD" : "PIX";
 
     if (body.termsAccepted !== true) {
       return privateJson(
@@ -328,12 +318,9 @@ export async function POST(request: NextRequest) {
       loadTenantConfigByService(tenantId),
     ]);
 
-    const targetPlan =
-      planId === TEST_PAYMENT_PLAN_ID
-        ? TEST_PAYMENT_PLAN
-        : masterPlans.find(
-            (p) => p.status === "active" && p.id !== "crm-trial" && p.id === planId
-          );
+    const targetPlan = masterPlans.find(
+      (p) => p.status === "active" && p.id !== "crm-trial" && p.id === planId
+    );
     if (!targetPlan) {
       return privateJson({ error: "invalid_plan", message: "Plano comercial inválido ou inativo." }, 400);
     }
@@ -406,8 +393,7 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const effectiveCycle: CheckoutBillingCycle =
-      targetPlan.id === TEST_PAYMENT_PLAN_ID ? "monthly" : billingCycle;
+    const effectiveCycle: CheckoutBillingCycle = billingCycle;
     const breakdown = calculateCheckoutBreakdown({
       planId: targetPlan.id,
       planName: targetPlan.name,
@@ -426,11 +412,8 @@ export async function POST(request: NextRequest) {
       externalReference: `crm_tenant:${tenantId}`,
     });
 
-    // 2. Create Asaas payment for activation/upgrade
-    const dueDate =
-      billingType === "BOLETO"
-        ? formatBrazilDateYmd(new Date(Date.now() + 3 * 86400000))
-        : formatBrazilDateYmd(new Date());
+    // 2. Create Asaas payment for activation/upgrade (PIX or Credit Card)
+    const dueDate = formatBrazilDateYmd(new Date());
 
     const refKind = includeSetupFee ? "act" : "upg";
     const externalReference = buildCrmExternalReference(refKind, tenantId, targetPlan.id, effectiveCycle);

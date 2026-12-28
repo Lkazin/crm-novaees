@@ -534,7 +534,7 @@ export function buildChargeWhatsappText(params: {
     `📦 *Plano:* ${entry.planName} (${entry.billingCycleLabel})`,
     `💰 *Valor em aberto:* ${formatBrl(entry.amount)}`,
     `📅 *Vencimento:* ${formatBrDate(entry.dueDate)}`,
-    entry.invoiceUrl ? `\n🔗 *Link para pagar online (PIX / Cartão / Boleto):*\n${entry.invoiceUrl}` : "",
+    entry.invoiceUrl ? `\n🔗 *Link para pagar online (PIX / Cartão):*\n${entry.invoiceUrl}` : "",
     !entry.invoiceUrl && pixKey
       ? `\n🔑 *Chave PIX:* ${pixKey}${beneficiaryName ? ` (${beneficiaryName})` : ""}`
       : "",
