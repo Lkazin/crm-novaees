@@ -161,7 +161,7 @@ type Data = {
   note?: string;
 };
 
-type Tab = "whatsapp" | "conhecimento" | "artigos" | "simulador" | "horarios" | "atendimentos" | "equipe" | "relatorios" | "contatos" | "plano" | "seguranca";
+type Tab = "whatsapp" | "conhecimento" | "artigos" | "simulador" | "horarios" | "atendimentos" | "equipe" | "relatorios" | "contatos" | "plano" | "financeiro" | "seguranca";
 
 function dateTime(s: string | null) {
   if (!s) return "—";
@@ -2815,7 +2815,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
 
   const tabFeatures: Partial<Record<Tab,string>> = {whatsapp:"ai_chat",conhecimento:"ai_chat",artigos:"ai_chat",simulador:"simulator",horarios:"business_hours_basic",atendimentos:"human_handoff",contatos:"human_handoff",equipe:"human_handoff",relatorios:"basic_indicators"};
   const activeFeatureState = tabFeatures[activeTab] ? featureStates[tabFeatures[activeTab]!] : undefined;
-  const activeFeatureBlocked = activeTab !== "plano" && activeTab !== "seguranca" && (isSuspended || !activeFeatureState || activeFeatureState.state !== "allowed");
+  const activeFeatureBlocked = activeTab !== "plano" && activeTab !== "financeiro" && activeTab !== "seguranca" && (isSuspended || !activeFeatureState || activeFeatureState.state !== "allowed");
   const savedForTenant = savedSetup?.tenantId === tenant ? savedSetup : null;
   const setupConnected = whatsappSlots.some(slot => slot.status === "connected" && slot.unlocked);
   const setupTested = Boolean(savedForTenant && simulatedSetupSignature === setupSignature(savedForTenant));
@@ -2857,15 +2857,16 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
     { id: "relatorios", label: "Relatórios" },
     { id: "contatos", label: "Contatos" },
     { id: "plano", label: "Plano" },
+    { id: "financeiro", label: "Financeiro" },
     { id: "seguranca", label: "Segurança" }
   ];
 
-  const navigationIcons = {whatsapp:Smartphone,conhecimento:Bot,artigos:BookOpen,simulador:Play,horarios:Clock,atendimentos:Inbox,equipe:UserPlus,relatorios:BarChart3,contatos:Users,plano:CreditCard,seguranca:KeyRound};
-  const clientLabels:Record<Tab,string> = {whatsapp:"Conectar WhatsApp",conhecimento:"Minha IA (Cérebro da Loja)",artigos:"Base de Conhecimento",simulador:"Chat de Teste (Simulador)",horarios:"Horários de Atendimento",atendimentos:"Atendimentos ao Vivo",equipe:"Equipe & Operadores",relatorios:"Indicadores & Relatórios",contatos:"Contatos da Loja",plano:"Meu Plano & Recursos",seguranca:"Recuperação de Senha"};
-  const navigationOrder:Tab[] = (embedded ? workspaceSections.map(section=>section.id) : ["whatsapp","conhecimento","simulador","atendimentos","horarios","contatos","equipe","relatorios","artigos","plano","seguranca"] as Tab[]).filter(canAccessTab);
+  const navigationIcons = {whatsapp:Smartphone,conhecimento:Bot,artigos:BookOpen,simulador:Play,horarios:Clock,atendimentos:Inbox,equipe:UserPlus,relatorios:BarChart3,contatos:Users,plano:CreditCard,financeiro:FileText,seguranca:KeyRound};
+  const clientLabels:Record<Tab,string> = {whatsapp:"Conectar WhatsApp",conhecimento:"Minha IA (Cérebro da Loja)",artigos:"Base de Conhecimento",simulador:"Chat de Teste (Simulador)",horarios:"Horários de Atendimento",atendimentos:"Atendimentos ao Vivo",equipe:"Equipe & Operadores",relatorios:"Indicadores & Relatórios",contatos:"Contatos da Loja",plano:"Meu Plano & Recursos",financeiro:"Financeiro & Faturas",seguranca:"Recuperação de Senha"};
+  const navigationOrder:Tab[] = (embedded ? workspaceSections.map(section=>section.id) : ["whatsapp","conhecimento","simulador","atendimentos","horarios","contatos","equipe","relatorios","artigos","plano","financeiro","seguranca"] as Tab[]).filter(canAccessTab);
   const navigationItems:WorkspaceNavItem<Tab>[] = navigationOrder.map(id=>({
     id,label:embedded ? workspaceSections.find(section=>section.id===id)!.label : clientLabels[id],
-    group:["whatsapp","conhecimento","simulador","atendimentos","horarios"].includes(id)?"Atendimento e IA":["plano","seguranca"].includes(id)?"Conta e segurança":"Gestão da empresa",
+    group:["whatsapp","conhecimento","simulador","atendimentos","horarios"].includes(id)?"Atendimento e IA":["plano","financeiro","seguranca"].includes(id)?"Conta e segurança":"Gestão da empresa",
     icon:navigationIcons[id],keywords:id==="conhecimento"?"instruções comportamento treinamento informações empresa base":id==="seguranca"?"senha acesso recuperação":id==="relatorios"?"indicadores métricas desempenho":undefined,
     badge:embedded?undefined:id==="whatsapp"&&qrState==="open"?{text:"Online",tone:"success"}:id==="atendimentos"&&pendingHumanList.length>0?{text:String(pendingHumanList.length),tone:"attention"}:id==="plano"?{text:data?.plan?.isTrial?"Teste":data?.plan?.name?.replace("CRM ","")||"Plano",tone:"neutral"}:undefined
   }));
@@ -7867,11 +7868,6 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                   </div>
                 </div>
 
-                {/* Explicacao da franquia em linguagem de negocio */}
-                <div style={{marginTop: "18px"}}>
-                  <QuotaExplainer audience="client"/>
-                </div>
-
                 {/* Grid de Limites Técnicos da Conta */}
                 <div style={{display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "14px"}}>
                   <div className="op-card" style={{padding: "16px", display: "flex", alignItems: "center", gap: "14px", minHeight: "76px", background: "var(--crm-card-soft)", border: "1px solid var(--crm-border)", borderRadius: "14px", boxShadow: "0 4px 16px rgba(0, 0, 0, 0.2)"}}>
@@ -7919,10 +7915,12 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                   </div>
                 </div>
 
-                {/* Pagamento Online Asaas (PIX QR Code / Cartão / Boleto + Recorrência) */}
+                {/* Pagamento Online Asaas (somente checkout — faturas e histórico ficam na aba Financeiro & Faturas) */}
                 {!embedded && tenant && (
                   <AsaasCheckoutPanel
                     tenantId={tenant}
+                    mode="checkout"
+                    onOpenFinanceTab={() => setActiveTab("financeiro")}
                     initialPlanId={
                       typeof window !== "undefined"
                         ? new URLSearchParams(window.location.search).get("checkout") || undefined
@@ -7933,11 +7931,87 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                   />
                 )}
 
-                {/* Matriz Completa de Recursos do CRM (4 Estados) */}
+                {/* Matriz Completa de Recursos do CRM (recolhível por padrão) */}
                 <FeatureGovernanceMatrix
                   featureStates={featureStates}
                   onRequestUpgrade={(p, r) => openUpgradeRequest(p, r)}
                 />
+
+                {/* Comparativo Detalhado dos Planos (recolhível por padrão) */}
+                <CommercialPlansComparison
+                  plans={data?.commercialPlans ?? []}
+                  featureStates={featureStates}
+                  currentPlanId={data?.plan?.planId}
+                  onRequestUpgrade={openUpgradeRequest}
+                />
+              </section>
+            )}
+
+            {/* SEÇÃO DEDICADA: FINANCEIRO, FATURAS & HISTÓRICO DE RECARGAS */}
+            {activeTab === "financeiro" && (
+              <section style={{display: "flex", flexDirection: "column", gap: "20px"}}>
+                <div className="op-card" style={{display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "14px"}}>
+                  <div style={{display: "flex", alignItems: "center", gap: "14px"}}>
+                    <div className={styles.sectionIcon}>
+                      <FileText size={24} color="#fff"/>
+                    </div>
+                    <div>
+                      <h2 style={{fontSize: "21px", fontWeight: 800, margin: 0, color: "#0f172a"}}>
+                        Financeiro, Faturas &amp; Recargas
+                      </h2>
+                      <p style={{color: "#475569", margin: "4px 0 0", fontSize: "13.5px"}}>
+                        Consulte seus recibos online, mensalidades, assinatura recorrente e histórico completo de recargas.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div style={{ display: "flex", gap: "10px", flexWrap: "wrap" }}>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab("plano")}
+                      style={{
+                        padding: "9px 15px",
+                        borderRadius: "10px",
+                        background: "#f8fafc",
+                        color: "#0f172a",
+                        border: "1px solid #cbd5e1",
+                        fontWeight: 700,
+                        fontSize: "13px",
+                        cursor: "pointer",
+                      }}
+                    >
+                      Ir para Meu Plano
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setRechargeModalOpen(true)}
+                      style={{
+                        padding: "9px 16px",
+                        borderRadius: "10px",
+                        background: "var(--grad-primary)",
+                        color: "#fff",
+                        border: "none",
+                        fontWeight: 800,
+                        fontSize: "13px",
+                        display: "flex",
+                        alignItems: "center",
+                        gap: "7px",
+                        cursor: "pointer",
+                      }}
+                    >
+                      <Sparkles size={15}/> Comprar Recarga
+                    </button>
+                  </div>
+                </div>
+
+                {/* Cobranças & Recibos Online Asaas + Assinatura Recorrente */}
+                {!embedded && tenant && (
+                  <AsaasCheckoutPanel
+                    tenantId={tenant}
+                    mode="history"
+                    onActivated={() => { void fetchData(tenant, false); }}
+                  />
+                )}
 
                 {/* Histórico de Recargas Adicionais */}
                 <RechargeHistoryTable recharges={data?.plan?.rechargesHistory} />
@@ -7946,83 +8020,36 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                 <div className="op-card" style={{padding: "24px", borderRadius: "16px"}}>
                   <div style={{display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px", flexWrap: "wrap", gap: "10px"}}>
                     <div>
-                      <h3 style={{margin: 0, fontSize: "18px", fontWeight: 800, color: "var(--crm-ink)"}}>
-                        Faturas & Histórico de Mensalidades
+                      <h3 style={{margin: 0, fontSize: "18px", fontWeight: 800, color: "#0f172a"}}>
+                        Faturas &amp; Histórico de Mensalidades
                       </h3>
-                      <p style={{margin: "4px 0 0", fontSize: "13px", color: "var(--crm-muted)"}}>
-                        Consulte as cobranças do seu plano e realize o pagamento via PIX com segurança.
+                      <p style={{margin: "4px 0 0", fontSize: "13px", color: "#475569"}}>
+                        Consulte o histórico de mensalidades e ciclos registrados na sua conta.
                       </p>
                     </div>
 
                     {data?.plan?.status !== "paid" && !data?.plan?.isTrial && (
                       <span style={{
                         padding: "6px 14px", borderRadius: "999px", fontSize: "12px", fontWeight: 800,
-                        background: "rgba(244, 63, 94, 0.15)", color: "var(--crm-danger)", border: "1px solid rgba(244, 63, 94, 0.3)"
+                        background: "#fff1f2", color: "#be123c", border: "1px solid #fecdd3"
                       }}>
                         ⚠️ Mensalidade Pendente (R$ {data?.plan?.price || "—"})
                       </span>
                     )}
                   </div>
 
-                  {/* Card PIX para Pagamento da Mensalidade Atual */}
-                  {data?.plan?.status !== "paid" && !data?.plan?.isTrial && data?.plan?.pixConfig?.pixKey && (
-                    <div style={{
-                      padding: "18px 20px", borderRadius: "14px", marginBottom: "20px",
-                      background: "var(--crm-accent-soft)",
-                      border: "1px solid rgba(236,72,153,0.35)", display: "flex", flexDirection: "column", gap: "12px"
-                    }}>
-                      <div style={{display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px"}}>
-                        <div>
-                          <span style={{fontSize: "11px", color: "var(--crm-accent)", fontWeight: 800, textTransform: "uppercase", letterSpacing: "0.5px"}}>
-                            Pagamento via PIX Oficial da NovaesWeb
-                          </span>
-                          <div style={{display: "flex", alignItems: "center", gap: "10px", marginTop: "4px"}}>
-                            <strong style={{fontSize: "17px", color: "var(--crm-ink)"}}>{data.plan.pixConfig.pixKey}</strong>
-                            <span style={{fontSize: "11px", background: "rgba(255,255,255,0.1)", padding: "2px 8px", borderRadius: "6px", color: "var(--crm-ink-2)", textTransform: "uppercase", fontWeight: 700}}>
-                              {data.plan.pixConfig.keyType}
-                            </span>
-                          </div>
-                          <div style={{fontSize: "12px", color: "var(--crm-ink-2)", marginTop: "2px"}}>
-                            Favorecido: <strong>{data.plan.pixConfig.beneficiaryName}</strong> {data.plan.pixConfig.bankName ? `(${data.plan.pixConfig.bankName})` : ""}
-                          </div>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            if (data?.plan?.pixConfig?.pixKey) {
-                              navigator.clipboard.writeText(data.plan.pixConfig.pixKey);
-                              alert("Chave PIX copiada para a área de transferência!");
-                            }
-                          }}
-                          className="op-primary"
-                          style={{
-                            padding: "9px 16px", borderRadius: "8px", fontWeight: 700, fontSize: "13px",
-                            display: "flex", alignItems: "center", gap: "6px"
-                          }}
-                        >
-                          <Copy size={14}/> Copiar Chave PIX
-                        </button>
-                      </div>
-
-                      <p style={{margin: 0, fontSize: "12px", color: "var(--crm-muted)"}}>
-                        ℹ️ Após realizar a transferência do valor de <strong>R$ {data.plan.price}</strong>, o recebimento é conferido e a renovação liberada automaticamente.
-                      </p>
-                    </div>
-                  )}
-
                   {/* Tabela de Mensalidades */}
                   {(data?.plan?.paymentHistory || []).length === 0 ? (
-                    <div style={{padding: "20px", textAlign: "center", color: "#71717a", fontSize: "13px"}}>
+                    <div style={{padding: "16px", textAlign: "center", color: "#64748b", fontSize: "13px"}}>
                       {data?.plan?.isTrial
                         ? "Sua empresa está utilizando o período de Teste Grátis de 7 dias (sem faturas geradas)."
                         : "Nenhum histórico de mensalidade anterior registrado."}
                     </div>
                   ) : (
                     <div style={{overflowX: "auto"}}>
-                      <table style={{width: "100%", borderCollapse: "collapse", fontSize: "13px", color: "var(--crm-ink-2)"}}>
+                      <table style={{width: "100%", borderCollapse: "collapse", fontSize: "13px", color: "#334155"}}>
                         <thead>
-                          <tr style={{borderBottom: "1px solid var(--crm-border)", textAlign: "left", color: "var(--crm-muted)", fontSize: "11px", textTransform: "uppercase"}}>
+                          <tr style={{borderBottom: "1px solid #e2e8f0", textAlign: "left", color: "#64748b", fontSize: "11px", textTransform: "uppercase"}}>
                             <th style={{padding: "10px"}}>Fatura / Ciclo</th>
                             <th style={{padding: "10px"}}>Plano</th>
                             <th style={{padding: "10px"}}>Valor</th>
@@ -8033,23 +8060,23 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                         </thead>
                         <tbody>
                           {(data?.plan?.paymentHistory || []).map((pay: Record<string, unknown>, idx: number) => (
-                            <tr key={idx} style={{borderBottom: "1px solid rgba(255,255,255,0.04)"}}>
-                              <td style={{padding: "10px", color: "var(--crm-ink)", fontWeight: 600}}>
+                            <tr key={idx} style={{borderBottom: "1px solid #f1f5f9"}}>
+                              <td style={{padding: "10px", color: "#0f172a", fontWeight: 600}}>
                                 #{String(pay.id || `fat-${idx + 1}`)}
                               </td>
                               <td style={{padding: "10px"}}>{String(pay.planName || data?.plan?.name || "CRM")}</td>
-                              <td style={{padding: "10px", color: "var(--crm-success)", fontWeight: 700}}>R$ {String(pay.amount || "0,00")}</td>
+                              <td style={{padding: "10px", color: "#047857", fontWeight: 700}}>R$ {String(pay.amount || "0,00")}</td>
                               <td style={{padding: "10px"}}>{String(pay.dueDate || "—")}</td>
                               <td style={{padding: "10px"}}>
                                 <span style={{
                                   padding: "3px 8px", borderRadius: "6px", fontSize: "11px", fontWeight: 700,
-                                  background: pay.status === "paid" ? "rgba(0,219,140,0.15)" : "rgba(244,63,94,0.15)",
-                                  color: pay.status === "paid" ? "#00db8c" : "#f43f5e"
+                                  background: pay.status === "paid" ? "#ecfdf5" : "#fff1f2",
+                                  color: pay.status === "paid" ? "#047857" : "#be123c"
                                 }}>
                                   {pay.status === "paid" ? "Pago" : "Pendente"}
                                 </span>
                               </td>
-                              <td style={{padding: "10px", color: "var(--crm-muted)"}}>
+                              <td style={{padding: "10px", color: "#64748b"}}>
                                 {pay.paidAt ? new Date(String(pay.paidAt)).toLocaleDateString("pt-BR") : "—"}
                               </td>
                             </tr>
@@ -8060,12 +8087,8 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                   )}
                 </div>
 
-                <CommercialPlansComparison
-                  plans={data?.commercialPlans ?? []}
-                  featureStates={featureStates}
-                  currentPlanId={data?.plan?.planId}
-                  onRequestUpgrade={openUpgradeRequest}
-                />
+                {/* Explicação da franquia em um único lugar (recolhível por padrão) */}
+                <QuotaExplainer audience="client" defaultExpanded={false} />
               </section>
             )}
 

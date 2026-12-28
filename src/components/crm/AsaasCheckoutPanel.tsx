@@ -168,11 +168,15 @@ export function AsaasCheckoutPanel({
   initialPlanId,
   highlightTrialPaywall = false,
   onActivated,
+  mode = "all",
+  onOpenFinanceTab,
 }: {
   tenantId: string;
   initialPlanId?: string;
   highlightTrialPaywall?: boolean;
   onActivated?: () => void;
+  mode?: "all" | "checkout" | "history";
+  onOpenFinanceTab?: () => void;
 }) {
   const [loading, setLoading] = useState(true);
   const [payload, setPayload] = useState<CheckoutPayload | null>(null);
@@ -430,19 +434,24 @@ export function AsaasCheckoutPanel({
     whatsappDigits
   );
 
+  const showCheckout = mode === "all" || mode === "checkout";
+  const showHistory = mode === "all" || mode === "history";
+
   return (
     <section
-      id="asaas-checkout-section"
+      id={mode === "history" ? "asaas-financial-history-section" : "asaas-checkout-section"}
       className="op-card"
       style={{
         padding: "24px",
         borderRadius: "18px",
-        border: highlightTrialPaywall ? "2px solid #7c3aed" : "1px solid var(--crm-border)",
+        border: showCheckout && highlightTrialPaywall ? "2px solid #7c3aed" : "1px solid var(--crm-border)",
         display: "flex",
         flexDirection: "column",
         gap: "20px",
       }}
     >
+      {showCheckout && (
+        <>
       {/* Cabeçalho + Toggle Mensal / Anual */}
       <div
         style={{
@@ -1281,6 +1290,87 @@ export function AsaasCheckoutPanel({
           </button>
         </form>
       )}
+        </>
+      )}
+
+      {mode === "checkout" && onOpenFinanceTab && (payload.billing.invoices.length > 0 || payload.billing.asaasSubscriptionId) && (
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px", paddingTop: "6px", borderTop: "1px solid #e2e8f0" }}>
+          <span style={{ fontSize: "12.5px", color: "#334155", fontWeight: 500 }}>
+            Faturas, recibos online, assinatura recorrente e histórico de recargas estão organizados em <strong>Financeiro &amp; Faturas</strong>.
+          </span>
+          <button
+            type="button"
+            onClick={onOpenFinanceTab}
+            style={{
+              padding: "7px 14px",
+              borderRadius: "9px",
+              border: "1px solid #c4b5fd",
+              background: "#f5f3ff",
+              color: "#5b21b6",
+              fontWeight: 700,
+              fontSize: "12.5px",
+              cursor: "pointer",
+            }}
+          >
+            Abrir Financeiro &amp; Faturas →
+          </button>
+        </div>
+      )}
+
+      {showHistory && (
+        <>
+          {mode === "history" && (
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "10px" }}>
+              <div>
+                <h3 style={{ margin: 0, fontSize: "18px", fontWeight: 800, color: "#0f172a" }}>
+                  Cobranças, Recibos Online &amp; Assinatura (Asaas)
+                </h3>
+                <p style={{ margin: "4px 0 0", fontSize: "13px", color: "#334155" }}>
+                  Acompanhe suas faturas online, comprovantes oficiais e gerencie a renovação automática.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {mode === "history" && successMsg && (
+            <div
+              role="status"
+              style={{
+                padding: "12px 16px",
+                borderRadius: "12px",
+                background: "#ecfdf5",
+                border: "1px solid #6ee7b7",
+                color: "#065f46",
+                fontWeight: 700,
+                fontSize: "13.5px",
+              }}
+            >
+              {successMsg}
+            </div>
+          )}
+
+          {mode === "history" && error && (
+            <div
+              role="alert"
+              style={{
+                padding: "12px 16px",
+                borderRadius: "12px",
+                background: "#fff1f2",
+                border: "1px solid #fecdd3",
+                color: "#be123c",
+                fontWeight: 600,
+                fontSize: "13.5px",
+              }}
+            >
+              {error}
+            </div>
+          )}
+
+          {mode === "history" && !payload.billing.asaasSubscriptionId && payload.billing.invoices.length === 0 && (
+            <p style={{ margin: 0, fontSize: "13px", color: "#475569" }}>
+              Nenhuma cobrança online gerada ainda. Quando você contratar ou renovar seu plano na aba <strong>Meu Plano &amp; Recargas</strong>, seus recibos e assinatura aparecerão aqui.
+            </p>
+          )}
 
       {/* Status da Assinatura Recorrente Asaas + Cancelamento Self-Service */}
       {payload.billing.asaasSubscriptionId && (
@@ -1458,6 +1548,8 @@ export function AsaasCheckoutPanel({
             })}
           </div>
         </div>
+      )}
+        </>
       )}
       {/* Modal de Termos de Uso, Privacidade (LGPD) e Segurança de Pagamento */}
       {termsModalOpen && (

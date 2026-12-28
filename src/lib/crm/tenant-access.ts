@@ -17,6 +17,7 @@ export const OPERATOR_AREA_IDS = [
   "horarios",
   "relatorios",
   "plano",
+  "financeiro",
   "equipe",
   "seguranca",
 ] as const;
@@ -31,6 +32,9 @@ export function normalizeAllowedTabs(raw: unknown): OperatorAreaId[] | null {
   const cleaned = raw.filter((item): item is OperatorAreaId => typeof item === "string" && valid.has(item));
   if (cleaned.includes("conhecimento") && !cleaned.includes("artigos")) {
     cleaned.push("artigos");
+  }
+  if (cleaned.includes("plano") && !cleaned.includes("financeiro")) {
+    cleaned.push("financeiro");
   }
   return Array.from(new Set(cleaned));
 }

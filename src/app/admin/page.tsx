@@ -41,7 +41,7 @@ const ClientWorkspace = dynamic(() => import("@/components/crm/ClientWorkspace")
   loading: () => <ClientWorkspaceSkeleton embedded />,
 });
 
-type CrmTab = "whatsapp" | "conhecimento" | "artigos" | "simulador" | "horarios" | "atendimentos" | "equipe" | "relatorios" | "contatos" | "plano" | "seguranca";
+type CrmTab = "whatsapp" | "conhecimento" | "artigos" | "simulador" | "horarios" | "atendimentos" | "equipe" | "relatorios" | "contatos" | "plano" | "financeiro" | "seguranca";
 type MasterSection = "customers" | "clients" | "plans" | "kpis" | "receipts" | "providers" | "crm" | "recharges" | "security" | "urls" | "users";
 const MASTER_SECTIONS: Record<MasterSection, { title: string; description: string }> = {
   clients: { title: "Empresas & Clientes", description: "Gerencie empresas/lojas, clientes responsáveis e logins de acesso em um só lugar." },

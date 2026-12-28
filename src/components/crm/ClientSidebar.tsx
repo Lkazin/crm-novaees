@@ -14,6 +14,7 @@ import {
   UserPlus,
   BarChart3,
   CreditCard,
+  Receipt,
   KeyRound,
   BookOpen,
   LogOut,
@@ -44,6 +45,7 @@ const SIDEBAR_ITEMS: Array<{ id: ClientTab; label: string; keywords: string }> =
   { id: "equipe", label: "Equipe & Operadores", keywords: "atendentes usuarios operadores" },
   { id: "relatorios", label: "Indicadores & Relatórios", keywords: "indicadores métricas desempenho graficos" },
   { id: "plano", label: "Meu Plano & Recargas", keywords: "assinatura franquia upgrade mensagens" },
+  { id: "financeiro", label: "Financeiro & Faturas", keywords: "financeiro faturas recibos historico recargas mensalidades boletos pix" },
   { id: "seguranca", label: "Recuperação de Senha", keywords: "senha acesso recuperação seguranca" },
   { id: "artigos", label: "Base de Conhecimento", keywords: "artigos documentos conhecimento" },
 ];
@@ -60,6 +62,7 @@ export type ClientTab =
   | "relatorios"
   | "contatos"
   | "plano"
+  | "financeiro"
   | "seguranca";
 
 /** Loja do seletor de empresa. */
@@ -412,7 +415,7 @@ export const ClientSidebar: React.FC<ClientSidebarProps> = ({
       )}
 
       {/* 4. GRUPO: CONTA & SEGURANÇA */}
-      {(["plano", "seguranca"] as ClientTab[]).some(isVisible) && (
+      {(["plano", "financeiro", "seguranca"] as ClientTab[]).some(isVisible) && (
       <div className={styles.neonGroup}>
         <div className={styles.neonGroupHeader}>
           <ShieldCheck size={13} color="#e879f9" />
@@ -435,6 +438,23 @@ export const ClientSidebar: React.FC<ClientSidebarProps> = ({
             </span>
             <span className={styles.neonNavLabel}>Meu Plano & Recargas</span>
             <span className={`${styles.neonPillBadge} ${styles.neonPillGold}`}>PLANO</span>
+            <ChevronRight size={14} className={styles.neonNavArrow} />
+          </button>
+          )}
+
+          {/* Financeiro & Faturas */}
+          {isVisible("financeiro") && (
+          <button
+            type="button"
+            className={`${styles.neonNavItem} ${activeTab === "financeiro" ? styles.active : ""}`}
+            onClick={() => onSelectTab("financeiro")}
+            aria-label="Financeiro & Faturas"
+            aria-current={activeTab === "financeiro" ? "page" : undefined}
+          >
+            <span className={`${styles.neonNavIcon} ${styles.neonIconPurple}`}>
+              <Receipt size={17} />
+            </span>
+            <span className={styles.neonNavLabel}>Financeiro &amp; Faturas</span>
             <ChevronRight size={14} className={styles.neonNavArrow} />
           </button>
           )}

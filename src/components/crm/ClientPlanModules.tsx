@@ -5,7 +5,8 @@ import React, { useState } from "react";
 import { Copy,
   Smartphone, LockKeyhole, CheckCircle2, Sparkles, Users, UserPlus, Trash2,
   BarChart3, Star, Zap, Plus, ShieldAlert, Wrench, Ban, Check, Send, Filter, Tag,
-  Eye, EyeOff, Edit3, HelpCircle, Headphones, MessageSquare, Bot, ArrowRight, Clock, ShieldCheck, Crown
+  Eye, EyeOff, Edit3, HelpCircle, Headphones, MessageSquare, Bot, ArrowRight, Clock, ShieldCheck, Crown,
+  ChevronDown, ChevronUp, RefreshCw
 } from "lucide-react";
 
 export type WhatsappSlotItem = {
@@ -93,26 +94,74 @@ export function CommercialPlansComparison({plans,featureStates,currentPlanId,onR
   plans: CommercialPlanItem[]; featureStates: Record<string,FeatureStateItem>; currentPlanId?: string;
   onRequestUpgrade: (plan:string,reason:string)=>void;
 }) {
+  const [expanded, setExpanded] = useState(false);
+
   return <section className="op-card" aria-labelledby="commercial-plans-heading" style={{color:"#0f172a"}}>
-    <h3 id="commercial-plans-heading" style={{color:"#0f172a",fontSize:21,fontWeight:900,margin:"0 0 6px"}}>Escolha seu plano</h3>
-    <p style={{color:"#1e293b",fontSize:14,margin:"0 0 18px",fontWeight:500}}>Grátis 7 dias, Essencial, Profissional e Empresarial. Pague somente a mensalidade, sem taxa de implantação e com recursos claros por plano.</p>
-    {!plans.length ? <p role="status" style={{color:"#0f172a"}}>O catálogo está indisponível. Tente novamente antes de solicitar uma mudança.</p> :
-      <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,235px),1fr))",gap:16}}>
-        {plans.map(plan => <article key={plan.id} data-testid={`commercial-plan-${plan.id}`} style={{padding:20,border:plan.id === "crm-professional" ? "2px solid #7c3aed" : "1px solid #cbd5e1",borderRadius:14,display:"flex",flexDirection:"column",gap:12,background:plan.id === "crm-professional" ? "#faf5ff" : "#ffffff",color:"#0f172a"}}>
-          {plan.id === "crm-professional" && <span style={{color:"#6d28d9",fontWeight:800,fontSize:11.5,letterSpacing:"0.4px"}}>MAIS POPULAR</span>}
-          <h4 style={{fontSize:19,margin:0,color:"#0f172a",fontWeight:900}}>{plan.name}</h4>
-          <strong style={{fontSize:28,color:"#0f172a",fontWeight:900}}>R$ {plan.price}<small style={{fontSize:13,fontWeight:600,color:"#1e293b"}}>{plan.isTrial ? " /7 dias" : "/mês"}</small></strong>
-          <p style={{margin:0,fontSize:13,color:"#0f172a",fontWeight:600,lineHeight:1.45}}>{plan.quotaLimit.toLocaleString("pt-BR")} respostas da IA {plan.isTrial ? "no teste" : "por mês"}<br />{plan.maxWhatsappConnections} WhatsApp(s) · {plan.maxOperators} acesso(s), incluindo o titular</p>
-          <ul style={{paddingLeft:16,margin:0,fontSize:12.5,lineHeight:1.75,listStyle:"none"}}>{Object.values(featureStates).map(feature => {
-            const included = plan.features.includes(feature.id);
-            return <li key={feature.id} style={{color:included ? "#0f172a" : "#475569",fontWeight:included ? 700 : 400,textDecoration:included ? "none" : "line-through",opacity:included ? 1 : 0.78}}><span style={{color:included ? "#059669" : "#94a3b8",fontWeight:900,marginRight:6}}>{included ? "✓" : "✕"}</span>{feature.name}</li>;
-          })}</ul>
-          <p style={{fontSize:12.5,color:"#0f172a",fontWeight:600,margin:0}}>{plan.id === "crm-enterprise" ? "Suporte prioritário + auxílio na configuração" : plan.id === "crm-professional" ? "Suporte prioritário" : "Suporte padrão"}</p>
-          {currentPlanId === plan.id ? <strong style={{marginTop:"auto",color:"#047857",fontSize:13.5}}>✓ Seu plano atual</strong> : plan.isTrial ? <p style={{fontSize:12.5,marginTop:"auto",color:"#1e293b",fontWeight:600}}>Teste inicial de 7 dias, sem cartão de crédito.</p> : <button type="button" className="op-primary" style={{marginTop:"auto",...(plan.id === "crm-professional" ? {background:"linear-gradient(110deg,#7c3aed,#2563eb)"} : {})}} onClick={()=>onRequestUpgrade(plan.id,`Interesse no plano ${plan.name}`)}>Escolher {plan.name}</button>}
-        </article>)}
-      </div>}
-    <p style={{marginTop:20,color:"#0f172a"}}><strong>{RECHARGE_DESCRIPTION}</strong></p>
-    <p style={{fontSize:12.5,color:"#1e293b",fontWeight:500}}>{AI_USAGE_DESCRIPTION} Os limites de operadores incluem o titular.</p>
+    <button
+      type="button"
+      onClick={() => setExpanded((prev) => !prev)}
+      aria-expanded={expanded}
+      style={{
+        width: "100%",
+        background: "transparent",
+        border: "none",
+        padding: 0,
+        textAlign: "left",
+        cursor: "pointer",
+        display: "flex",
+        justifyContent: "space-between",
+        alignItems: "center",
+        flexWrap: "wrap",
+        gap: "12px",
+      }}
+    >
+      <div>
+        <h3 id="commercial-plans-heading" style={{color:"#0f172a",fontSize:18,fontWeight:900,margin:"0 0 4px"}}>Escolha seu plano · Comparativo completo</h3>
+        <p style={{color:"#1e293b",fontSize:13.5,margin:0,fontWeight:500}}>Grátis 7 dias, Essencial, Profissional e Empresarial. Pague somente a mensalidade, sem taxa de implantação.</p>
+      </div>
+      <span
+        style={{
+          display: "inline-flex",
+          alignItems: "center",
+          gap: "6px",
+          padding: "8px 14px",
+          borderRadius: "10px",
+          border: "1px solid #cbd5e1",
+          background: "#f8fafc",
+          color: "#0f172a",
+          fontSize: "13px",
+          fontWeight: 700,
+        }}
+      >
+        {expanded ? (
+          <>Recolher <ChevronUp size={16} /></>
+        ) : (
+          <>Ver comparativo ({plans.length || 4} planos) <ChevronDown size={16} /></>
+        )}
+      </span>
+    </button>
+
+    {expanded && (
+      <div style={{marginTop:18,paddingTop:16,borderTop:"1px solid #e2e8f0"}}>
+        {!plans.length ? <p role="status" style={{color:"#0f172a"}}>O catálogo está indisponível. Tente novamente antes de solicitar uma mudança.</p> :
+          <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,235px),1fr))",gap:16}}>
+            {plans.map(plan => <article key={plan.id} data-testid={`commercial-plan-${plan.id}`} style={{padding:20,border:plan.id === "crm-professional" ? "2px solid #7c3aed" : "1px solid #cbd5e1",borderRadius:14,display:"flex",flexDirection:"column",gap:12,background:plan.id === "crm-professional" ? "#faf5ff" : "#ffffff",color:"#0f172a"}}>
+              {plan.id === "crm-professional" && <span style={{color:"#6d28d9",fontWeight:800,fontSize:11.5,letterSpacing:"0.4px"}}>MAIS POPULAR</span>}
+              <h4 style={{fontSize:19,margin:0,color:"#0f172a",fontWeight:900}}>{plan.name}</h4>
+              <strong style={{fontSize:28,color:"#0f172a",fontWeight:900}}>R$ {plan.price}<small style={{fontSize:13,fontWeight:600,color:"#1e293b"}}>{plan.isTrial ? " /7 dias" : "/mês"}</small></strong>
+              <p style={{margin:0,fontSize:13,color:"#0f172a",fontWeight:600,lineHeight:1.45}}>{plan.quotaLimit.toLocaleString("pt-BR")} respostas da IA {plan.isTrial ? "no teste" : "por mês"}<br />{plan.maxWhatsappConnections} WhatsApp(s) · {plan.maxOperators} acesso(s), incluindo o titular</p>
+              <ul style={{paddingLeft:16,margin:0,fontSize:12.5,lineHeight:1.75,listStyle:"none"}}>{Object.values(featureStates).map(feature => {
+                const included = plan.features.includes(feature.id);
+                return <li key={feature.id} style={{color:included ? "#0f172a" : "#475569",fontWeight:included ? 700 : 400,textDecoration:included ? "none" : "line-through",opacity:included ? 1 : 0.78}}><span style={{color:included ? "#059669" : "#94a3b8",fontWeight:900,marginRight:6}}>{included ? "✓" : "✕"}</span>{feature.name}</li>;
+              })}</ul>
+              <p style={{fontSize:12.5,color:"#0f172a",fontWeight:600,margin:0}}>{plan.id === "crm-enterprise" ? "Suporte prioritário + auxílio na configuração" : plan.id === "crm-professional" ? "Suporte prioritário" : "Suporte padrão"}</p>
+              {currentPlanId === plan.id ? <strong style={{marginTop:"auto",color:"#047857",fontSize:13.5}}>✓ Seu plano atual</strong> : plan.isTrial ? <p style={{fontSize:12.5,marginTop:"auto",color:"#1e293b",fontWeight:600}}>Teste inicial de 7 dias, sem cartão de crédito.</p> : <button type="button" className="op-primary" style={{marginTop:"auto",...(plan.id === "crm-professional" ? {background:"linear-gradient(110deg,#7c3aed,#2563eb)"} : {})}} onClick={()=>onRequestUpgrade(plan.id,`Interesse no plano ${plan.name}`)}>Escolher {plan.name}</button>}
+            </article>)}
+          </div>}
+        <p style={{marginTop:20,color:"#0f172a"}}><strong>{RECHARGE_DESCRIPTION}</strong></p>
+        <p style={{fontSize:12.5,color:"#1e293b",fontWeight:500}}>{AI_USAGE_DESCRIPTION} Os limites de operadores incluem o titular.</p>
+      </div>
+    )}
   </section>;
 }
 
@@ -1734,28 +1783,432 @@ export function HowAttendanceWorksPanel() {
 export function ReportsAndIndicatorsSection({reports,loadingReports,onRefresh,onRequestUpgrade,featureStates}: {
   reports:ReportsPayload|null;loadingReports:boolean;onRefresh:()=>void;onRequestUpgrade:(plan:string,reason:string)=>void;featureStates:Record<string,FeatureStateItem>;
 }) {
-  const basic=reports?.basicIndicators, comm=reports?.commercialIndicators, adv=reports?.premiumAnalytics;
-  return <section style={{display:"grid",gap:"20px"}}>
-    <header className="op-card"><h2>Indicadores & Relatórios Comerciais</h2><button type="button" className="op-refresh" disabled={loadingReports} onClick={onRefresh}>{loadingReports?"Atualizando...":"Atualizar Indicadores"}</button></header>
-    <section className="op-card"><h3>Indicadores Básicos de Operação</h3>
-      {!featureAvailable(featureStates,"basic_indicators") || !basic ? <FeatureUnavailable feature={featureStates.basic_indicators} onUpgrade={onRequestUpgrade}/> : <div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(min(100%,180px),1fr))",gap:"12px"}}>
-        {[["Total de Conversas",basic.totalConversations],["Em andamento",basic.activeConversations],["Atendidas pela IA",basic.aiConversations],["Atendimento humano",basic.humanConversations],["Contatos cadastrados",basic.totalContacts],["Franquia consumida",basic.quotaUsed+" / "+basic.quotaLimit]].map(([label,value])=><div key={label} style={{padding:"12px",background:"rgba(255,255,255,.03)",borderRadius:"12px"}}><span>{label}</span><strong style={{display:"block",fontSize:"23px"}}>{value}</strong></div>)}
-      </div>}
+  const basic = reports?.basicIndicators;
+  const comm = reports?.commercialIndicators;
+  const adv = reports?.premiumAnalytics;
+
+  const priorityMeta: Record<string, { label: string; color: string; bg: string }> = {
+    urgent: { label: "Urgente", color: "#be123c", bg: "#ffe4e6" },
+    high: { label: "Alta", color: "#c2410c", bg: "#ffedd5" },
+    normal: { label: "Normal", color: "#6d28d9", bg: "#f5f3ff" },
+    low: { label: "Baixa", color: "#475569", bg: "#f1f5f9" },
+  };
+
+  const priorityEntries = comm ? Object.entries(comm.priorityBreakdown || {}) : [];
+  const priorityTotal = priorityEntries.reduce((acc, [, v]) => acc + Number(v || 0), 0) || 1;
+  const tagEntries = comm ? Object.entries(comm.tagBreakdown || {}) : [];
+  const tagTotal = tagEntries.reduce((acc, [, v]) => acc + Number(v || 0), 0) || 1;
+  const starEntries = adv
+    ? ["5", "4", "3", "2", "1"].map((k) => [k, Number(adv.starDistribution?.[k] ?? 0)] as const)
+    : [];
+  const starTotal = starEntries.reduce((acc, [, v]) => acc + v, 0) || 1;
+
+  const kpiItems = basic
+    ? [
+        {
+          label: "Total de Conversas",
+          value: basic.totalConversations,
+          sub: "Histórico geral",
+          icon: <MessageSquare size={18} color="#6d28d9" />,
+          iconBg: "#f5f3ff",
+          border: "#ddd6fe",
+        },
+        {
+          label: "Em Andamento",
+          value: basic.activeConversations,
+          sub: "Conversas abertas",
+          icon: <Zap size={18} color="#2563eb" />,
+          iconBg: "#eff6ff",
+          border: "#bfdbfe",
+        },
+        {
+          label: "Atendidas pela IA",
+          value: basic.aiConversations,
+          sub: "Automação 24h",
+          icon: <Bot size={18} color="#7c3aed" />,
+          iconBg: "#f3e8ff",
+          border: "#d8b4fe",
+        },
+        {
+          label: "Atendimento Humano",
+          value: basic.humanConversations,
+          sub: "Equipe da loja",
+          icon: <Headphones size={18} color="#059669" />,
+          iconBg: "#ecfdf5",
+          border: "#a7f3d0",
+        },
+        {
+          label: "Contatos Cadastrados",
+          value: basic.totalContacts,
+          sub: "Base de clientes",
+          icon: <Users size={18} color="#db2777" />,
+          iconBg: "#fdf2f8",
+          border: "#fbcfe8",
+        },
+        {
+          label: "Franquia Consumida",
+          value: `${basic.quotaUsed} / ${basic.quotaLimit}`,
+          sub: `${Math.min(100, Math.round(basic.quotaPercent ?? 0))}% do ciclo`,
+          icon: <BarChart3 size={18} color="#d97706" />,
+          iconBg: "#fffbeb",
+          border: "#fde68a",
+          progress: Math.min(100, Math.round(basic.quotaPercent ?? 0)),
+        },
+      ]
+    : [];
+
+  return (
+    <section style={{ display: "flex", flexDirection: "column", gap: "20px" }}>
+      {/* Header moderno */}
+      <header
+        className="op-card"
+        style={{
+          padding: "22px 24px",
+          borderRadius: "18px",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: "14px",
+          background: "#ffffff",
+          border: "1px solid #e2e8f0",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: "14px" }}>
+          <div
+            style={{
+              width: "46px",
+              height: "46px",
+              borderRadius: "14px",
+              background: "linear-gradient(135deg, #7c3aed, #ec4899)",
+              display: "grid",
+              placeItems: "center",
+              flexShrink: 0,
+              boxShadow: "0 8px 20px rgba(124, 58, 237, 0.24)",
+            }}
+          >
+            <BarChart3 size={22} color="#ffffff" />
+          </div>
+          <div>
+            <h2 style={{ margin: 0, fontSize: "21px", fontWeight: 900, color: "#0f172a" }}>
+              Indicadores &amp; Relatórios Comerciais
+            </h2>
+            <p style={{ margin: "3px 0 0", fontSize: "13.5px", color: "#475569", fontWeight: 500 }}>
+              Acompanhe em tempo real o volume de atendimentos da IA, desempenho da equipe e satisfação dos clientes.
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          disabled={loadingReports}
+          onClick={onRefresh}
+          style={{
+            padding: "10px 16px",
+            borderRadius: "11px",
+            border: "1px solid #cbd5e1",
+            background: "#f8fafc",
+            color: "#0f172a",
+            fontWeight: 700,
+            fontSize: "13px",
+            cursor: loadingReports ? "wait" : "pointer",
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "8px",
+          }}
+        >
+          <RefreshCw size={15} className={loadingReports ? "animate-spin" : ""} />
+          {loadingReports ? "Atualizando..." : "Atualizar Indicadores"}
+        </button>
+      </header>
+
+      {/* Bloco 1: Indicadores Básicos */}
+      <section
+        className="op-card"
+        style={{
+          padding: "22px 24px",
+          borderRadius: "18px",
+          background: "#ffffff",
+          border: "1px solid #e2e8f0",
+          display: "flex",
+          flexDirection: "column",
+          gap: "16px",
+        }}
+      >
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px" }}>
+          <div>
+            <h3 style={{ margin: 0, fontSize: "17px", fontWeight: 800, color: "#0f172a" }}>
+              Indicadores Básicos de Operação
+            </h3>
+            <span style={{ fontSize: "12.5px", color: "#64748b" }}>
+              Resumo operacional do seu WhatsApp e da IA no mês atual.
+            </span>
+          </div>
+          <span style={{ fontSize: "11px", fontWeight: 800, padding: "4px 10px", borderRadius: "999px", background: "#f5f3ff", color: "#6d28d9", border: "1px solid #ddd6fe" }}>
+            ESSENCIAL+
+          </span>
+        </div>
+
+        {!featureAvailable(featureStates, "basic_indicators") || !basic ? (
+          <FeatureUnavailable feature={featureStates.basic_indicators} onUpgrade={onRequestUpgrade} />
+        ) : (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 195px), 1fr))", gap: "14px" }}>
+            {kpiItems.map((item) => (
+              <div
+                key={item.label}
+                style={{
+                  padding: "16px",
+                  borderRadius: "14px",
+                  background: "#f8fafc",
+                  border: `1px solid ${item.border}`,
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "10px",
+                }}
+              >
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px" }}>
+                  <span style={{ fontSize: "12.5px", fontWeight: 700, color: "#334155" }}>{item.label}</span>
+                  <div style={{ width: "32px", height: "32px", borderRadius: "9px", background: item.iconBg, display: "grid", placeItems: "center", flexShrink: 0 }}>
+                    {item.icon}
+                  </div>
+                </div>
+                <strong style={{ fontSize: "26px", fontWeight: 900, color: "#0f172a", lineHeight: 1.1 }}>
+                  {item.value}
+                </strong>
+                {typeof item.progress === "number" ? (
+                  <div style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+                    <div style={{ height: "6px", borderRadius: "999px", background: "#e2e8f0", overflow: "hidden" }}>
+                      <div
+                        style={{
+                          width: `${item.progress}%`,
+                          height: "100%",
+                          borderRadius: "999px",
+                          background: item.progress >= 90 ? "#dc2626" : item.progress >= 75 ? "#d97706" : "linear-gradient(90deg, #7c3aed, #ec4899)",
+                        }}
+                      />
+                    </div>
+                    <span style={{ fontSize: "11.5px", color: "#64748b", fontWeight: 600 }}>{item.sub}</span>
+                  </div>
+                ) : (
+                  <span style={{ fontSize: "11.5px", color: "#64748b", fontWeight: 600 }}>{item.sub}</span>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Bloco 2: Indicadores Comerciais */}
+      <section
+        className="op-card"
+        style={{
+          padding: "22px 24px",
+          borderRadius: "18px",
+          background: "#ffffff",
+          border: "1px solid #e2e8f0",
+          display: "flex",
+          flexDirection: "column",
+          gap: "18px",
+        }}
+      >
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px" }}>
+          <div>
+            <h3 style={{ margin: 0, fontSize: "17px", fontWeight: 800, color: "#0f172a" }}>
+              Indicadores Comerciais &amp; Funil
+            </h3>
+            <span style={{ fontSize: "12.5px", color: "#64748b" }}>
+              Prioridades, etiquetas de vendas, taxa de transferência para humanos e nota média.
+            </span>
+          </div>
+          <span style={{ fontSize: "11px", fontWeight: 800, padding: "4px 10px", borderRadius: "999px", background: "#ede9fe", color: "#6d28d9", border: "1px solid #c4b5fd" }}>
+            PROFISSIONAL+
+          </span>
+        </div>
+
+        {!featureAvailable(featureStates, "commercial_indicators") || !comm ? (
+          <FeatureUnavailable feature={featureStates.commercial_indicators} onUpgrade={onRequestUpgrade} />
+        ) : (
+          <>
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 190px), 1fr))", gap: "12px" }}>
+              <div style={{ padding: "14px 16px", borderRadius: "12px", background: "#faf5ff", border: "1px solid #ddd6fe" }}>
+                <span style={{ fontSize: "12px", color: "#5b21b6", fontWeight: 700, display: "block" }}>Transferências IA → Humano</span>
+                <strong style={{ fontSize: "24px", fontWeight: 900, color: "#0f172a" }}>{comm.handoffCount}</strong>
+              </div>
+              <div style={{ padding: "14px 16px", borderRadius: "12px", background: "#f8fafc", border: "1px solid #e2e8f0" }}>
+                <span style={{ fontSize: "12px", color: "#475569", fontWeight: 700, display: "block" }}>Taxa de Transferência</span>
+                <strong style={{ fontSize: "24px", fontWeight: 900, color: "#0f172a" }}>{comm.handoffRate}%</strong>
+              </div>
+              <div style={{ padding: "14px 16px", borderRadius: "12px", background: "#fffbeb", border: "1px solid #fde68a" }}>
+                <span style={{ fontSize: "12px", color: "#b45309", fontWeight: 700, display: "block" }}>Pesquisas &amp; Nota Média</span>
+                <strong style={{ fontSize: "24px", fontWeight: 900, color: "#0f172a", display: "inline-flex", alignItems: "center", gap: "6px" }}>
+                  <Star size={20} color="#f59e0b" fill="#f59e0b" /> {comm.avgSatisfaction}
+                  <span style={{ fontSize: "12px", fontWeight: 600, color: "#64748b" }}>({comm.totalSurveys} resp.)</span>
+                </strong>
+              </div>
+            </div>
+
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 280px), 1fr))", gap: "16px" }}>
+              {/* Prioridade */}
+              <div style={{ padding: "16px", borderRadius: "14px", background: "#f8fafc", border: "1px solid #e2e8f0", display: "flex", flexDirection: "column", gap: "10px" }}>
+                <h4 style={{ margin: 0, fontSize: "14px", fontWeight: 800, color: "#0f172a" }}>Distribuição por Prioridade</h4>
+                {priorityEntries.length === 0 ? (
+                  <p style={{ margin: 0, fontSize: "12.5px", color: "#64748b" }}>Sem conversas classificadas ainda.</p>
+                ) : (
+                  priorityEntries.map(([key, count]) => {
+                    const meta = priorityMeta[key.toLowerCase()] || { label: key, color: "#334155", bg: "#e2e8f0" };
+                    const pct = Math.round((Number(count || 0) / priorityTotal) * 100);
+                    return (
+                      <div key={key} style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "12.5px" }}>
+                          <span style={{ padding: "2px 8px", borderRadius: "999px", background: meta.bg, color: meta.color, fontWeight: 700 }}>
+                            {meta.label}
+                          </span>
+                          <strong style={{ color: "#0f172a" }}>{count} <span style={{ color: "#64748b", fontWeight: 600 }}>({pct}%)</span></strong>
+                        </div>
+                        <div style={{ height: "6px", borderRadius: "999px", background: "#e2e8f0", overflow: "hidden" }}>
+                          <div style={{ width: `${pct}%`, height: "100%", borderRadius: "999px", background: meta.color }} />
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+
+              {/* Etiquetas */}
+              <div style={{ padding: "16px", borderRadius: "14px", background: "#f8fafc", border: "1px solid #e2e8f0", display: "flex", flexDirection: "column", gap: "10px" }}>
+                <h4 style={{ margin: 0, fontSize: "14px", fontWeight: 800, color: "#0f172a", display: "flex", alignItems: "center", gap: "6px" }}>
+                  <Tag size={15} color="#7c3aed" /> Distribuição por Etiqueta
+                </h4>
+                {tagEntries.length === 0 ? (
+                  <p style={{ margin: 0, fontSize: "12.5px", color: "#64748b" }}>Nenhuma etiqueta aplicada nas conversas ainda.</p>
+                ) : (
+                  tagEntries.map(([label, count]) => {
+                    const pct = Math.round((Number(count || 0) / tagTotal) * 100);
+                    return (
+                      <div key={label} style={{ display: "flex", flexDirection: "column", gap: "4px" }}>
+                        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: "12.5px" }}>
+                          <span style={{ color: "#1e293b", fontWeight: 700 }}>{label}</span>
+                          <strong style={{ color: "#0f172a" }}>{count} <span style={{ color: "#64748b", fontWeight: 600 }}>({pct}%)</span></strong>
+                        </div>
+                        <div style={{ height: "6px", borderRadius: "999px", background: "#e2e8f0", overflow: "hidden" }}>
+                          <div style={{ width: `${pct}%`, height: "100%", borderRadius: "999px", background: "linear-gradient(90deg, #7c3aed, #ec4899)" }} />
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            </div>
+          </>
+        )}
+      </section>
+
+      {/* Bloco 3: Relatórios Avançados */}
+      <section
+        className="op-card"
+        style={{
+          padding: "22px 24px",
+          borderRadius: "18px",
+          background: "#ffffff",
+          border: "1px solid #e2e8f0",
+          display: "flex",
+          flexDirection: "column",
+          gap: "18px",
+        }}
+      >
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "8px" }}>
+          <div>
+            <h3 style={{ margin: 0, fontSize: "17px", fontWeight: 800, color: "#0f172a" }}>
+              Relatórios Avançados &amp; Gestão de Equipe
+            </h3>
+            <span style={{ fontSize: "12.5px", color: "#64748b" }}>
+              CSAT detalhado por estrelas e produtividade individual de cada operador.
+            </span>
+          </div>
+          <span style={{ fontSize: "11px", fontWeight: 800, padding: "4px 10px", borderRadius: "999px", background: "#fdf2f8", color: "#9d174d", border: "1px solid #fbcfe8" }}>
+            EMPRESARIAL
+          </span>
+        </div>
+
+        {!featureAvailable(featureStates, "advanced_reports") || !adv ? (
+          <FeatureUnavailable feature={featureStates.advanced_reports} onUpgrade={onRequestUpgrade} />
+        ) : (
+          <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 290px), 1fr))", gap: "16px" }}>
+            {/* Análise de Satisfação */}
+            {featureAvailable(featureStates, "satisfaction_analytics") ? (
+              <div style={{ padding: "18px", borderRadius: "14px", background: "#f8fafc", border: "1px solid #e2e8f0", display: "flex", flexDirection: "column", gap: "12px" }}>
+                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                  <h4 style={{ margin: 0, fontSize: "14.5px", fontWeight: 800, color: "#0f172a" }}>Análise de Satisfação (CSAT)</h4>
+                  <span style={{ padding: "4px 10px", borderRadius: "999px", background: "#ecfdf5", color: "#047857", border: "1px solid #a7f3d0", fontSize: "13px", fontWeight: 900 }}>
+                    {adv.csatPercent}%
+                  </span>
+                </div>
+                <div style={{ display: "flex", flexDirection: "column", gap: "7px" }}>
+                  {starEntries.map(([rating, count]) => {
+                    const pct = Math.round((count / starTotal) * 100);
+                    return (
+                      <div key={rating} style={{ display: "grid", gridTemplateColumns: "68px 1fr 44px", alignItems: "center", gap: "8px", fontSize: "12.5px" }}>
+                        <span style={{ fontWeight: 700, color: "#334155" }}>{rating} ★</span>
+                        <div style={{ height: "7px", borderRadius: "999px", background: "#e2e8f0", overflow: "hidden" }}>
+                          <div style={{ width: `${pct}%`, height: "100%", borderRadius: "999px", background: Number(rating) >= 4 ? "#10b981" : Number(rating) === 3 ? "#f59e0b" : "#ef4444" }} />
+                        </div>
+                        <strong style={{ textAlign: "right", color: "#0f172a" }}>{count}</strong>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : (
+              <FeatureUnavailable feature={featureStates.satisfaction_analytics} onUpgrade={onRequestUpgrade} />
+            )}
+
+            {/* Indicadores por Atendente */}
+            {featureAvailable(featureStates, "operator_indicators") ? (
+              <div style={{ padding: "18px", borderRadius: "14px", background: "#f8fafc", border: "1px solid #e2e8f0", display: "flex", flexDirection: "column", gap: "10px" }}>
+                <h4 style={{ margin: 0, fontSize: "14.5px", fontWeight: 800, color: "#0f172a" }}>Indicadores por Atendente</h4>
+                {adv.operatorMetrics.length ? (
+                  adv.operatorMetrics.map((op) => (
+                    <div
+                      key={op.operatorId}
+                      style={{
+                        padding: "12px 14px",
+                        borderRadius: "12px",
+                        background: "#ffffff",
+                        border: "1px solid #e2e8f0",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        gap: "10px",
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+                        <div style={{ width: "34px", height: "34px", borderRadius: "10px", background: "#f5f3ff", color: "#6d28d9", fontWeight: 900, fontSize: "14px", display: "grid", placeItems: "center", flexShrink: 0 }}>
+                          {(op.name || "A").slice(0, 1).toUpperCase()}
+                        </div>
+                        <div>
+                          <strong style={{ display: "block", fontSize: "13.5px", color: "#0f172a" }}>{op.name}</strong>
+                          <span style={{ fontSize: "12px", color: "#64748b" }}>
+                            {op.conversationsHandled} conversas · {op.surveysCount} avaliações
+                          </span>
+                        </div>
+                      </div>
+                      <span style={{ padding: "4px 9px", borderRadius: "8px", background: "#fffbeb", color: "#b45309", border: "1px solid #fde68a", fontWeight: 800, fontSize: "12px" }}>
+                        ★ {op.avgRating ?? "—"}
+                      </span>
+                    </div>
+                  ))
+                ) : (
+                  <p style={{ margin: 0, fontSize: "12.5px", color: "#64748b" }}>Nenhum atendente com atendimentos registrados ainda.</p>
+                )}
+              </div>
+            ) : (
+              <FeatureUnavailable feature={featureStates.operator_indicators} onUpgrade={onRequestUpgrade} />
+            )}
+          </div>
+        )}
+      </section>
     </section>
-    <section className="op-card"><h3>Indicadores Comerciais</h3>
-      {!featureAvailable(featureStates,"commercial_indicators") || !comm ? <FeatureUnavailable feature={featureStates.commercial_indicators} onUpgrade={onRequestUpgrade}/> : <>
-        <h4>Distribuição por prioridade</h4>{Object.entries(comm.priorityBreakdown).map(([label,count])=><p key={label}>{label}: <strong>{count}</strong></p>)}
-        <h4>Distribuição por etiqueta</h4>{Object.entries(comm.tagBreakdown).map(([label,count])=><p key={label}>{label}: <strong>{count}</strong></p>)}
-        <p>Transferências IA → humano: <strong>{comm.handoffCount}</strong></p><p>Taxa de transferência: <strong>{comm.handoffRate}%</strong></p><p>Pesquisas respondidas: <strong>{comm.totalSurveys}</strong> · Nota média: <strong>{comm.avgSatisfaction}</strong></p>
-      </>}
-    </section>
-    <section className="op-card"><h3>Relatórios Avançados — Profissional</h3>
-      {!featureAvailable(featureStates,"advanced_reports") || !adv ? <FeatureUnavailable feature={featureStates.advanced_reports} onUpgrade={onRequestUpgrade}/> : <>
-        {featureAvailable(featureStates,"satisfaction_analytics") ? <><h4>Análise de satisfação</h4><p>CSAT: <strong>{adv.csatPercent}%</strong></p>{Object.entries(adv.starDistribution).map(([rating,count])=><p key={rating}>{rating} estrelas: <strong>{count}</strong></p>)}</> : <FeatureUnavailable feature={featureStates.satisfaction_analytics} onUpgrade={onRequestUpgrade}/>}
-        {featureAvailable(featureStates,"operator_indicators") ? <><h4>Indicadores por atendente</h4>{adv.operatorMetrics.length ? adv.operatorMetrics.map(op=><div key={op.operatorId}><strong>{op.name}</strong><p>{op.conversationsHandled} conversas · {op.surveysCount} avaliações · Nota: {op.avgRating ?? "—"}</p></div>) : <p>Nenhum atendente cadastrado.</p>}</> : <FeatureUnavailable feature={featureStates.operator_indicators} onUpgrade={onRequestUpgrade}/>}
-      </>}
-    </section>
-  </section>;
+  );
 }
 
 // ============================================================================
@@ -1768,96 +2221,159 @@ export function FeatureGovernanceMatrix({
   featureStates: Record<string, FeatureStateItem>;
   onRequestUpgrade: (targetPlan: string, reason: string) => void;
 }) {
+  const [expanded, setExpanded] = useState(false);
   const list = Object.values(featureStates || {});
   if (list.length === 0) return null;
 
+  const allowedCount = list.filter((i) => i.state === "allowed").length;
+  const lockedCount = list.filter((i) => i.state === "locked_by_plan").length;
+  const otherCount = list.length - allowedCount - lockedCount;
+
   const badgeForState = (item: FeatureStateItem) => {
     if (item.state === "allowed") {
-      return { bg: "rgba(0, 219, 140, 0.15)", border: "#00db8c", color: "#00db8c", label: "✓ Liberado pelo plano", icon: <Check size={13} /> };
+      return { bg: "#ecfdf5", border: "#10b981", color: "#047857", label: "✓ Liberado pelo plano", icon: <Check size={13} /> };
     }
     if (item.state === "locked_by_plan") {
-      return { bg: "rgba(245, 158, 11, 0.16)", border: "#f59e0b", color: "#fcd34d", label: `🔒 Bloqueado (${item.minPlanName})`, icon: <LockKeyhole size={13} /> };
+      return { bg: "#fffbeb", border: "#f59e0b", color: "#b45309", label: `🔒 Bloqueado (${item.minPlanName})`, icon: <LockKeyhole size={13} /> };
     }
     if (item.state === "maintenance") {
-      return { bg: "rgba(59, 130, 246, 0.16)", border: "#3b82f6", color: "#93c5fd", label: "🛠️ Indisponível (Manutenção)", icon: <Wrench size={13} /> };
+      return { bg: "#eff6ff", border: "#3b82f6", color: "#1d4ed8", label: "🛠️ Indisponível (Manutenção)", icon: <Wrench size={13} /> };
     }
-    return { bg: "rgba(244, 63, 94, 0.18)", border: "#f43f5e", color: "#fda4af", label: "⛔ Suspenso administrativamente", icon: <Ban size={13} /> };
+    return { bg: "#fff1f2", border: "#f43f5e", color: "#be123c", label: "⛔ Suspenso administrativamente", icon: <Ban size={13} /> };
   };
 
   return (
-    <div className="op-card" style={{ display: "flex", flexDirection: "column", gap: "16px" }}>
-      <div>
-        <h3 style={{ margin: 0, fontSize: "18px", fontWeight: 800, color: "var(--crm-ink)" }}>
-          Central de Funcionalidades & Direitos do Plano
-        </h3>
-        <p style={{ margin: "4px 0 0", fontSize: "13px", color: "var(--crm-muted)" }}>
-          Visualize todas as funcionalidades do Novaes CRM IA e o estado atual na sua conta (Liberado, Bloqueado pelo plano, Em manutenção ou Suspenso).
-        </p>
-      </div>
+    <div className="op-card" style={{ display: "flex", flexDirection: "column", gap: expanded ? "16px" : "0px" }}>
+      <button
+        type="button"
+        onClick={() => setExpanded((prev) => !prev)}
+        aria-expanded={expanded}
+        style={{
+          width: "100%",
+          background: "transparent",
+          border: "none",
+          padding: 0,
+          textAlign: "left",
+          cursor: "pointer",
+          display: "flex",
+          justifyContent: "space-between",
+          alignItems: "center",
+          flexWrap: "wrap",
+          gap: "12px",
+        }}
+      >
+        <div>
+          <h3 style={{ margin: 0, fontSize: "17px", fontWeight: 800, color: "#0f172a" }}>
+            Central de Funcionalidades &amp; Direitos do Plano
+          </h3>
+          <div style={{ display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap", marginTop: "6px" }}>
+            <span style={{ fontSize: "12px", fontWeight: 700, padding: "2px 9px", borderRadius: "999px", background: "#ecfdf5", color: "#047857", border: "1px solid #a7f3d0" }}>
+              ✓ {allowedCount} liberado{allowedCount === 1 ? "" : "s"}
+            </span>
+            {lockedCount > 0 && (
+              <span style={{ fontSize: "12px", fontWeight: 700, padding: "2px 9px", borderRadius: "999px", background: "#fffbeb", color: "#b45309", border: "1px solid #fde68a" }}>
+                🔒 {lockedCount} bloqueado{lockedCount === 1 ? "" : "s"} pelo plano
+              </span>
+            )}
+            {otherCount > 0 && (
+              <span style={{ fontSize: "12px", fontWeight: 700, padding: "2px 9px", borderRadius: "999px", background: "#f1f5f9", color: "#334155", border: "1px solid #cbd5e1" }}>
+                {otherCount} em manutenção/suspenso
+              </span>
+            )}
+          </div>
+        </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "12px" }}>
-        {list.map(item => {
-          const b = badgeForState(item);
-          return (
-            <div
-              key={item.id}
-              style={{
-                padding: "14px",
-                borderRadius: "12px",
-                background: item.state === "allowed" ? "rgba(255,255,255,0.03)" : "rgba(15,12,24,0.65)",
-                border: `1px solid ${item.state === "allowed" ? "var(--crm-border)" : b.border}`,
-                display: "flex",
-                flexDirection: "column",
-                justifyContent: "space-between",
-                gap: "10px"
-              }}
-            >
-              <div>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "6px", marginBottom: "6px" }}>
-                  <strong style={{ color: "var(--crm-ink)", fontSize: "14px" }}>{item.name}</strong>
+        <span
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "6px",
+            padding: "8px 14px",
+            borderRadius: "10px",
+            border: "1px solid #cbd5e1",
+            background: "#f8fafc",
+            color: "#0f172a",
+            fontSize: "13px",
+            fontWeight: 700,
+          }}
+        >
+          {expanded ? (
+            <>
+              Recolher <ChevronUp size={16} />
+            </>
+          ) : (
+            <>
+              Ver todos ({list.length}) <ChevronDown size={16} />
+            </>
+          )}
+        </span>
+      </button>
+
+      {expanded && (
+        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(260px, 1fr))", gap: "12px", paddingTop: "6px", borderTop: "1px solid #e2e8f0" }}>
+          {list.map(item => {
+            const b = badgeForState(item);
+            return (
+              <div
+                key={item.id}
+                style={{
+                  padding: "14px",
+                  borderRadius: "12px",
+                  background: item.state === "allowed" ? "#ffffff" : "#f8fafc",
+                  border: `1px solid ${item.state === "allowed" ? "#e2e8f0" : b.border}`,
+                  display: "flex",
+                  flexDirection: "column",
+                  justifyContent: "space-between",
+                  gap: "10px"
+                }}
+              >
+                <div>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: "6px", marginBottom: "6px" }}>
+                    <strong style={{ color: "#0f172a", fontSize: "14px" }}>{item.name}</strong>
+                  </div>
+                  <p style={{ margin: 0, fontSize: "12.5px", color: "#334155", lineHeight: 1.45 }}>{item.description}</p>
                 </div>
-                <p style={{ margin: 0, fontSize: "12px", color: "var(--crm-muted)", lineHeight: 1.4 }}>{item.description}</p>
-              </div>
 
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", marginTop: "4px", flexWrap: "wrap" }}>
-                <span style={{
-                  display: "inline-flex",
-                  alignItems: "center",
-                  gap: "5px",
-                  fontSize: "11px",
-                  fontWeight: 800,
-                  padding: "3px 9px",
-                  borderRadius: "999px",
-                  background: b.bg,
-                  color: b.color,
-                  border: `1px solid ${b.border}`
-                }}>
-                  {b.icon} {b.label}
-                </span>
+                <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: "8px", marginTop: "4px", flexWrap: "wrap" }}>
+                  <span style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "5px",
+                    fontSize: "11px",
+                    fontWeight: 800,
+                    padding: "3px 9px",
+                    borderRadius: "999px",
+                    background: b.bg,
+                    color: b.color,
+                    border: `1px solid ${b.border}`
+                  }}>
+                    {b.icon} {b.label}
+                  </span>
 
-                {item.state === "locked_by_plan" && (
-                  <button
-                    type="button"
-                    onClick={() => onRequestUpgrade(item.minPlanId, `Liberar recurso: ${item.name}`)}
-                    style={{
-                      padding: "4px 10px",
-                      borderRadius: "8px",
-                      background: "var(--grad-primary)",
-                      border: "none",
-                      color: "#fff",
-                      fontSize: "11px",
-                      fontWeight: 800,
-                      cursor: "pointer"
-                    }}
-                  >
-                    Solicitar Upgrade
-                  </button>
-                )}
+                  {item.state === "locked_by_plan" && (
+                    <button
+                      type="button"
+                      onClick={() => onRequestUpgrade(item.minPlanId, `Liberar recurso: ${item.name}`)}
+                      style={{
+                        padding: "5px 10px",
+                        borderRadius: "8px",
+                        background: "var(--grad-primary)",
+                        border: "none",
+                        color: "#fff",
+                        fontSize: "11px",
+                        fontWeight: 800,
+                        cursor: "pointer"
+                      }}
+                    >
+                      Solicitar Upgrade
+                    </button>
+                  )}
+                </div>
               </div>
-            </div>
-          );
-        })}
-      </div>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

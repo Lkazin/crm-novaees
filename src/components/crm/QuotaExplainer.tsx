@@ -77,82 +77,136 @@ const MASTER_FAQ: Array<{ q: string; a: string }> = [
   },
 ];
 
-export function QuotaExplainer({ audience = "client" }: { audience?: Audience }) {
-  const [open, setOpen] = useState<number | null>(0);
-  const faq = audience === "client" ? CLIENT_FAQ : MASTER_FAQ;
+export function QuotaExplainer({
+  audience = "client",
+  defaultExpanded,
+}: {
+  audience?: Audience;
+  defaultExpanded?: boolean;
+}) {
   const isClient = audience === "client";
+  const [sectionOpen, setSectionOpen] = useState<boolean>(defaultExpanded ?? !isClient);
+  const [open, setOpen] = useState<number | null>(0);
+  const faq = isClient ? CLIENT_FAQ : MASTER_FAQ;
 
   return (
-    <div className="op-card" style={{ padding: "20px", borderRadius: "16px", display: "flex", flexDirection: "column", gap: "16px" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-        <div style={{ width: "34px", height: "34px", borderRadius: "10px", background: "rgba(139, 92, 246, 0.15)", display: "grid", placeItems: "center", flexShrink: 0 }}>
-          <HelpCircle size={18} color="var(--crm-accent)" />
+    <div className="op-card" style={{ padding: "20px", borderRadius: "16px", display: "flex", flexDirection: "column", gap: sectionOpen ? "16px" : "0px" }}>
+      <button
+        type="button"
+        onClick={() => setSectionOpen((prev) => !prev)}
+        aria-expanded={sectionOpen}
+        style={{
+          width: "100%",
+          background: "transparent",
+          border: "none",
+          padding: 0,
+          cursor: "pointer",
+          textAlign: "left",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: "12px",
+          flexWrap: "wrap",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+          <div style={{ width: "34px", height: "34px", borderRadius: "10px", background: "rgba(139, 92, 246, 0.15)", display: "grid", placeItems: "center", flexShrink: 0 }}>
+            <HelpCircle size={18} color="var(--crm-accent)" />
+          </div>
+          <div>
+            <strong style={{ fontSize: "15px", color: "var(--crm-ink)", display: "block" }}>
+              {isClient ? "Como funciona a franquia" : "Regras da franquia (visão técnica)"}
+            </strong>
+            <span style={{ fontSize: "12px", color: "var(--crm-muted)" }}>
+              {isClient
+                ? "Tudo o que você precisa saber, sem termos técnicos."
+                : "A regra exata aplicada pelo banco, para auditoria."}
+            </span>
+          </div>
         </div>
-        <div>
-          <strong style={{ fontSize: "15px", color: "var(--crm-ink)", display: "block" }}>
-            {isClient ? "Como funciona a franquia" : "Regras da franquia (visão técnica)"}
-          </strong>
-          <span style={{ fontSize: "12px", color: "var(--crm-muted)" }}>
-            {isClient
-              ? "Tudo o que você precisa saber, sem termos técnicos."
-              : "A regra exata aplicada pelo banco, para auditoria."}
-          </span>
-        </div>
-      </div>
 
-      {isClient ? (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "10px" }}>
-          <Rule icon={<MessagesSquare size={15} />} title="1 resposta = 1 mensagem" text="Só a resposta que a IA envia desconta. Cliente escrevendo não gasta nada." />
-          <Rule icon={<RefreshCw size={15} />} title="Zera no dia 1º" text="Todo mês a franquia volta cheia, no horário de Brasília." />
-          <Rule icon={<PackagePlus size={15} />} title="Recarga vem depois" text="Suas recargas só entram em uso quando a franquia do plano acaba." />
-          <Rule icon={<ShieldCheck size={15} />} title="Recarga não expira" text="O saldo fica guardado até ser usado de verdade." />
-        </div>
-      ) : (
-        <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "10px" }}>
-          <Rule icon={<MessagesSquare size={15} />} title="limite = plano + recargas pagas" text="Recalculado por mensagem. customQuotaOverride vence o quotaLimit do plano." />
-          <Rule icon={<RefreshCw size={15} />} title="period = AAAA-MM (America/Sao_Paulo)" text="Trial usa a chave 'trial' e expira por trialExpiresAt." />
-          <Rule icon={<PackagePlus size={15} />} title="recarga = max(0, usado − plano)" text="Limitada ao total pago. Antes de 20261111170000 era somada ao plano." />
-          <Rule icon={<ShieldCheck size={15} />} title="commit só após envio" text="reserve → dispatch → commit. Release devolve a reserva sem cobrar." />
-        </div>
-      )}
+        <span
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "6px",
+            padding: "7px 12px",
+            borderRadius: "10px",
+            border: "1px solid var(--crm-border)",
+            background: "var(--crm-card-soft)",
+            color: "var(--crm-ink)",
+            fontSize: "12.5px",
+            fontWeight: 700,
+          }}
+        >
+          {sectionOpen ? "Recolher" : "Ver regras"}
+          <ChevronDown
+            size={15}
+            style={{
+              transform: sectionOpen ? "rotate(180deg)" : "none",
+              transition: "transform 0.15s",
+            }}
+          />
+        </span>
+      </button>
 
-      <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-        {faq.map((item, index) => {
-          const expanded = open === index;
-          return (
-            <div key={item.q} style={{ border: "1px solid var(--crm-border)", borderRadius: "10px", overflow: "hidden", background: "var(--crm-card-soft)" }}>
-              <button
-                type="button"
-                onClick={() => setOpen(expanded ? null : index)}
-                aria-expanded={expanded}
-                style={{
-                  width: "100%",
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "space-between",
-                  gap: "10px",
-                  padding: "11px 14px",
-                  background: "transparent",
-                  border: "none",
-                  cursor: "pointer",
-                  textAlign: "left",
-                  color: "var(--crm-ink-2)",
-                  fontSize: "13px",
-                  fontWeight: 600,
-                }}
-              >
-                <span>{item.q}</span>
-                <ChevronDown size={15} style={{ transform: expanded ? "rotate(180deg)" : "none", transition: "transform 0.15s", flexShrink: 0, color: "var(--crm-muted)" }} />
-              </button>
-              {expanded && (
-                <p style={{ margin: 0, padding: "0 14px 12px", fontSize: "12.5px", lineHeight: 1.6, color: "var(--crm-muted)" }}>
-                  {item.a}
-                </p>
-              )}
+      {sectionOpen && (
+        <>
+          {isClient ? (
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "10px", paddingTop: "10px", borderTop: "1px solid var(--crm-border)" }}>
+              <Rule icon={<MessagesSquare size={15} />} title="1 resposta = 1 mensagem" text="Só a resposta que a IA envia desconta. Cliente escrevendo não gasta nada." />
+              <Rule icon={<RefreshCw size={15} />} title="Zera no dia 1º" text="Todo mês a franquia volta cheia, no horário de Brasília." />
+              <Rule icon={<PackagePlus size={15} />} title="Recarga vem depois" text="Suas recargas só entram em uso quando a franquia do plano acaba." />
+              <Rule icon={<ShieldCheck size={15} />} title="Recarga não expira" text="O saldo fica guardado até ser usado de verdade." />
             </div>
-          );
-        })}
-      </div>
+          ) : (
+            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "10px", paddingTop: "10px", borderTop: "1px solid var(--crm-border)" }}>
+              <Rule icon={<MessagesSquare size={15} />} title="limite = plano + recargas pagas" text="Recalculado por mensagem. customQuotaOverride vence o quotaLimit do plano." />
+              <Rule icon={<RefreshCw size={15} />} title="period = AAAA-MM (America/Sao_Paulo)" text="Trial usa a chave 'trial' e expira por trialExpiresAt." />
+              <Rule icon={<PackagePlus size={15} />} title="recarga = max(0, usado − plano)" text="Limitada ao total pago. Antes de 20261111170000 era somada ao plano." />
+              <Rule icon={<ShieldCheck size={15} />} title="commit só após envio" text="reserve → dispatch → commit. Release devolve a reserva sem cobrar." />
+            </div>
+          )}
+
+          <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
+            {faq.map((item, index) => {
+              const expanded = open === index;
+              return (
+                <div key={item.q} style={{ border: "1px solid var(--crm-border)", borderRadius: "10px", overflow: "hidden", background: "var(--crm-card-soft)" }}>
+                  <button
+                    type="button"
+                    onClick={() => setOpen(expanded ? null : index)}
+                    aria-expanded={expanded}
+                    style={{
+                      width: "100%",
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: "10px",
+                      padding: "11px 14px",
+                      background: "transparent",
+                      border: "none",
+                      cursor: "pointer",
+                      textAlign: "left",
+                      color: "var(--crm-ink-2)",
+                      fontSize: "13px",
+                      fontWeight: 600,
+                    }}
+                  >
+                    <span>{item.q}</span>
+                    <ChevronDown size={15} style={{ transform: expanded ? "rotate(180deg)" : "none", transition: "transform 0.15s", flexShrink: 0, color: "var(--crm-muted)" }} />
+                  </button>
+                  {expanded && (
+                    <p style={{ margin: 0, padding: "0 14px 12px", fontSize: "12.5px", lineHeight: 1.6, color: "var(--crm-muted)" }}>
+                      {item.a}
+                    </p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </>
+      )}
     </div>
   );
 }
