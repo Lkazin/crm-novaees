@@ -117,12 +117,23 @@ export async function GET(request: NextRequest) {
       }
     }
 
-    // Auto-expire abandoned unpaid checkout PIX QR Codes older than 5 minutes so they disappear cleanly
-    // from the client financial screen and never accumulate as fake debts.
+    // Auto-expire abandoned unpaid checkout PIX QR Codes strictly older than 5 minutes so they disappear cleanly
+    // from the client financial screen without EVER canceling a fresh (< 5 min) active QR Code!
     const nowMs = Date.now();
+    const latestActiveUnexpiredId =
+      billing.latestCheckout?.paymentId &&
+      String(billing.latestCheckout.status || "").toUpperCase() === "PENDING" &&
+      ((billing.latestCheckout.pixLocalExpiresAt && Date.parse(billing.latestCheckout.pixLocalExpiresAt) > nowMs) ||
+        (billing.latestCheckout.createdAt && nowMs - Date.parse(billing.latestCheckout.createdAt) < PIX_CHECKOUT_EXPIRY_MS))
+        ? billing.latestCheckout.paymentId
+        : null;
+
     const expiredPaymentIdsToClean: string[] = [];
     const cleanedInvoices = (Array.isArray(billing.invoices) ? billing.invoices : []).map((inv) => {
-      if (isExpiredCheckoutInvoice(inv, Boolean(effectivePlan.isTrial), nowMs) && String(inv.status || "").toUpperCase() === "PENDING") {
+      if (inv.paymentId === latestActiveUnexpiredId) {
+        return inv;
+      }
+      if (isExpiredCheckoutInvoice(inv, nowMs) && String(inv.status || "").toUpperCase() === "PENDING") {
         expiredPaymentIdsToClean.push(inv.paymentId);
         return { ...inv, status: "EXPIRED" };
       }
@@ -130,6 +141,7 @@ export async function GET(request: NextRequest) {
     });
     const latestIsExpiredPix =
       billing.latestCheckout &&
+      billing.latestCheckout.paymentId !== latestActiveUnexpiredId &&
       String(billing.latestCheckout.status || "").toUpperCase() === "PENDING" &&
       String(billing.latestCheckout.billingType || "").toUpperCase() === "PIX" &&
       ((billing.latestCheckout.pixLocalExpiresAt && Date.parse(billing.latestCheckout.pixLocalExpiresAt) <= nowMs) ||
@@ -153,7 +165,8 @@ export async function GET(request: NextRequest) {
     const visibleInvoices = (Array.isArray(billing.invoices) ? billing.invoices : []).filter((inv) => {
       const st = String(inv.status || "").toUpperCase();
       if (st === "EXPIRED" || st === "DELETED" || st === "CANCELED") return false;
-      return !isExpiredCheckoutInvoice(inv, Boolean(effectivePlan.isTrial), nowMs);
+      if (inv.paymentId === latestActiveUnexpiredId) return true;
+      return !isExpiredCheckoutInvoice(inv, nowMs);
     });
 
     const includeSetupFeeForTenant = false;

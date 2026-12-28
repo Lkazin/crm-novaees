@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import {
   parseBrlValue,
   summarizeClientPayments,
+  isExpiredCheckoutInvoice,
   buildReceiptHtml,
   buildReceiptWhatsappText,
   buildChargeWhatsappText,
@@ -140,4 +141,33 @@ test("summarizeClientPayments ignores expired (>5min) unpaid checkout PIX QR Cod
   assert.equal(overdueSummary.pendingItems.length, 1);
   assert.equal(overdueSummary.pendingItems[0].isOverdue, true);
   assert.equal(overdueSummary.totalPending, 139.9);
+
+  // Critical regression test: a freshly created PIX QR Code (< 5 min) MUST NEVER be marked expired
+  // (otherwise GET /api/crm/operator/checkout would delete it on Asaas right after creation!).
+  const freshPix = {
+    paymentId: "pay_fresh_5brl",
+    subscriptionId: null,
+    planId: "crm-test-5",
+    planName: "Teste Pagamento (R$ 5)",
+    billingCycle: "monthly" as const,
+    billingType: "PIX",
+    value: 5,
+    status: "PENDING",
+    dueDate: "2026-12-28",
+    createdAt: "2026-12-28T16:29:45.000Z", // 15 seconds ago -> MUST stay active!
+  };
+  assert.equal(isExpiredCheckoutInvoice(freshPix, nowMs), false);
+  assert.equal(
+    isExpiredCheckoutInvoice(
+      { ...freshPix, createdAt: "2026-12-28T16:24:00.000Z" }, // 6 minutes ago -> expired!
+      nowMs
+    ),
+    true
+  );
+  // Even while the fresh PIX QR Code is active in Asaas, a trial tenant still shows 0 fake pending debt in Master
+  const trialWithFreshPix: ReceiptClientLike = {
+    ...trialClient,
+    asaasBilling: { invoices: [freshPix] },
+  };
+  assert.equal(summarizeClientPayments(trialWithFreshPix, nowMs).totalPending, 0);
 });

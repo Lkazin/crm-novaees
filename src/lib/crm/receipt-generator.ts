@@ -131,12 +131,12 @@ export const PIX_CHECKOUT_EXPIRY_MS = 5 * 60 * 1000;
 
 /**
  * Unpaid one-off checkout attempts (e.g. a PIX QR Code generated in the checkout screen)
- * expire after 5 minutes and are NOT real customer debts ("falta pagar").
- * Real pending balances are OVERDUE invoices, recurring subscription invoices, or active (< 5 min) checkouts.
+ * expire strictly after 5 minutes (PIX_CHECKOUT_EXPIRY_MS).
+ * IMPORTANT: Never treat a fresh (< 5 min) PENDING PIX QR Code as expired here, because
+ * GET /api/crm/operator/checkout uses this helper to delete expired charges on Asaas!
  */
 export function isExpiredCheckoutInvoice(
   inv: ReceiptInvoiceLike,
-  isTrialTenant = false,
   nowMs = Date.now()
 ): boolean {
   const statusUpper = String(inv.status || "").toUpperCase();
@@ -147,10 +147,6 @@ export function isExpiredCheckoutInvoice(
   if (inv.subscriptionId) return false;
 
   if (statusUpper === "PENDING") {
-    // Trial accounts that only generated a checkout QR Code/link have NOT become paying customers yet -> never show as debt
-    if (isTrialTenant) {
-      return true;
-    }
     const methodUpper = String(inv.billingType || "").toUpperCase();
     const isInstantCheckout = methodUpper === "PIX" || methodUpper === "CREDIT_CARD" || methodUpper === "UNDEFINED" || !methodUpper;
     if (isInstantCheckout) {
@@ -202,7 +198,11 @@ export function summarizeClientPayments(client: ReceiptClientLike, nowMs = Date.
         setupFeeIncluded: Boolean(inv.setupFeeIncluded),
       });
     } else if (OPEN_STATUSES.has(statusUpper)) {
-      if (isExpiredCheckoutInvoice(inv, isTrialTenant, nowMs)) {
+      // Trial accounts that only generated a checkout QR Code/link have NOT become paying customers yet -> never show as pending debt in Master
+      if (isTrialTenant && statusUpper === "PENDING" && !inv.subscriptionId) {
+        continue;
+      }
+      if (isExpiredCheckoutInvoice(inv, nowMs)) {
         continue;
       }
       pendingItems.push({
