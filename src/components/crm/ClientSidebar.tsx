@@ -13,6 +13,7 @@ import {
   Users,
   UserPlus,
   BarChart3,
+  TrendingUp,
   CreditCard,
   Receipt,
   KeyRound,
@@ -41,6 +42,7 @@ const SIDEBAR_ITEMS: Array<{ id: ClientTab; label: string; keywords: string }> =
   { id: "simulador", label: "Chat de Teste (Simulador)", keywords: "simulador teste respostas" },
   { id: "atendimentos", label: "Atendimentos ao Vivo", keywords: "conversas humano chat atendimento" },
   { id: "horarios", label: "Horários de Atendimento", keywords: "horarios expediente funcionamento pausa" },
+  { id: "funil", label: "Funil de Vendas", keywords: "funil vendas kanban leads orcamento negociacao pipeline oportunidades" },
   { id: "contatos", label: "Contatos da Loja", keywords: "clientes leads exportar csv" },
   { id: "equipe", label: "Equipe & Operadores", keywords: "atendentes usuarios operadores" },
   { id: "relatorios", label: "Indicadores & Relatórios", keywords: "indicadores métricas desempenho graficos" },
@@ -58,6 +60,7 @@ export type ClientTab =
   | "simulador"
   | "horarios"
   | "atendimentos"
+  | "funil"
   | "equipe"
   | "relatorios"
   | "contatos"
@@ -365,7 +368,7 @@ export const ClientSidebar: React.FC<ClientSidebarProps> = ({
       )}
 
       {/* 3. GRUPO: GESTÃO DA LOJA */}
-      {(["contatos", "equipe", "relatorios"] as ClientTab[]).some(isVisible) && (
+      {(["funil", "contatos", "equipe", "relatorios"] as ClientTab[]).some(isVisible) && (
       <div className={styles.neonGroup}>
         <div className={styles.neonGroupHeader}>
           <Store size={13} color="#e879f9" />
@@ -374,6 +377,24 @@ export const ClientSidebar: React.FC<ClientSidebarProps> = ({
         </div>
 
         <div className={styles.neonGroupCard}>
+          {/* Funil de Vendas */}
+          {isVisible("funil") && (
+          <button
+            type="button"
+            className={`${styles.neonNavItem} ${activeTab === "funil" ? styles.active : ""}`}
+            onClick={() => onSelectTab("funil")}
+            aria-label="Funil de Vendas"
+            aria-current={activeTab === "funil" ? "page" : undefined}
+          >
+            <span className={`${styles.neonNavIcon} ${styles.neonIconPink}`}>
+              <TrendingUp size={17} />
+            </span>
+            <span className={styles.neonNavLabel}>Funil de Vendas</span>
+            <span className={`${styles.neonPillBadge} ${styles.neonPillPurple}`}>VENDAS</span>
+            <ChevronRight size={14} className={styles.neonNavArrow} />
+          </button>
+          )}
+
           {/* Contatos da Loja */}
           {isVisible("contatos") && (
           <button

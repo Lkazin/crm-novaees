@@ -35,6 +35,7 @@ export type QuickReplyItem = {
 
 export const OPERATOR_AREA_OPTIONS: Array<{ id: string; label: string; description: string }> = [
   { id: "atendimentos", label: "WhatsApp Atendimento", description: "Conversas ao vivo, tags, fila e prioridades" },
+  { id: "funil", label: "Funil de Vendas", description: "Quadro Kanban de leads, valores e vendas fechadas" },
   { id: "contatos", label: "Contatos da Loja", description: "Lista de clientes e reengajamento" },
   { id: "simulador", label: "Chat de Teste (Simulador)", description: "Simular e testar respostas da IA" },
   { id: "whatsapp", label: "Conectar WhatsApp", description: "QR Code e conexões de números" },
@@ -42,6 +43,7 @@ export const OPERATOR_AREA_OPTIONS: Array<{ id: string; label: string; descripti
   { id: "horarios", label: "Horários de Atendimento", description: "Expediente e encerramento automático" },
   { id: "relatorios", label: "Indicadores & Relatórios", description: "Métricas de desempenho e avaliações" },
   { id: "plano", label: "Meu Plano & Recargas", description: "Franquia, recargas e upgrades" },
+  { id: "financeiro", label: "Financeiro & Faturas", description: "Recibos online, assinatura e histórico de recargas" },
   { id: "equipe", label: "Equipe & Operadores", description: "Convidar e gerenciar atendentes" },
   { id: "seguranca", label: "Recuperação de Senha", description: "Segurança e recuperação da conta" },
 ];

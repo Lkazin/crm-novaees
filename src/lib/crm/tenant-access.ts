@@ -9,6 +9,7 @@ import { resolveMasterOwnTenant } from "./master-own-tenant";
 export const TENANT_UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const OPERATOR_AREA_IDS = [
   "atendimentos",
+  "funil",
   "contatos",
   "simulador",
   "whatsapp",
@@ -35,6 +36,9 @@ export function normalizeAllowedTabs(raw: unknown): OperatorAreaId[] | null {
   }
   if (cleaned.includes("plano") && !cleaned.includes("financeiro")) {
     cleaned.push("financeiro");
+  }
+  if (cleaned.includes("atendimentos") && !cleaned.includes("funil")) {
+    cleaned.push("funil");
   }
   return Array.from(new Set(cleaned));
 }
