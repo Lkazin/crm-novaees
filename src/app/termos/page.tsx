@@ -31,9 +31,9 @@ export default function TermosDeUsoPage() {
           O acesso às funcionalidades da plataforma varia conforme o plano contratado (ou selecionado durante o período de teste):
         </p>
         <ul style={{ margin: 0, paddingLeft: "20px", display: "grid", gap: "6px" }}>
-          <li><strong>Plano Essencial:</strong> IA Recepcionista 24h, 1 número de WhatsApp conectado, até 2 operadores humanos (incluindo o titular) e 6 recursos essenciais de atendimento. Recursos exclusivos dos planos superiores permanecem bloqueados até um upgrade.</li>
-          <li><strong>Plano Profissional:</strong> IA Vendedora 24h, até 3 números de WhatsApp conectados, até 10 operadores humanos (incluindo o titular) e 14 recursos (Essencial + Profissional, incluindo etiquetas comerciais, prioridade, pesquisa de satisfação e resumo para humano).</li>
-          <li><strong>Plano Empresarial:</strong> IA Completa + Gestão 24h, até 5 números de WhatsApp conectados, até 20 operadores humanos (incluindo o titular) e todos os 18 recursos liberados (incluindo relatórios avançados, indicadores por operador e filtros comerciais avançados).</li>
+          <li><strong>Plano Essencial:</strong> IA Recepcionista 24h, 1 número de WhatsApp conectado, até 2 operadores humanos (incluindo o titular) e 6 recursos essenciais de atendimento. Recursos exclusivos dos planos superiores (como Disparos no WhatsApp) permanecem bloqueados até um upgrade.</li>
+          <li><strong>Plano Profissional:</strong> IA Vendedora 24h, até 3 números de WhatsApp conectados, até 10 operadores humanos (incluindo o titular) e 15 recursos (Essencial + Profissional, incluindo Disparos no WhatsApp com limite diário de até 100 envios, etiquetas comerciais, prioridade, pesquisa de satisfação e resumo para humano).</li>
+          <li><strong>Plano Empresarial:</strong> IA Completa + Gestão 24h, até 5 números de WhatsApp conectados, até 20 operadores humanos (incluindo o titular) e todos os 19 recursos liberados (incluindo Disparos no WhatsApp em múltiplos números com limite diário de até 300 envios, relatórios avançados, indicadores por operador e filtros comerciais avançados).</li>
         </ul>
       </section>
 
@@ -74,7 +74,7 @@ export default function TermosDeUsoPage() {
           <li>Tentativas de burlar limites do plano, engenharia reversa ou acesso indevido a contas de terceiros.</li>
         </ul>
         <p style={{ margin: "8px 0 0" }}>
-          <strong>Aviso importante sobre o WhatsApp:</strong> o WhatsApp (Meta) possui sistemas próprios de detecção de comportamento abusivo. O uso inadequado da conta (como disparos frios em massa ou denúncias de destinatários) pode levar à <strong>restrição ou banimento definitivo do número pelo próprio WhatsApp</strong>, não cabendo à NovaesWeb responsabilidade por penalidades aplicadas pela Meta em decorrência do uso feito pela loja. A NovaesWeb reserva-se o direito de suspender contas que pratiquem spam ou violações graves.
+          <strong>Regras específicas de Disparos no WhatsApp:</strong> o módulo de disparos (disponível exclusivamente a partir do Plano Profissional, bloqueado no período de teste grátis de 7 dias e no Plano Essencial) inclui travas automáticas de intervalo aleatório entre mensagens, pausas de respiro por lote, teto diário de envios e lista de descadastro automático (quando o destinatário responde &ldquo;SAIR&rdquo; ou &ldquo;PARAR&rdquo;). Ainda assim, <strong>o WhatsApp (Meta) possui sistemas próprios de detecção de comportamento abusivo</strong>. O envio de mensagens para listas frias, contatos sem relacionamento prévio ou em excesso pode levar à <strong>restrição temporária ou banimento definitivo do número pelo próprio WhatsApp</strong>. A responsabilidade pela origem da lista de contatos, pelo consentimento LGPD e pelo conteúdo enviado é <strong>100% da loja contratante</strong>, não cabendo à NovaesWeb responsabilidade por penalidades aplicadas pela Meta. A NovaesWeb reserva-se o direito de suspender contas que pratiquem spam ou violações graves.
         </p>
       </section>
 

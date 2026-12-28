@@ -25,6 +25,7 @@ import {
   Store,
   ShieldCheck,
   Layers,
+  Send,
 } from "lucide-react";
 import styles from "./ClientSidebar.module.css";
 import {
@@ -43,6 +44,7 @@ const SIDEBAR_ITEMS: Array<{ id: ClientTab; label: string; keywords: string }> =
   { id: "atendimentos", label: "Atendimentos ao Vivo", keywords: "conversas humano chat atendimento" },
   { id: "horarios", label: "Horários de Atendimento", keywords: "horarios expediente funcionamento pausa" },
   { id: "funil", label: "Funil de Vendas", keywords: "funil vendas kanban leads orcamento negociacao pipeline oportunidades" },
+  { id: "disparos", label: "Disparos no WhatsApp", keywords: "disparos campanha broadcast enviar massa promocao whatsapp" },
   { id: "contatos", label: "Contatos da Loja", keywords: "clientes leads exportar csv" },
   { id: "equipe", label: "Equipe & Operadores", keywords: "atendentes usuarios operadores" },
   { id: "relatorios", label: "Indicadores & Relatórios", keywords: "indicadores métricas desempenho graficos" },
@@ -61,6 +63,7 @@ export type ClientTab =
   | "horarios"
   | "atendimentos"
   | "funil"
+  | "disparos"
   | "equipe"
   | "relatorios"
   | "contatos"
@@ -368,7 +371,7 @@ export const ClientSidebar: React.FC<ClientSidebarProps> = ({
       )}
 
       {/* 3. GRUPO: GESTÃO DA LOJA */}
-      {(["funil", "contatos", "equipe", "relatorios"] as ClientTab[]).some(isVisible) && (
+      {(["funil", "disparos", "contatos", "equipe", "relatorios"] as ClientTab[]).some(isVisible) && (
       <div className={styles.neonGroup}>
         <div className={styles.neonGroupHeader}>
           <Store size={13} color="#e879f9" />
@@ -391,6 +394,24 @@ export const ClientSidebar: React.FC<ClientSidebarProps> = ({
             </span>
             <span className={styles.neonNavLabel}>Funil de Vendas</span>
             <span className={`${styles.neonPillBadge} ${styles.neonPillPurple}`}>VENDAS</span>
+            <ChevronRight size={14} className={styles.neonNavArrow} />
+          </button>
+          )}
+
+          {/* Disparos no WhatsApp */}
+          {isVisible("disparos") && (
+          <button
+            type="button"
+            className={`${styles.neonNavItem} ${activeTab === "disparos" ? styles.active : ""}`}
+            onClick={() => onSelectTab("disparos")}
+            aria-label="Disparos no WhatsApp"
+            aria-current={activeTab === "disparos" ? "page" : undefined}
+          >
+            <span className={`${styles.neonNavIcon} ${styles.neonIconPurple}`}>
+              <Send size={17} />
+            </span>
+            <span className={styles.neonNavLabel}>Disparos no WhatsApp</span>
+            <span className={`${styles.neonPillBadge} ${styles.neonPillPurple}`}>PRO+</span>
             <ChevronRight size={14} className={styles.neonNavArrow} />
           </button>
           )}

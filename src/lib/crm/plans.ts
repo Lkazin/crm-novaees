@@ -27,6 +27,7 @@ export type FeatureId =
   | "conversation_priority"
   | "satisfaction_survey"
   | "commercial_indicators"
+  | "whatsapp_broadcast"
   | "advanced_reports"
   | "satisfaction_analytics"
   | "operator_indicators"
@@ -55,7 +56,7 @@ export type TechnicalFeature = {
   isCore?: boolean;
 };
 
-export const CATALOG_SCHEMA_VERSION = 5;
+export const CATALOG_SCHEMA_VERSION = 6;
 
 export type CrmPlan = {
   id: string; // Stable ID: 'crm-essential', 'crm-professional', 'crm-enterprise'
@@ -342,6 +343,14 @@ export const TECHNICAL_FEATURES: TechnicalFeature[] = [
     minPlanName: "Profissional"
   },
   {
+    id: "whatsapp_broadcast",
+    name: "Disparos no WhatsApp",
+    category: "atendimento",
+    description: "Envio gradual de campanhas personalizadas no WhatsApp com intervalos de segurança, descadastro automático e limite diário por plano (100/dia no Profissional e 300/dia no Empresarial).",
+    minPlanId: "crm-professional",
+    minPlanName: "Profissional"
+  },
+  {
     id: "advanced_reports",
     name: "Relatórios Avançados",
     category: "gestao",
@@ -393,7 +402,8 @@ export const BUSINESS_FEATURES: FeatureId[] = [
   "model_fallback",
   "conversation_priority",
   "satisfaction_survey",
-  "commercial_indicators"
+  "commercial_indicators",
+  "whatsapp_broadcast"
 ];
 
 export const PREMIUM_FEATURES: FeatureId[] = [
@@ -520,12 +530,24 @@ export function normalizeCatalogPlan(raw: CrmPlan): CrmPlan {
         catalogSchemaVersion: CATALOG_SCHEMA_VERSION
       };
     }
-    // Migracao cirurgica v4 -> v5: preserva preco, setupFee e customizacoes do Master,
-    // aplicando apenas a escadinha real 6 -> 14 -> 18 quando o Profissional ainda tinha todos os 18 da v4.
-    const migratedFeatures =
-      schemaVer < 5 && defaultMatch.id === "crm-professional" && Array.isArray(raw.features) && raw.features.length >= 18
-        ? [...defaultMatch.features]
-        : raw.features;
+    // Migracao cirurgica v4 -> v5 -> v6: preserva preco, setupFee e customizacoes do Master,
+    // aplicando escadinha real 6 -> 15 -> 19 e liberando whatsapp_broadcast apenas a partir do Profissional (bloqueado no Trial e Essencial).
+    let migratedFeatures: FeatureId[] = Array.isArray(raw.features) ? [...raw.features] : [...defaultMatch.features];
+    if (schemaVer < 5 && defaultMatch.id === "crm-professional" && migratedFeatures.length >= 18) {
+      migratedFeatures = [...defaultMatch.features];
+    }
+    if (schemaVer < 6) {
+      if (defaultMatch.id === "crm-professional" || defaultMatch.id === "crm-enterprise") {
+        if (!migratedFeatures.includes("whatsapp_broadcast")) {
+          migratedFeatures = [...migratedFeatures, "whatsapp_broadcast"];
+        }
+      } else if (defaultMatch.id === "crm-trial" || defaultMatch.id === "crm-essential") {
+        migratedFeatures = migratedFeatures.filter((f) => f !== "whatsapp_broadcast");
+      }
+    }
+    if (defaultMatch.id === "crm-trial") {
+      migratedFeatures = migratedFeatures.filter((f) => f !== "whatsapp_broadcast");
+    }
     return {
       ...raw,
       features: migratedFeatures,
@@ -1774,6 +1796,16 @@ export async function getEffectiveTenantPlan(
   const featureAllowancePlan = trialFeaturePlan || (pendingUpdate && now < parsePlanEffectiveDate(pendingUpdate.effectiveAt) ? tierCeiling : matchedPlan);
   const allowance = pendingUpdate && now < parsePlanEffectiveDate(pendingUpdate.effectiveAt) ? tierCeiling : matchedPlan;
   baseFeatures = normalizeFeatureIds(baseFeatures).filter(feature => featureAllowancePlan.features.includes(feature));
+  if (isTrial) {
+    // Segurança anti-spam: Disparos no WhatsApp nunca são liberados durante o Teste Grátis de 7 dias
+    baseFeatures = baseFeatures.filter(feature => feature !== "whatsapp_broadcast");
+  } else if (
+    (matchedPlan.id === "crm-professional" || matchedPlan.id === "crm-enterprise" || matchedPlan.id === "crm-business" || matchedPlan.id === "crm-premium") &&
+    allowance.features.includes("whatsapp_broadcast") &&
+    !baseFeatures.includes("whatsapp_broadcast")
+  ) {
+    baseFeatures = [...baseFeatures, "whatsapp_broadcast"];
+  }
   baseMaxOperators = Math.min(baseMaxOperators, allowance.maxOperators, tierCeiling.maxOperators);
   if (matchedPlan.id === "crm-premium" || isTrial) {
     baseMaxOperators = Math.max(baseMaxOperators, matchedPlan.maxOperators || (isTrial ? 1 : 3));

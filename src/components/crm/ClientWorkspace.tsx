@@ -7,6 +7,7 @@ import { AsaasCheckoutPanel } from "@/components/crm/AsaasCheckoutPanel";
 import { TrialCountdownBadge } from "@/components/crm/TrialCountdownBadge";
 import { PrivateUrlBanner, ClientAccessUrlsCard } from "@/components/crm/PrivateUrlBanner";
 import { SalesFunnelBoard } from "@/components/crm/SalesFunnelBoard";
+import { WhatsappBroadcastSection } from "@/components/crm/WhatsappBroadcastSection";
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import styles from "./ClientWorkspace.module.css";
@@ -162,7 +163,7 @@ type Data = {
   note?: string;
 };
 
-type Tab = "whatsapp" | "conhecimento" | "artigos" | "simulador" | "horarios" | "atendimentos" | "funil" | "equipe" | "relatorios" | "contatos" | "plano" | "financeiro" | "seguranca";
+type Tab = "whatsapp" | "conhecimento" | "artigos" | "simulador" | "horarios" | "atendimentos" | "funil" | "disparos" | "equipe" | "relatorios" | "contatos" | "plano" | "financeiro" | "seguranca";
 
 function dateTime(s: string | null) {
   if (!s) return "—";
@@ -2827,7 +2828,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
 
   const tabFeatures: Partial<Record<Tab,string>> = {whatsapp:"ai_chat",conhecimento:"ai_chat",artigos:"ai_chat",simulador:"simulator",horarios:"business_hours_basic",atendimentos:"human_handoff",funil:"human_handoff",contatos:"human_handoff",equipe:"human_handoff",relatorios:"basic_indicators"};
   const activeFeatureState = tabFeatures[activeTab] ? featureStates[tabFeatures[activeTab]!] : undefined;
-  const activeFeatureBlocked = activeTab !== "plano" && activeTab !== "financeiro" && activeTab !== "seguranca" && (isSuspended || !activeFeatureState || activeFeatureState.state !== "allowed");
+  const activeFeatureBlocked = activeTab !== "plano" && activeTab !== "financeiro" && activeTab !== "seguranca" && activeTab !== "disparos" && (isSuspended || !activeFeatureState || activeFeatureState.state !== "allowed");
   const savedForTenant = savedSetup?.tenantId === tenant ? savedSetup : null;
   const setupConnected = whatsappSlots.some(slot => slot.status === "connected" && slot.unlocked);
   const setupTested = Boolean(savedForTenant && simulatedSetupSignature === setupSignature(savedForTenant));
@@ -2861,6 +2862,7 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
   const workspaceSections: Array<{ id: Tab; label: string }> = [
     { id: "atendimentos", label: "Atendimentos" },
     { id: "funil", label: "Funil de vendas" },
+    { id: "disparos", label: "Disparos WhatsApp" },
     { id: "whatsapp", label: "WhatsApp" },
     { id: "conhecimento", label: "IA e conhecimento" },
     { id: "artigos", label: "Base de conhecimento" },
@@ -2874,9 +2876,9 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
     { id: "seguranca", label: "Segurança" }
   ];
 
-  const navigationIcons = {whatsapp:Smartphone,conhecimento:Bot,artigos:BookOpen,simulador:Play,horarios:Clock,atendimentos:Inbox,funil:TrendingUp,equipe:UserPlus,relatorios:BarChart3,contatos:Users,plano:CreditCard,financeiro:FileText,seguranca:KeyRound};
-  const clientLabels:Record<Tab,string> = {whatsapp:"Conectar WhatsApp",conhecimento:"Minha IA (Cérebro da Loja)",artigos:"Base de Conhecimento",simulador:"Chat de Teste (Simulador)",horarios:"Horários de Atendimento",atendimentos:"Atendimentos ao Vivo",funil:"Funil de Vendas",equipe:"Equipe & Operadores",relatorios:"Indicadores & Relatórios",contatos:"Contatos da Loja",plano:"Meu Plano & Recursos",financeiro:"Financeiro & Faturas",seguranca:"Recuperação de Senha"};
-  const navigationOrder:Tab[] = (embedded ? workspaceSections.map(section=>section.id) : ["whatsapp","conhecimento","artigos","simulador","atendimentos","horarios","funil","contatos","equipe","relatorios","plano","financeiro","seguranca"] as Tab[]).filter(canAccessTab);
+  const navigationIcons = {whatsapp:Smartphone,conhecimento:Bot,artigos:BookOpen,simulador:Play,horarios:Clock,atendimentos:Inbox,funil:TrendingUp,disparos:Send,equipe:UserPlus,relatorios:BarChart3,contatos:Users,plano:CreditCard,financeiro:FileText,seguranca:KeyRound};
+  const clientLabels:Record<Tab,string> = {whatsapp:"Conectar WhatsApp",conhecimento:"Minha IA (Cérebro da Loja)",artigos:"Base de Conhecimento",simulador:"Chat de Teste (Simulador)",horarios:"Horários de Atendimento",atendimentos:"Atendimentos ao Vivo",funil:"Funil de Vendas",disparos:"Disparos no WhatsApp",equipe:"Equipe & Operadores",relatorios:"Indicadores & Relatórios",contatos:"Contatos da Loja",plano:"Meu Plano & Recursos",financeiro:"Financeiro & Faturas",seguranca:"Recuperação de Senha"};
+  const navigationOrder:Tab[] = (embedded ? workspaceSections.map(section=>section.id) : ["whatsapp","conhecimento","artigos","simulador","atendimentos","horarios","funil","disparos","contatos","equipe","relatorios","plano","financeiro","seguranca"] as Tab[]).filter(canAccessTab);
   const navigationItems:WorkspaceNavItem<Tab>[] = navigationOrder.map(id=>({
     id,label:embedded ? workspaceSections.find(section=>section.id===id)!.label : clientLabels[id],
     group:["whatsapp","conhecimento","simulador","atendimentos","horarios"].includes(id)?"Atendimento e IA":["plano","financeiro","seguranca"].includes(id)?"Conta e segurança":"Gestão da empresa",
@@ -7589,6 +7591,15 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                   setChatViewMode("list");
                   setActiveTab("atendimentos");
                 }}
+              />
+            )}
+
+            {/* SEÇÃO DISPAROS NO WHATSAPP (PROFISSIONAL E EMPRESARIAL) */}
+            {activeTab === "disparos" && tenant && (
+              <WhatsappBroadcastSection
+                mode="client"
+                tenantId={tenant}
+                onUpgradePlan={() => setActiveTab("plano")}
               />
             )}
 

@@ -21,6 +21,10 @@ import {
   extractLidFromWebhookPayload,
   rememberContactLid
 } from "@/lib/crm/whatsapp-lid";
+import {
+  isOptOutMessageText,
+  recordTenantBroadcastOptOutByInstance
+} from "@/lib/crm/whatsapp-broadcast";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -346,10 +350,15 @@ export async function POST(request: NextRequest) {
         }
       })().catch(() => {});
 
+      const optOutPromise = isOptOutMessageText(incoming.text)
+        ? recordTenantBroadcastOptOutByInstance(incoming.instance, incoming.number).catch(() => false)
+        : Promise.resolve(false);
+
       await Promise.allSettled([
         persistIncomingInSupabase(incoming),
         captureIncoming(incoming),
-        lidSyncPromise
+        lidSyncPromise,
+        optOutPromise
       ]);
       // 3. Process AI response if configured
       const result = await processWebhook(payload, cfg, { maySend: outboundAllowed, resolvedIncoming: incoming });

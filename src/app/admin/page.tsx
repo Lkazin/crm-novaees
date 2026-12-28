@@ -25,6 +25,7 @@ import { type OperationalExpense } from "@/app/api/crm/admin/finance/route";
 import { PlansSection } from "@/components/crm/admin/PlansSection";
 import { ReceiptsAndPaymentsSection, downloadHtmlFile, openPrintableHtml } from "@/components/crm/admin/ReceiptsAndPaymentsSection";
 import { UrlsDirectorySection } from "@/components/crm/admin/UrlsDirectorySection";
+import { WhatsappBroadcastSection } from "@/components/crm/WhatsappBroadcastSection";
 import {
   summarizeClientPayments,
   formatBrl,
@@ -41,8 +42,8 @@ const ClientWorkspace = dynamic(() => import("@/components/crm/ClientWorkspace")
   loading: () => <ClientWorkspaceSkeleton embedded />,
 });
 
-type CrmTab = "whatsapp" | "conhecimento" | "artigos" | "simulador" | "horarios" | "atendimentos" | "funil" | "equipe" | "relatorios" | "contatos" | "plano" | "financeiro" | "seguranca";
-type MasterSection = "customers" | "clients" | "plans" | "kpis" | "receipts" | "providers" | "crm" | "recharges" | "security" | "urls" | "users";
+type CrmTab = "whatsapp" | "conhecimento" | "artigos" | "simulador" | "horarios" | "atendimentos" | "funil" | "disparos" | "equipe" | "relatorios" | "contatos" | "plano" | "financeiro" | "seguranca";
+type MasterSection = "customers" | "clients" | "plans" | "kpis" | "receipts" | "providers" | "crm" | "disparos" | "recharges" | "security" | "urls" | "users";
 const MASTER_SECTIONS: Record<MasterSection, { title: string; description: string }> = {
   clients: { title: "Empresas & Clientes", description: "Gerencie empresas/lojas, clientes responsáveis e logins de acesso em um só lugar." },
   customers: { title: "Empresas & Clientes", description: "Cadastre, edite e consulte os dados comerciais dos clientes responsáveis." },
@@ -54,6 +55,7 @@ const MASTER_SECTIONS: Record<MasterSection, { title: string; description: strin
   recharges: { title: "Central de Recargas & Chave PIX", description: "Aprove manualmente as recargas de mensagens após conferir o comprovante PIX e configure a chave de pagamento." },
   security: { title: "Segurança & Recuperação de Senha", description: "Gerencie o WhatsApp de recuperação de senha do administrador Master e dos clientes." },
   urls: { title: "Central de Links & URLs", description: "Todos os URLs da plataforma para acessar a área do cliente, site público, links exclusivos de cada empresa e painéis." },
+  disparos: { title: "Disparos no WhatsApp", description: "Envie mensagens personalizadas em lotes seguros pelo WhatsApp do Painel Master para seus clientes." },
   crm: { title: "CRM NovaesWeb", description: "Atendimento, WhatsApp e inteligência artificial da própria NovaesWeb." },
 };
 import {
@@ -63,7 +65,7 @@ import {
   Search, DollarSign, Users, AlertTriangle, ShieldAlert, LogOut, ChevronRight,
   Zap, Sparkles, Check, Copy, Edit3, Eye, History, Layers, Sliders, Info,
   CheckSquare, Square, Crown, Bot, BarChart3, MessageCircle, BookOpen, Mail, Lock, EyeOff, LogIn, X,
-  PanelLeftClose, PanelLeftOpen, Radio, Megaphone, Download, Activity, Menu, FileText, Link2
+  PanelLeftClose, PanelLeftOpen, Radio, Megaphone, Download, Activity, Menu, FileText, Link2, Send
 } from "lucide-react";
 
 const brl = (n: number | null | undefined) =>
@@ -2849,6 +2851,17 @@ export default function AdminCRM() {
 
           <button
             type="button"
+            className={`nw-nav-button ${currentNav === "disparos" ? "active" : ""}`}
+            aria-current={currentNav === "disparos" ? "page" : undefined}
+            title="Disparos no WhatsApp (Campanhas seguras para clientes)"
+            onClick={() => navigateSection("disparos")}
+          >
+            <Send size={17}/>
+            <span>Disparos WhatsApp</span>
+          </button>
+
+          <button
+            type="button"
             className={`nw-nav-button ${currentNav === "crm" ? "active" : ""}`}
             aria-current={currentNav === "crm" ? "page" : undefined}
             title="CRM NovaesWeb (Atendimentos, WhatsApp e IA)"
@@ -3207,6 +3220,13 @@ export default function AdminCRM() {
             }}
             onSendWhatsappDirect={handleSendFinanceWhatsappDirect}
             sendingKey={sendingWhatsappKey}
+          />
+        )}
+        {currentNav === "disparos" && (
+          <WhatsappBroadcastSection
+            mode="master"
+            onNotice={(msg) => setNotice(msg)}
+            onError={(msg) => setError(msg)}
           />
         )}
         {currentNav === "crm" && (

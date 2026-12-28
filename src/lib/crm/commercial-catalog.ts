@@ -94,15 +94,26 @@ export const ESSENTIAL_FEATURES: FeatureId[] = [
 export const PROFESSIONAL_FEATURES: FeatureId[] = [
   ...ESSENTIAL_FEATURES, "business_hours", "commercial_tags", "handoff_summary",
   "sound_notifications", "model_fallback", "conversation_priority",
-  "satisfaction_survey", "commercial_indicators"
+  "satisfaction_survey", "commercial_indicators", "whatsapp_broadcast"
 ];
+export const TRIAL_FEATURES: FeatureId[] = PROFESSIONAL_FEATURES.filter(
+  (f) => f !== "whatsapp_broadcast"
+);
 export const ENTERPRISE_FEATURES: FeatureId[] = [
   ...PROFESSIONAL_FEATURES, "advanced_reports", "satisfaction_analytics",
   "operator_indicators", "advanced_commercial_filters"
 ];
 
+export function getBroadcastDailyLimitForPlan(planId?: string | null, isTrial?: boolean): number {
+  if (isTrial) return 0;
+  const id = (planId || "").toLowerCase();
+  if (id === "crm-enterprise" || id === "crm-premium") return 300;
+  if (id === "crm-professional" || id === "crm-business") return 100;
+  return 0;
+}
+
 const base = {
-  status: "active" as const, version: 1, catalogSchemaVersion: 5,
+  status: "active" as const, version: 1, catalogSchemaVersion: 6,
   updated_at: "2026-11-16T00:00:00.000Z"
 };
 
@@ -114,8 +125,8 @@ export const COMMERCIAL_PLANS: CrmPlan[] = [
     setupFee: "0,00", aiTier: "vendedora", fairUseUnlimited: false,
     quotaLimit: 50, maxOperators: 1, maxWhatsappConnections: 1,
     description: "Conheça na prática por 7 dias, sem cartão de crédito.",
-    features: [...PROFESSIONAL_FEATURES],
-    featureBullets: ["7 dias de acesso gratuito", "Recursos do plano escolhido", "1 WhatsApp conectado", "1 operador", "Base de conhecimento e transferência para humano", "Sem cartão de crédito"]
+    features: [...TRIAL_FEATURES],
+    featureBullets: ["7 dias de acesso gratuito", "Recursos do plano escolhido (sem disparo em massa)", "1 WhatsApp conectado", "1 operador", "Base de conhecimento e transferência para humano", "Sem cartão de crédito"]
   },
   {
     ...base, id: "crm-essential", name: "Essencial", price: "79,80",
@@ -129,17 +140,17 @@ export const COMMERCIAL_PLANS: CrmPlan[] = [
     ...base, id: "crm-professional", name: "Profissional", price: "139,90",
     setupFee: "0,00", aiTier: "vendedora", fairUseUnlimited: true,
     quotaLimit: 1000, maxOperators: 10, maxWhatsappConnections: 3,
-    isPopular: true, description: "Para equipes que querem vender mais com IA Vendedora e funil completo.",
+    isPopular: true, description: "Para equipes que querem vender mais com IA Vendedora, funil completo e disparos no WhatsApp.",
     features: [...PROFESSIONAL_FEATURES],
-    featureBullets: ["IA Vendedora 24h (Uso Justo)", "Até 3 WhatsApps conectados", "Até 10 operadores humanos", "14 recursos comerciais e de atendimento", "Etiquetas, funil comercial e resumo para humano", "Pesquisa de satisfação, prioridade e modelo reserva", "Suporte prioritário"]
+    featureBullets: ["IA Vendedora 24h (Uso Justo)", "Até 3 WhatsApps conectados", "Até 10 operadores humanos", "15 recursos comerciais e de atendimento", "Disparos no WhatsApp com intervalos de segurança (até 100/dia)", "Etiquetas, funil comercial, resumo para humano e CSAT", "Suporte prioritário"]
   },
   {
     ...base, id: "crm-enterprise", name: "Empresarial", price: "298,00",
     setupFee: "0,00", aiTier: "completa", fairUseUnlimited: true,
     quotaLimit: 1400, maxOperators: 20, maxWhatsappConnections: 5,
-    description: "Operação multi-equipe com IA Completa + Gestão e acompanhamento dedicado.",
+    description: "Operação multi-equipe com IA Completa + Gestão, disparos em maior escala e acompanhamento dedicado.",
     features: [...ENTERPRISE_FEATURES],
-    featureBullets: ["IA Completa + Gestão 24h (Uso Justo)", "Até 5 WhatsApps conectados", "Até 20 operadores humanos", "Todos os 18 recursos liberados", "Relatórios avançados, CSAT e indicadores por atendente", "Filtros comerciais avançados e suporte VIP"]
+    featureBullets: ["IA Completa + Gestão 24h (Uso Justo)", "Até 5 WhatsApps conectados", "Até 20 operadores humanos", "Todos os 19 recursos liberados", "Disparos no WhatsApp em múltiplos números (até 300/dia)", "Relatórios avançados, CSAT, indicadores por atendente e suporte VIP"]
   }
 ];
 

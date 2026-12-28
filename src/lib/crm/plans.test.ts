@@ -280,10 +280,14 @@ it("define níveis de inteligência de IA, isenção de taxa de implantação e 
   assert.equal(edited.setupFee, "0,00");
   assert.equal(edited.aiTier, "completa");
 
-  // Escadinha real de recursos 6 -> 14 -> 18 entre Essencial, Profissional e Empresarial
+  // Escadinha real de recursos 6 -> 15 -> 19 entre Essencial, Profissional e Empresarial (Trial bloqueia whatsapp_broadcast)
   assert.equal(essential.features.length, 6);
-  assert.equal(professional.features.length, 14);
-  assert.equal(enterprise.features.length, 18);
+  assert.equal(professional.features.length, 15);
+  assert.equal(enterprise.features.length, 19);
+  assert.ok(!trial.features.includes("whatsapp_broadcast"));
+  assert.ok(!essential.features.includes("whatsapp_broadcast"));
+  assert.ok(professional.features.includes("whatsapp_broadcast"));
+  assert.ok(enterprise.features.includes("whatsapp_broadcast"));
   assert.ok(!professional.features.includes("advanced_reports"));
   assert.ok(enterprise.features.includes("advanced_reports"));
 
