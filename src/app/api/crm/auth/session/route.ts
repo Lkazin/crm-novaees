@@ -5,6 +5,7 @@ import {
   MASTER_SESSION_TTL_SEC,
   MASTER_REMEMBER_TTL_SEC,
   signMasterToken,
+  verifyMasterToken,
   timingSafeMatch,
   verifyMasterRequest,
   getMasterPassword,
@@ -63,6 +64,42 @@ async function resolveTenantWorkspaceRedirect(
   return fallback;
 }
 
+function buildMasterSessionResponse(request: NextRequest, actor: string) {
+  const res = NextResponse.json(
+    {
+      authenticated: true,
+      role: "master",
+      actor,
+      redirectTo: "/admin"
+    },
+    {
+      status: 200,
+      headers: {
+        "Cache-Control": "private, no-store, max-age=0",
+        "X-Content-Type-Options": "nosniff"
+      }
+    }
+  );
+  const existingCookie = request.cookies.get(MASTER_COOKIE_NAME)?.value;
+  if (!verifyMasterToken(existingCookie).valid) {
+    try {
+      const safeActor = (actor || "master_admin").replace(/:/g, "_");
+      const token = signMasterToken(safeActor, false);
+      const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase();
+      const isLocal = request.nextUrl.hostname.includes("localhost") || request.nextUrl.hostname.includes("127.0.0.1");
+      const isHttps = !isLocal && (forwardedProto === "https" || request.nextUrl.protocol === "https:");
+      res.cookies.set(MASTER_COOKIE_NAME, token, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: isHttps,
+        path: "/",
+        maxAge: MASTER_SESSION_TTL_SEC
+      });
+    } catch {}
+  }
+  return res;
+}
+
 /**
  * GET /api/crm/auth/session
  * Identifies currently logged-in user and returns their verified role and destination.
@@ -107,12 +144,7 @@ export async function GET(request: NextRequest) {
     if (scope === "master") {
       const masterAuth = await verifyMasterRequest(request);
       if (masterAuth.authorized) {
-        return privateJson({
-          authenticated: true,
-          role: "master",
-          actor: masterAuth.actor,
-          redirectTo: "/admin"
-        });
+        return buildMasterSessionResponse(request, masterAuth.actor);
       }
       return privateJson({ authenticated: false });
     }
@@ -147,12 +179,7 @@ export async function GET(request: NextRequest) {
 
     const masterAuth = await verifyMasterRequest(request);
     if (masterAuth.authorized) {
-      return privateJson({
-        authenticated: true,
-        role: "master",
-        actor: masterAuth.actor,
-        redirectTo: "/admin"
-      });
+      return buildMasterSessionResponse(request, masterAuth.actor);
     }
 
     return privateJson({ authenticated: false });
