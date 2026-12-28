@@ -14,6 +14,7 @@ export interface ResendSendParams {
   replyTo?: string;
   from?: string;
   attachments?: ResendAttachment[];
+  headers?: Record<string, string>;
 }
 
 export interface ResendSendResult {
@@ -105,6 +106,7 @@ export async function sendResendEmail(
         ...(params.text ? { text: params.text } : {}),
         ...(params.replyTo ? { reply_to: params.replyTo } : {}),
         ...(params.attachments && params.attachments.length > 0 ? { attachments: params.attachments } : {}),
+        ...(params.headers && Object.keys(params.headers).length > 0 ? { headers: params.headers } : {}),
       }),
       signal: AbortSignal.timeout(10000),
     });

@@ -25,6 +25,7 @@ import { type OperationalExpense } from "@/app/api/crm/admin/finance/route";
 import { PlansSection } from "@/components/crm/admin/PlansSection";
 import { ReceiptsAndPaymentsSection, downloadHtmlFile, openPrintableHtml } from "@/components/crm/admin/ReceiptsAndPaymentsSection";
 import { UrlsDirectorySection } from "@/components/crm/admin/UrlsDirectorySection";
+import { MarketingUpdatesSection } from "@/components/crm/admin/MarketingUpdatesSection";
 import { WhatsappBroadcastSection } from "@/components/crm/WhatsappBroadcastSection";
 import {
   summarizeClientPayments,
@@ -43,7 +44,7 @@ const ClientWorkspace = dynamic(() => import("@/components/crm/ClientWorkspace")
 });
 
 type CrmTab = "whatsapp" | "conhecimento" | "artigos" | "simulador" | "horarios" | "atendimentos" | "funil" | "disparos" | "equipe" | "relatorios" | "contatos" | "plano" | "financeiro" | "seguranca";
-type MasterSection = "customers" | "clients" | "plans" | "kpis" | "receipts" | "providers" | "crm" | "disparos" | "recharges" | "security" | "urls" | "users";
+type MasterSection = "customers" | "clients" | "plans" | "kpis" | "receipts" | "providers" | "crm" | "disparos" | "novidades" | "recharges" | "security" | "urls" | "users";
 const MASTER_SECTIONS: Record<MasterSection, { title: string; description: string }> = {
   clients: { title: "Empresas & Clientes", description: "Gerencie empresas/lojas, clientes responsáveis e logins de acesso em um só lugar." },
   customers: { title: "Empresas & Clientes", description: "Cadastre, edite e consulte os dados comerciais dos clientes responsáveis." },
@@ -56,6 +57,7 @@ const MASTER_SECTIONS: Record<MasterSection, { title: string; description: strin
   security: { title: "Segurança & Recuperação de Senha", description: "Gerencie o WhatsApp de recuperação de senha do administrador Master e dos clientes." },
   urls: { title: "Central de Links & URLs", description: "Todos os URLs da plataforma para acessar a área do cliente, site público, links exclusivos de cada empresa e painéis." },
   disparos: { title: "Disparos no WhatsApp", description: "Envie mensagens personalizadas em lotes seguros pelo WhatsApp do Painel Master para seus clientes." },
+  novidades: { title: "Novidades & Atualizações", description: "Envie comunicados de novos recursos e ofertas por E-mail (Resend com descadastro LGPD em 1 clique) e WhatsApp somente para quem autorizou." },
   crm: { title: "CRM NovaesWeb", description: "Atendimento, WhatsApp e inteligência artificial da própria NovaesWeb." },
 };
 import {
@@ -2862,6 +2864,17 @@ export default function AdminCRM() {
 
           <button
             type="button"
+            className={`nw-nav-button ${currentNav === "novidades" ? "active" : ""}`}
+            aria-current={currentNav === "novidades" ? "page" : undefined}
+            title="Novidades & Atualizações (E-mail Resend + WhatsApp somente para autorizados LGPD)"
+            onClick={() => navigateSection("novidades")}
+          >
+            <Megaphone size={17}/>
+            <span>Novidades &amp; E-mails</span>
+          </button>
+
+          <button
+            type="button"
             className={`nw-nav-button ${currentNav === "crm" ? "active" : ""}`}
             aria-current={currentNav === "crm" ? "page" : undefined}
             title="CRM NovaesWeb (Atendimentos, WhatsApp e IA)"
@@ -3227,6 +3240,13 @@ export default function AdminCRM() {
             mode="master"
             onNotice={(msg) => setNotice(msg)}
             onError={(msg) => setError(msg)}
+          />
+        )}
+        {currentNav === "novidades" && (
+          <MarketingUpdatesSection
+            onNotice={(msg) => setNotice(msg)}
+            onError={(msg) => setError(msg)}
+            onOpenWhatsappBroadcast={() => navigateSection("disparos")}
           />
         )}
         {currentNav === "crm" && (
