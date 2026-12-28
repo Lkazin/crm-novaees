@@ -25,7 +25,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
     rules: [
       {
         userAgent: "*",
-        allow: ["/", "/termos", "/privacidade", "/cobranca", "/sitecrm/"],
+        allow: ["/", "/sitemap.xml", "/termos", "/privacidade", "/cobranca", "/sitecrm/"],
         disallow: [
           "/admin",
           "/admin/",
@@ -40,7 +40,8 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
           "/reset-password",
           "/acesso-",
           "/api/",
-          "/site",
+          "/site$",
+          "/site/",
         ],
       },
     ],
