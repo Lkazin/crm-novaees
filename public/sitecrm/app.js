@@ -438,8 +438,8 @@ function bindLiveForms() {
         $("#signup-name")?.focus();
         return;
       }
-      if (phoneDigits.length < 10) {
-        showFormError(signupForm, "Informe um WhatsApp válido com DDD (ex.: (11) 99999-9999).");
+      if (phoneDigits.length < 10 || (phoneDigits.length === 10 && phoneDigits[2] === "9")) {
+        showFormError(signupForm, "Informe o WhatsApp completo com DDD + 9 dígitos (ex.: (51) 98196-4238).");
         $("#signup-phone")?.focus();
         return;
       }

@@ -55,7 +55,13 @@ export async function notifyTrialSignupWhatsapp(params: {
       `Se precisar de qualquer ajuda, é só responder por aqui. 💜`,
     ].join("\n");
 
-    await dispatchRecoveryWhatsappMessage(clientPhone, "", "phone_verification", welcomeText).catch(() => {});
+    const clientSent = await dispatchRecoveryWhatsappMessage(clientPhone, "", "phone_verification", welcomeText).catch((err) => ({
+      success: false,
+      error: err instanceof Error ? err.message : "dispatch_exception",
+    }));
+    if (!clientSent.success) {
+      console.warn("[trial-welcome-whatsapp] Failed to send welcome message:", clientSent.error);
+    }
   }
 
   if (masterPhone) {
@@ -71,7 +77,13 @@ export async function notifyTrialSignupWhatsapp(params: {
       `Acompanhe no Painel Master → Empresas & Lojas (filtro *Cadastros do Site*).`,
     ].join("\n");
 
-    await dispatchRecoveryWhatsappMessage(masterPhone, "", "phone_verification", masterText).catch(() => {});
+    const masterSent = await dispatchRecoveryWhatsappMessage(masterPhone, "", "phone_verification", masterText).catch((err) => ({
+      success: false,
+      error: err instanceof Error ? err.message : "dispatch_exception",
+    }));
+    if (!masterSent.success) {
+      console.warn("[trial-welcome-whatsapp] Failed to send Master alert:", masterSent.error);
+    }
   }
 }
 

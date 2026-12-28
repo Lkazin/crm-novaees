@@ -125,6 +125,9 @@ export async function GET(request: NextRequest) {
       let paymentHistory: Array<Record<string, unknown>> = [];
       let upgradeRequests: Array<Record<string, unknown>> = [];
       let asaasBilling: Record<string, unknown> | null = null;
+      let privateAccessSlug = "";
+      let termsAcceptance: Record<string, unknown> | null = null;
+      let storeInfo = "";
       let businessDetails: Record<string, string> = {
         customerId: "",
         ownerName: "",
@@ -133,6 +136,7 @@ export async function GET(request: NextRequest) {
         businessWhatsapp: "",
         document: "",
         agentName: "",
+        interestedPlan: "",
         signupSource: ""
       };
 
@@ -154,6 +158,15 @@ export async function GET(request: NextRequest) {
           }
           if (parsed.asaasBilling && typeof parsed.asaasBilling === "object") {
             asaasBilling = parsed.asaasBilling;
+          }
+          if (typeof parsed.privateAccessSlug === "string") {
+            privateAccessSlug = parsed.privateAccessSlug;
+          }
+          if (parsed.termsAcceptance && typeof parsed.termsAcceptance === "object") {
+            termsAcceptance = parsed.termsAcceptance as Record<string, unknown>;
+          }
+          if (typeof parsed.storeInfo === "string") {
+            storeInfo = parsed.storeInfo;
           }
           if (parsed.businessDetails && typeof parsed.businessDetails === "object") {
             businessDetails = { ...businessDetails, ...parsed.businessDetails };
@@ -212,6 +225,9 @@ export async function GET(request: NextRequest) {
         suspension,
         paymentHistory,
         asaasBilling,
+        privateAccessSlug,
+        termsAcceptance,
+        storeInfo,
         signupSource: businessDetails.signupSource || "",
         upgradeRequests,
         plan

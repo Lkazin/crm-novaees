@@ -162,8 +162,19 @@ type Client = {
     businessWhatsapp?: string;
     document?: string;
     agentName?: string;
+    interestedPlan?: string;
+    signupSource?: string;
     privateAccessSlug?: string;
   };
+  privateAccessSlug?: string;
+  termsAcceptance?: {
+    accepted?: boolean;
+    acceptedAt?: string | null;
+    version?: string;
+    marketingConsent?: boolean;
+    marketingConsentAt?: string | null;
+  } | null;
+  storeInfo?: string;
   created_at: string;
   instanceName?: string | null;
   whatsappStatus?: string;
@@ -1042,6 +1053,8 @@ export default function AdminCRM() {
 
   // Ficha Financeira do Cliente (Modal)
   const [financeModalClient, setFinanceModalClient] = useState<Client | null>(null);
+  const [summaryModalClient, setSummaryModalClient] = useState<Client | null>(null);
+  const [copiedSummaryLink, setCopiedSummaryLink] = useState(false);
   const [extensionModalOpen, setExtensionModalOpen] = useState(false);
   const [extensionNewDueDate, setExtensionNewDueDate] = useState("");
   const [extensionReason, setExtensionReason] = useState("");
@@ -4680,10 +4693,33 @@ export default function AdminCRM() {
                             )}
                           </div>
 
-                          <span style={{fontSize: "13px", color: "#64748b", display: "block", marginTop: "2px"}}>
+                          <span style={{fontSize: "13px", color: "#475569", display: "block", marginTop: "3px"}}>
                             {client.ownerName ? <>Responsável: <strong style={{color: "#0f172a"}}>{client.ownerName}</strong> • </> : null}
-                            E-mail: <strong>{client.email}</strong>
+                            E-mail: <strong style={{color: "#0f172a"}}>{client.email}</strong>
+                            {client.businessDetails?.businessWhatsapp ? (
+                              <> • WhatsApp: <strong style={{color: "#047857"}}>{client.businessDetails.businessWhatsapp}</strong></>
+                            ) : null}
                           </span>
+
+                          {(client.businessDetails?.niche || client.businessDetails?.interestedPlan || client.businessDetails?.document) && (
+                            <div style={{display: "flex", alignItems: "center", gap: "8px", marginTop: "6px", flexWrap: "wrap"}}>
+                              {client.businessDetails?.niche && (
+                                <span style={{fontSize: "11.5px", fontWeight: 700, padding: "2px 8px", borderRadius: "6px", background: "#f1f5f9", color: "#334155", border: "1px solid #cbd5e1"}}>
+                                  🏷️ Segmento: {client.businessDetails.niche}
+                                </span>
+                              )}
+                              {client.businessDetails?.interestedPlan && (
+                                <span style={{fontSize: "11.5px", fontWeight: 700, padding: "2px 8px", borderRadius: "6px", background: "#f5f3ff", color: "#6d28d9", border: "1px solid #ddd6fe"}}>
+                                  📦 Interesse: {client.businessDetails.interestedPlan.replace(/^crm-/, "").toUpperCase()}
+                                </span>
+                              )}
+                              {client.businessDetails?.document && (
+                                <span style={{fontSize: "11.5px", fontWeight: 700, padding: "2px 8px", borderRadius: "6px", background: "#f8fafc", color: "#334155", border: "1px solid #e2e8f0"}}>
+                                  🪪 Doc: {client.businessDetails.document}
+                                </span>
+                              )}
+                            </div>
+                          )}
 
                           <div style={{display: "flex", alignItems: "center", gap: "12px", marginTop: "6px", fontSize: "12px", color: "#b3a9c7", flexWrap: "wrap"}}>
                             <span style={{display: "flex", alignItems: "center", gap: "4px"}}>
@@ -4833,6 +4869,29 @@ export default function AdminCRM() {
 
                         {/* Botões de Ação */}
                         <div style={{display: "flex", gap: "6px", flexWrap: "wrap"}}>
+                          <button
+                            type="button"
+                            className="op-refresh"
+                            title="Ver resumo completo de todos os dados informados no cadastro"
+                            style={{
+                              padding: "8px 12px",
+                              borderRadius: "8px",
+                              fontSize: "12px",
+                              fontWeight: 700,
+                              display: "flex",
+                              alignItems: "center",
+                              gap: "5px",
+                              border: "1px solid #ddd6fe",
+                              background: "#f5f3ff",
+                              color: "#5b21b6",
+                            }}
+                            onClick={() => {
+                              setCopiedSummaryLink(false);
+                              setSummaryModalClient(client);
+                            }}
+                          >
+                            <FileText size={14}/> Resumo do Cadastro
+                          </button>
                           {!client.isMasterOwnTenant && client.hasLogin === false && (
                             <button
                               type="button"
@@ -7115,6 +7174,178 @@ export default function AdminCRM() {
             </div>
           </div>
         )}
+
+        {/* SLIDE-OVER DRAWER: RESUMO COMPLETO DO CADASTRO DA EMPRESA */}
+        {summaryModalClient && (() => {
+          const c = summaryModalClient;
+          const bd = c.businessDetails || {};
+          const rawPhone = (bd.businessWhatsapp || "").replace(/\D/g, "");
+          const waHref = rawPhone.length >= 10
+            ? `https://wa.me/${rawPhone.startsWith("55") ? rawPhone : `55${rawPhone}`}?text=${encodeURIComponent(`Olá ${c.ownerName || bd.ownerName || ""}! Aqui é o suporte da NovaesWeb falando sobre o cadastro da ${c.name} no Novaes CRM IA.`)}`
+            : "";
+          const slug = c.privateAccessSlug || bd.privateAccessSlug || "";
+          const panelUrl = slug ? `https://crm.novaesweb.site/acesso-${slug}` : "https://crm.novaesweb.site/entrar";
+          const isSiteSignup = c.signupSource === "self_service_trial" || bd.signupSource === "self_service_trial";
+          const createdFmt = c.created_at
+            ? new Date(c.created_at).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })
+            : "—";
+          const trialExpFmt = c.plan?.trialExpiresAt
+            ? new Date(c.plan.trialExpiresAt).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })
+            : "—";
+
+          return (
+            <div className="nw-drawer-overlay" onClick={() => setSummaryModalClient(null)}>
+              <div className="nw-drawer-panel" onClick={e => e.stopPropagation()} style={{maxWidth: "580px"}}>
+                <div className="nw-drawer-header">
+                  <div style={{display: "flex", alignItems: "center", gap: "12px"}}>
+                    <div style={{width: "42px", height: "42px", borderRadius: "12px", background: "#f5f3ff", border: "1px solid #ddd6fe", display: "grid", placeItems: "center"}}>
+                      <FileText size={20} color="#7c3aed"/>
+                    </div>
+                    <div>
+                      <h3 style={{margin: 0, fontSize: "19px", fontWeight: 800, color: "#0f172a"}}>
+                        Resumo do Cadastro: {c.name}
+                      </h3>
+                      <span style={{fontSize: "12.5px", color: "#475569"}}>
+                        {isSiteSignup ? "🌐 Cadastro feito pelo Site Público" : "👑 Cadastro criado pelo Painel Master"} · {createdFmt}
+                      </span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setSummaryModalClient(null)}
+                    style={{background: "#f1f5f9", border: "none", borderRadius: "8px", width: "32px", height: "32px", display: "grid", placeItems: "center", cursor: "pointer", color: "#334155"}}
+                  >
+                    <X size={18}/>
+                  </button>
+                </div>
+
+                <div style={{padding: "20px 24px", display: "flex", flexDirection: "column", gap: "16px", overflowY: "auto"}}>
+                  {/* Dados principais */}
+                  <div style={{display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))", gap: "10px"}}>
+                    <div style={{padding: "12px 14px", borderRadius: "12px", background: "#f8fafc", border: "1px solid #e2e8f0"}}>
+                      <small style={{color: "#64748b", fontSize: "11px", fontWeight: 700, textTransform: "uppercase", display: "block"}}>Empresa / Loja</small>
+                      <strong style={{color: "#0f172a", fontSize: "14px"}}>{c.name}</strong>
+                    </div>
+                    <div style={{padding: "12px 14px", borderRadius: "12px", background: "#f8fafc", border: "1px solid #e2e8f0"}}>
+                      <small style={{color: "#64748b", fontSize: "11px", fontWeight: 700, textTransform: "uppercase", display: "block"}}>Responsável</small>
+                      <strong style={{color: "#0f172a", fontSize: "14px"}}>{c.ownerName || bd.ownerName || "Não informado"}</strong>
+                    </div>
+                    <div style={{padding: "12px 14px", borderRadius: "12px", background: "#f8fafc", border: "1px solid #e2e8f0"}}>
+                      <small style={{color: "#64748b", fontSize: "11px", fontWeight: 700, textTransform: "uppercase", display: "block"}}>E-mail de Acesso</small>
+                      <strong style={{color: "#0f172a", fontSize: "13.5px", wordBreak: "break-all"}}>{c.email || bd.ownerEmail || "Não informado"}</strong>
+                    </div>
+                    <div style={{padding: "12px 14px", borderRadius: "12px", background: "#ecfdf5", border: "1px solid #a7f3d0"}}>
+                      <small style={{color: "#047857", fontSize: "11px", fontWeight: 700, textTransform: "uppercase", display: "block"}}>WhatsApp Informado</small>
+                      <strong style={{color: "#065f46", fontSize: "14px"}}>{bd.businessWhatsapp || "Não informado"}</strong>
+                      {waHref && (
+                        <a
+                          href={waHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{display: "inline-flex", alignItems: "center", gap: "5px", marginTop: "6px", fontSize: "12px", fontWeight: 800, color: "#047857", textDecoration: "underline"}}
+                        >
+                          <MessageCircle size={13}/> Chamar no WhatsApp
+                        </a>
+                      )}
+                    </div>
+                    <div style={{padding: "12px 14px", borderRadius: "12px", background: "#f8fafc", border: "1px solid #e2e8f0"}}>
+                      <small style={{color: "#64748b", fontSize: "11px", fontWeight: 700, textTransform: "uppercase", display: "block"}}>Segmento / Nicho</small>
+                      <strong style={{color: "#0f172a", fontSize: "14px"}}>{bd.niche || "Não informado"}</strong>
+                    </div>
+                    <div style={{padding: "12px 14px", borderRadius: "12px", background: "#f8fafc", border: "1px solid #e2e8f0"}}>
+                      <small style={{color: "#64748b", fontSize: "11px", fontWeight: 700, textTransform: "uppercase", display: "block"}}>CPF / CNPJ</small>
+                      <strong style={{color: "#0f172a", fontSize: "14px"}}>{bd.document || "Ainda não informado"}</strong>
+                    </div>
+                    <div style={{padding: "12px 14px", borderRadius: "12px", background: "#faf5ff", border: "1px solid #ddd6fe"}}>
+                      <small style={{color: "#6d28d9", fontSize: "11px", fontWeight: 700, textTransform: "uppercase", display: "block"}}>Plano Atual / Interesse</small>
+                      <strong style={{color: "#0f172a", fontSize: "14px"}}>{c.plan?.name || "—"}</strong>
+                      {bd.interestedPlan && (
+                        <span style={{display: "block", fontSize: "12px", color: "#5b21b6", fontWeight: 700, marginTop: "2px"}}>
+                          Escolhido no site: {bd.interestedPlan.replace(/^crm-/, "").toUpperCase()}
+                        </span>
+                      )}
+                    </div>
+                    <div style={{padding: "12px 14px", borderRadius: "12px", background: "#f8fafc", border: "1px solid #e2e8f0"}}>
+                      <small style={{color: "#64748b", fontSize: "11px", fontWeight: 700, textTransform: "uppercase", display: "block"}}>Assistente IA &amp; Validade</small>
+                      <strong style={{color: "#0f172a", fontSize: "13.5px"}}>{bd.agentName || `Assistente ${c.name}`}</strong>
+                      <span style={{display: "block", fontSize: "11.5px", color: "#475569", marginTop: "2px"}}>
+                        {c.plan?.isTrial ? `Teste expira em: ${trialExpFmt}` : `Vencimento: ${c.plan?.dueDate || "—"}`}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Link exclusivo do painel */}
+                  <div style={{padding: "14px", borderRadius: "12px", background: "#f5f3ff", border: "1px solid #ddd6fe", display: "flex", flexDirection: "column", gap: "8px"}}>
+                    <div style={{display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px", flexWrap: "wrap"}}>
+                      <strong style={{fontSize: "12.5px", color: "#5b21b6", display: "inline-flex", alignItems: "center", gap: "6px"}}>
+                        <Link2 size={14}/> Link Exclusivo do Painel da Empresa
+                      </strong>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (typeof navigator !== "undefined" && navigator.clipboard) {
+                            navigator.clipboard.writeText(panelUrl).then(() => {
+                              setCopiedSummaryLink(true);
+                              setTimeout(() => setCopiedSummaryLink(false), 2500);
+                            }).catch(() => {});
+                          }
+                        }}
+                        style={{
+                          padding: "5px 10px",
+                          borderRadius: "8px",
+                          border: "none",
+                          background: copiedSummaryLink ? "#059669" : "#6d28d9",
+                          color: "#fff",
+                          fontSize: "11.5px",
+                          fontWeight: 700,
+                          cursor: "pointer",
+                          display: "inline-flex",
+                          alignItems: "center",
+                          gap: "5px",
+                        }}
+                      >
+                        {copiedSummaryLink ? <Check size={13}/> : <Copy size={13}/>}
+                        {copiedSummaryLink ? "Copiado!" : "Copiar Link"}
+                      </button>
+                    </div>
+                    <code style={{fontSize: "12px", color: "#0f172a", background: "#ffffff", padding: "8px 10px", borderRadius: "8px", border: "1px solid #e2e8f0", wordBreak: "break-all"}}>
+                      {panelUrl}
+                    </code>
+                  </div>
+
+                  {/* Aceites LGPD & Marketing */}
+                  <div style={{padding: "14px", borderRadius: "12px", background: "#f8fafc", border: "1px solid #e2e8f0", display: "flex", flexDirection: "column", gap: "6px"}}>
+                    <strong style={{fontSize: "13px", color: "#0f172a"}}>Aceites Legais &amp; Comunicações (LGPD)</strong>
+                    <div style={{fontSize: "12.5px", color: "#334155"}}>
+                      • Termos de Uso, Privacidade e Cobrança:{" "}
+                      <strong>{c.termsAcceptance?.accepted ? `Aceito (${c.termsAcceptance.acceptedAt ? new Date(c.termsAcceptance.acceptedAt).toLocaleString("pt-BR") : "registrado"})` : "Sem registro explícito"}</strong>
+                    </div>
+                    <div style={{fontSize: "12.5px", color: "#334155"}}>
+                      • Aceite opcional de novidades/marketing:{" "}
+                      <strong style={{color: c.termsAcceptance?.marketingConsent ? "#047857" : "#64748b"}}>
+                        {c.termsAcceptance?.marketingConsent ? "Sim, autorizou" : "Não optou"}
+                      </strong>
+                    </div>
+                  </div>
+
+                  {/* Explicação / Informações da Empresa */}
+                  <div style={{padding: "14px", borderRadius: "12px", background: "#ffffff", border: "1px solid #e2e8f0", display: "flex", flexDirection: "column", gap: "6px"}}>
+                    <strong style={{fontSize: "13px", color: "#0f172a"}}>Explicação / Informações da Empresa (Base da IA)</strong>
+                    {c.storeInfo && c.storeInfo.trim() ? (
+                      <pre style={{margin: 0, whiteSpace: "pre-wrap", fontFamily: "inherit", fontSize: "12.5px", color: "#334155", lineHeight: 1.55, maxHeight: "220px", overflowY: "auto"}}>
+                        {c.storeInfo}
+                      </pre>
+                    ) : (
+                      <span style={{fontSize: "12.5px", color: "#64748b"}}>
+                        O cliente ainda não preencheu a descrição completa da empresa na aba &quot;Minha IA&quot; do painel.
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+            </div>
+          );
+        })()}
 
         {/* SLIDE-OVER DRAWER: FICHA FINANCEIRA DO CLIENTE (REDESIGN) */}
         {financeModalClient && (

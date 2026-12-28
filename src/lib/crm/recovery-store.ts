@@ -61,6 +61,27 @@ export function normalizePhone(raw: string): string {
   return digits;
 }
 
+/**
+ * Builds Brazilian WhatsApp delivery candidates to handle accounts registered
+ * with or without the 9th digit in Evolution API (common in DDDs like 51, 41, 48, 21, etc.).
+ */
+export function buildBrazilianWhatsappCandidates(normalizedPhone: string): string[] {
+  const clean = normalizePhone(normalizedPhone);
+  if (!clean) return [];
+  const candidates = [clean];
+  // 13 digits: 55 + DD + 9 + 8 digits -> fallback without the 9th digit (12 digits)
+  const m13 = clean.match(/^55(\d{2})9(\d{8})$/);
+  if (m13) {
+    candidates.push(`55${m13[1]}${m13[2]}`);
+  }
+  // 12 digits: 55 + DD + 8 digits -> fallback with leading 9 (13 digits)
+  const m12 = clean.match(/^55(\d{2})([6-9]\d{7})$/);
+  if (m12) {
+    candidates.push(`55${m12[1]}9${m12[2]}`);
+  }
+  return Array.from(new Set(candidates));
+}
+
 function maskSinglePhone(phone: string): string {
   const norm = normalizePhone(phone);
   if (!norm || norm.length < 8) return "Número não configurado";
@@ -267,27 +288,35 @@ export async function dispatchRecoveryWhatsappMessage(
     for (const instance of openInstances) {
       const results = await Promise.allSettled(
         targetPhones.map(async (target) => {
-          const res = await fetch(`${evoUrl}/message/sendText/${encodeURIComponent(instance)}`, {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              apikey: evoKey
-            },
-            body: JSON.stringify({
-              number: target,
-              text: messageText,
-              options: { delay: 400, presence: "composing", linkPreview: false }
-            }),
-            signal: AbortSignal.timeout(8000)
-          });
+          const candidates = buildBrazilianWhatsappCandidates(target);
+          for (const candidate of candidates) {
+            const res = await fetch(`${evoUrl}/message/sendText/${encodeURIComponent(instance)}`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                apikey: evoKey
+              },
+              body: JSON.stringify({
+                number: candidate,
+                text: messageText,
+                options: { delay: 400, presence: "composing", linkPreview: false }
+              }),
+              signal: AbortSignal.timeout(8000)
+            });
 
-          if (res.ok) {
-            console.log(`[recovery-otp-sent] WhatsApp OTP sent via "${instance}" to ${maskSinglePhone(target)}`);
-            return true;
+            if (res.ok) {
+              console.log(`[recovery-otp-sent] WhatsApp message sent via "${instance}" to ${maskSinglePhone(candidate)}`);
+              return true;
+            }
+
+            const errText = await res.text().catch(() => "");
+            console.warn(`[recovery-otp-warn] Evolution API (${instance}) returned HTTP ${res.status} for ${maskSinglePhone(candidate)}: ${errText}`);
+            // Retry alternate 9th-digit Brazilian variant only when Evolution says the JID does not exist
+            if (res.status === 400 && errText.includes('"exists":false')) {
+              continue;
+            }
+            break;
           }
-
-          const errText = await res.text().catch(() => "");
-          console.warn(`[recovery-otp-warn] Evolution API (${instance}) returned HTTP ${res.status} for ${maskSinglePhone(target)}: ${errText}`);
           return false;
         })
       );
