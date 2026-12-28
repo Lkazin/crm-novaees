@@ -245,7 +245,7 @@ export const ClientSidebar: React.FC<ClientSidebarProps> = ({
       )}
 
       {/* 2. GRUPO: ATENDIMENTO & IA */}
-      {(["whatsapp", "conhecimento", "simulador", "atendimentos", "horarios"] as ClientTab[]).some(isVisible) && (
+      {(["whatsapp", "conhecimento", "artigos", "simulador", "atendimentos", "horarios"] as ClientTab[]).some(isVisible) && (
       <div className={styles.neonGroup}>
         <div className={styles.neonGroupHeader}>
           <Headphones size={13} color="#e879f9" />
@@ -289,6 +289,23 @@ export const ClientSidebar: React.FC<ClientSidebarProps> = ({
               <Bot size={17} />
             </span>
             <span className={styles.neonNavLabel}>Minha IA (Cérebro da Loja)</span>
+            <ChevronRight size={14} className={styles.neonNavArrow} />
+          </button>
+          )}
+
+          {/* Base de Conhecimento (Documentos & Artigos da IA) */}
+          {isVisible("artigos") && (
+          <button
+            type="button"
+            className={`${styles.neonNavItem} ${activeTab === "artigos" ? styles.active : ""}`}
+            onClick={() => onSelectTab("artigos")}
+            aria-label="Base de Conhecimento"
+            aria-current={activeTab === "artigos" ? "page" : undefined}
+          >
+            <span className={`${styles.neonNavIcon} ${styles.neonIconPurple}`}>
+              <BookOpen size={17} />
+            </span>
+            <span className={styles.neonNavLabel}>Base de Conhecimento</span>
             <ChevronRight size={14} className={styles.neonNavArrow} />
           </button>
           )}
@@ -509,25 +526,6 @@ export const ClientSidebar: React.FC<ClientSidebarProps> = ({
             <ChevronRight size={14} className={styles.neonNavArrow} />
           </a>
         </div>
-      </div>
-      )}
-
-      {/* 5. ITEM ISOLADO: Base de Conhecimento */}
-      {isVisible("artigos") && (
-      <div className={styles.neonGroupCard} style={{ marginTop: "2px" }}>
-        <button
-          type="button"
-          className={`${styles.neonNavItem} ${activeTab === "artigos" ? styles.active : ""}`}
-          onClick={() => onSelectTab("artigos")}
-          aria-label="Base de Conhecimento"
-          aria-current={activeTab === "artigos" ? "page" : undefined}
-        >
-          <span className={`${styles.neonNavIcon} ${styles.neonIconPurple}`}>
-            <BookOpen size={17} />
-          </span>
-          <span className={styles.neonNavLabel}>Base de Conhecimento</span>
-          <ChevronRight size={14} className={styles.neonNavArrow} />
-        </button>
       </div>
       )}
 

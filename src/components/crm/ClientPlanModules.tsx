@@ -1643,136 +1643,119 @@ export function TeamOperatorsSection({
 // 3.B. PAINEL EDUCATIVO: COMO FUNCIONA O ATENDIMENTO
 // ============================================================================
 export function HowAttendanceWorksPanel() {
+  const [expanded, setExpanded] = useState(false);
+
   return (
     <div className="op-card" style={{
-      background: "linear-gradient(135deg, rgba(30, 20, 50, 0.75), rgba(16, 12, 30, 0.95))",
-      border: "1px solid rgba(139, 92, 246, 0.3)",
-      borderRadius: "18px",
-      padding: "22px 24px",
+      background: "#ffffff",
+      border: "1px solid #e2e8f0",
+      borderRadius: "16px",
+      padding: "18px 22px",
       display: "flex",
       flexDirection: "column",
-      gap: "18px",
-      marginBottom: "20px"
+      gap: expanded ? "16px" : "0px",
+      marginBottom: "16px"
     }}>
-      <div style={{ display: "flex", alignItems: "center", gap: "12px", borderBottom: "1px solid var(--crm-border)", paddingBottom: "12px" }}>
-        <Sparkles size={20} color="#c084fc" />
-        <h3 style={{ margin: 0, fontSize: "17px", fontWeight: 800, color: "var(--crm-ink)" }}>
-          Como Funciona o Atendimento no Novaes CRM IA
-        </h3>
-      </div>
-
-      <div style={{
-        display: "grid",
-        gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))",
-        gap: "14px"
-      }}>
-        {/* Etapa 1 */}
-        <div style={{
-          padding: "16px",
-          borderRadius: "14px",
-          background: "var(--crm-card-soft)",
-          border: "1px solid var(--crm-border)",
+      <button
+        type="button"
+        onClick={() => setExpanded((prev) => !prev)}
+        aria-expanded={expanded}
+        style={{
+          width: "100%",
+          background: "transparent",
+          border: "none",
+          padding: 0,
+          textAlign: "left",
+          cursor: "pointer",
           display: "flex",
-          flexDirection: "column",
-          gap: "8px"
-        }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-            <span style={{
-              width: "28px", height: "28px", borderRadius: "50%",
-              background: "rgba(236, 72, 153, 0.2)", color: "#ec4899",
-              display: "grid", placeItems: "center", fontWeight: 800, fontSize: "13px"
-            }}>1</span>
-            <strong style={{ color: "var(--crm-ink)", fontSize: "14px" }}>Cliente envia mensagem</strong>
+          justifyContent: "space-between",
+          alignItems: "center",
+          gap: "12px",
+          flexWrap: "wrap",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
+          <div style={{ width: "32px", height: "32px", borderRadius: "10px", background: "#f5f3ff", display: "grid", placeItems: "center", flexShrink: 0 }}>
+            <Sparkles size={17} color="#7c3aed" />
           </div>
-          <p style={{ margin: 0, fontSize: "12px", color: "var(--crm-muted)", lineHeight: 1.5 }}>
-            A mensagem chega em qualquer um dos números de <strong>WhatsApp comercial</strong> da sua empresa conectados ao painel.
-          </p>
-        </div>
-
-        {/* Etapa 2 */}
-        <div style={{
-          padding: "16px",
-          borderRadius: "14px",
-          background: "var(--crm-card-soft)",
-          border: "1px solid var(--crm-border)",
-          display: "flex",
-          flexDirection: "column",
-          gap: "8px"
-        }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-            <span style={{
-              width: "28px", height: "28px", borderRadius: "50%",
-              background: "rgba(0, 219, 140, 0.2)", color: "#00db8c",
-              display: "grid", placeItems: "center", fontWeight: 800, fontSize: "13px"
-            }}>2</span>
-            <strong style={{ color: "var(--crm-ink)", fontSize: "14px" }}>IA da NovaesWeb atende</strong>
+          <div>
+            <h3 style={{ margin: 0, fontSize: "15.5px", fontWeight: 800, color: "#0f172a" }}>
+              Como Funciona o Atendimento no Novaes CRM IA
+            </h3>
+            <span style={{ fontSize: "12px", color: "#64748b" }}>
+              Resumo em 4 etapas de como a IA e sua equipe atendem pelo mesmo WhatsApp.
+            </span>
           </div>
-          <p style={{ margin: 0, fontSize: "12px", color: "var(--crm-muted)", lineHeight: 1.5 }}>
-            A IA responde na hora com as informações, catálogo e horários do seu negócio 24 horas por dia.
-          </p>
         </div>
-
-        {/* Etapa 3 */}
-        <div style={{
-          padding: "16px",
-          borderRadius: "14px",
-          background: "var(--crm-card-soft)",
-          border: "1px solid var(--crm-border)",
-          display: "flex",
-          flexDirection: "column",
-          gap: "8px"
-        }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-            <span style={{
-              width: "28px", height: "28px", borderRadius: "50%",
-              background: "rgba(139, 92, 246, 0.2)", color: "#c4b5fd",
-              display: "grid", placeItems: "center", fontWeight: 800, fontSize: "13px"
-            }}>3</span>
-            <strong style={{ color: "var(--crm-ink)", fontSize: "14px" }}>Funcionário assume</strong>
-          </div>
-          <p style={{ margin: 0, fontSize: "12px", color: "var(--crm-muted)", lineHeight: 1.5 }}>
-            Se o cliente solicitar humano ou houver assunto delicado, a IA pausa e notifica sua equipe no painel.
-          </p>
-        </div>
-
-        {/* Etapa 4 */}
-        <div style={{
-          padding: "16px",
-          borderRadius: "14px",
-          background: "var(--crm-card-soft)",
-          border: "1px solid var(--crm-border)",
-          display: "flex",
-          flexDirection: "column",
-          gap: "8px"
-        }}>
-          <div style={{ display: "flex", alignItems: "center", gap: "10px" }}>
-            <span style={{
-              width: "28px", height: "28px", borderRadius: "50%",
-              background: "rgba(245, 158, 11, 0.2)", color: "#fcd34d",
-              display: "grid", placeItems: "center", fontWeight: 800, fontSize: "13px"
-            }}>4</span>
-            <strong style={{ color: "var(--crm-ink)", fontSize: "14px" }}>Responde pelo WhatsApp da loja</strong>
-          </div>
-          <p style={{ margin: 0, fontSize: "12px", color: "var(--crm-muted)", lineHeight: 1.5 }}>
-            O atendente conversa pelo painel usando o WhatsApp oficial da empresa, sem precisar do celular pessoal!
-          </p>
-        </div>
-      </div>
-
-      <div style={{
-        padding: "12px 18px",
-        borderRadius: "12px",
-        background: "rgba(139, 92, 246, 0.12)",
-        border: "1px solid rgba(139, 92, 246, 0.3)",
-        display: "flex",
-        alignItems: "center",
-        gap: "12px"
-      }}>
-        <Smartphone size={18} color="#c084fc" style={{ flexShrink: 0 }} />
-        <span style={{ fontSize: "13px", color: "var(--crm-ink-2)", lineHeight: 1.5 }}>
-          <strong>Acesso Flexível e Centralizado:</strong> Um atendente pode trabalhar com conversas de diferentes números de WhatsApp da mesma empresa. Os operadores <strong>não precisam</strong> de um chip ou celular exclusivo.
+        <span
+          style={{
+            display: "inline-flex",
+            alignItems: "center",
+            gap: "6px",
+            padding: "7px 12px",
+            borderRadius: "10px",
+            border: "1px solid #cbd5e1",
+            background: "#f8fafc",
+            color: "#0f172a",
+            fontSize: "12.5px",
+            fontWeight: 700,
+          }}
+        >
+          {expanded ? <>Recolher <ChevronUp size={15} /></> : <>Ver passo a passo <ChevronDown size={15} /></>}
         </span>
-      </div>
+      </button>
+
+      {expanded && (
+        <>
+          <div style={{
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(210px, 1fr))",
+            gap: "12px",
+            paddingTop: "12px",
+            borderTop: "1px solid #e2e8f0"
+          }}>
+            <div style={{ padding: "14px", borderRadius: "12px", background: "#f8fafc", border: "1px solid #e2e8f0", display: "flex", flexDirection: "column", gap: "6px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "9px" }}>
+                <span style={{ width: "26px", height: "26px", borderRadius: "50%", background: "#fdf2f8", color: "#db2777", display: "grid", placeItems: "center", fontWeight: 800, fontSize: "12.5px" }}>1</span>
+                <strong style={{ color: "#0f172a", fontSize: "13.5px" }}>Cliente envia mensagem</strong>
+              </div>
+              <p style={{ margin: 0, fontSize: "12px", color: "#475569", lineHeight: 1.5 }}>
+                A mensagem chega no <strong>WhatsApp comercial</strong> da sua empresa conectado ao painel.
+              </p>
+            </div>
+
+            <div style={{ padding: "14px", borderRadius: "12px", background: "#f8fafc", border: "1px solid #e2e8f0", display: "flex", flexDirection: "column", gap: "6px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "9px" }}>
+                <span style={{ width: "26px", height: "26px", borderRadius: "50%", background: "#ecfdf5", color: "#059669", display: "grid", placeItems: "center", fontWeight: 800, fontSize: "12.5px" }}>2</span>
+                <strong style={{ color: "#0f172a", fontSize: "13.5px" }}>IA atende na hora</strong>
+              </div>
+              <p style={{ margin: 0, fontSize: "12px", color: "#475569", lineHeight: 1.5 }}>
+                A IA responde com as informações, catálogo e horários do seu negócio 24 horas por dia.
+              </p>
+            </div>
+
+            <div style={{ padding: "14px", borderRadius: "12px", background: "#f8fafc", border: "1px solid #e2e8f0", display: "flex", flexDirection: "column", gap: "6px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "9px" }}>
+                <span style={{ width: "26px", height: "26px", borderRadius: "50%", background: "#f5f3ff", color: "#6d28d9", display: "grid", placeItems: "center", fontWeight: 800, fontSize: "12.5px" }}>3</span>
+                <strong style={{ color: "#0f172a", fontSize: "13.5px" }}>Setor certo assume</strong>
+              </div>
+              <p style={{ margin: 0, fontSize: "12px", color: "#475569", lineHeight: 1.5 }}>
+                Quando o cliente pede humano ou um setor específico, a IA pausa e direciona para o operador certo.
+              </p>
+            </div>
+
+            <div style={{ padding: "14px", borderRadius: "12px", background: "#f8fafc", border: "1px solid #e2e8f0", display: "flex", flexDirection: "column", gap: "6px" }}>
+              <div style={{ display: "flex", alignItems: "center", gap: "9px" }}>
+                <span style={{ width: "26px", height: "26px", borderRadius: "50%", background: "#fffbeb", color: "#d97706", display: "grid", placeItems: "center", fontWeight: 800, fontSize: "12.5px" }}>4</span>
+                <strong style={{ color: "#0f172a", fontSize: "13.5px" }}>Mesmo número da loja</strong>
+              </div>
+              <p style={{ margin: 0, fontSize: "12px", color: "#475569", lineHeight: 1.5 }}>
+                O atendente responde pelo painel usando o WhatsApp da loja, sem precisar do celular pessoal.
+              </p>
+            </div>
+          </div>
+        </>
+      )}
     </div>
   );
 }
@@ -2412,7 +2395,6 @@ export function UpgradeRequestModal({
   const [doneMsg, setDoneMsg] = useState("");
   const [submitError, setSubmitError] = useState("");
   const [copiedPix, setCopiedPix] = useState(false);
-  const [wantsVipOnboarding, setWantsVipOnboarding] = useState(false);
 
   React.useEffect(() => {
     if (open) {
@@ -2426,12 +2408,12 @@ export function UpgradeRequestModal({
   if (!open) return null;
 
   const chosenPlan = plans.find(p => p.id === selectedPlan) || plans.find(p => !p.isTrial);
-  const activePixKey = pixConfig?.pixKey || "58.742.894/0001-40";
-  const activeBeneficiary = pixConfig?.beneficiaryName || "NovaesWeb Soluções Digitais";
-  const activeBank = pixConfig?.bankName || "Banco Inter / NuBank";
+  const activePixKey = pixConfig?.pixKey || "";
+  const activeBeneficiary = pixConfig?.beneficiaryName || "NovaesWeb";
+  const activeBank = pixConfig?.bankName || "";
 
   const handleCopyPix = () => {
-    if (typeof navigator !== "undefined" && navigator.clipboard) {
+    if (activePixKey && typeof navigator !== "undefined" && navigator.clipboard) {
       navigator.clipboard.writeText(activePixKey).then(() => {
         setCopiedPix(true);
         setTimeout(() => setCopiedPix(false), 2500);
@@ -2444,17 +2426,9 @@ export function UpgradeRequestModal({
     setSending(true);
     setSubmitError("");
     try {
-      const basePrice = chosenPlan?.price || "139,90";
-    const basePriceNum = parseFloat(basePrice.replace(",", "."));
-    const finalTotalDisplay = wantsVipOnboarding
-      ? (basePriceNum + 197).toFixed(2).replace(".", ",")
-      : basePrice;
-    const finalNotes = wantsVipOnboarding
-      ? `[IMPLANTAÇÃO VIP SOLICITADA (+R$ 197,00)] Total PIX: R$ ${finalTotalDisplay} | ${notes}`
-      : notes;
-    const res = await onSubmitUpgrade(selectedPlan, finalNotes);
+      const res = await onSubmitUpgrade(selectedPlan, notes);
       if (res.ok) {
-        setDoneMsg(res.message || "Solicitação de upgrade registrada com sucesso! Aguarde a conferência do PIX pelo administrador Master para ativação.");
+        setDoneMsg(res.message || "Solicitação de upgrade registrada com sucesso!");
       } else setSubmitError(res.message || "Não foi possível enviar a solicitação.");
     } finally {
       setSending(false);
@@ -2512,41 +2486,7 @@ export function UpgradeRequestModal({
               </select>
             </label>
 
-                        {/* Opção de Implantação VIP */}
-            <div
-              onClick={() => setWantsVipOnboarding(!wantsVipOnboarding)}
-              style={{
-                background: wantsVipOnboarding ? "linear-gradient(135deg, rgba(234, 179, 8, 0.15), rgba(168, 85, 247, 0.15))" : "rgba(255, 255, 255, 0.03)",
-                border: wantsVipOnboarding ? "1px solid #facc15" : "1px solid var(--crm-border)",
-                borderRadius: "12px",
-                padding: "12px 14px",
-                cursor: "pointer",
-                display: "flex",
-                alignItems: "flex-start",
-                gap: "12px",
-                transition: "all 0.2s ease"
-              }}
-            >
-              <input
-                type="checkbox"
-                checked={wantsVipOnboarding}
-                onChange={e => setWantsVipOnboarding(e.target.checked)}
-                style={{ marginTop: "3px", width: "16px", height: "16px", accentColor: "#facc15", cursor: "pointer" }}
-              />
-              <div style={{ flex: 1 }}>
-                <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "6px" }}>
-                  <strong style={{ color: wantsVipOnboarding ? "#fef08a" : "#fff", fontSize: "13px" }}>
-                    ⭐ Quero Implantação VIP da equipe NovaesWeb
-                  </strong>
-                  <span style={{ fontSize: "12px", fontWeight: 800, color: "#facc15" }}>+ R$ 197,00 (taxa única)</span>
-                </div>
-                <small style={{ color: "var(--crm-ink-2)", fontSize: "11.5px", display: "block", marginTop: "4px", lineHeight: 1.35 }}>
-                  Nossos especialistas cadastram todo seu cardápio/tabela de serviços, configuram a persona da sua IA e entregam seu WhatsApp pronto para atender em até 24h úteis.
-                </small>
-              </div>
-            </div>
-
-            {/* Box de Pagamento PIX e Instruções do Master */}
+            {/* Resumo transparente sem taxa de implantação */}
             <div style={{
               background: "rgba(139, 92, 246, 0.08)",
               border: "1px solid rgba(139, 92, 246, 0.35)",
@@ -2558,43 +2498,42 @@ export function UpgradeRequestModal({
             }}>
               <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <span style={{ fontSize: "13px", fontWeight: 700, color: "var(--crm-ink)" }}>
-                  Valor do Pagamento PIX: <strong style={{ color: "var(--crm-accent)", fontSize: "16px" }}>R$ {wantsVipOnboarding ? ((Number(String(chosenPlan?.price || "139,90").replace(/\./g, "").replace(",", ".")) || 139.9) + 197).toFixed(2).replace(".", ",") : (chosenPlan?.price || "139,90")}</strong>{wantsVipOnboarding ? " (Plano + Implantação VIP)" : "/mês"}
-                </span>
-                <span style={{ fontSize: "11px", padding: "3px 8px", borderRadius: "6px", background: "rgba(236,72,153,0.2)", color: "var(--crm-accent)", fontWeight: 700 }}>
-                  Aprovação pelo Master
+                  Valor da mensalidade: <strong style={{ color: "var(--crm-accent)", fontSize: "16px" }}>R$ {chosenPlan?.price || "139,90"}</strong>/mês (sem taxa de implantação)
                 </span>
               </div>
 
-              <div style={{ background: "#110e1e", borderRadius: "10px", padding: "10px 14px", border: "1px dashed var(--crm-border)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
-                <div>
-                  <small style={{ color: "var(--crm-muted)", fontSize: "11px", display: "block" }}>Chave PIX (Oficial):</small>
-                  <strong style={{ color: "var(--crm-ink-2)", fontSize: "13px", letterSpacing: "0.5px" }}>{activePixKey}</strong>
-                  <small style={{ color: "#857f9d", fontSize: "11px", display: "block", marginTop: "2px" }}>{activeBeneficiary} · {activeBank}</small>
+              {activePixKey && (
+                <div style={{ background: "#110e1e", borderRadius: "10px", padding: "10px 14px", border: "1px dashed var(--crm-border)", display: "flex", justifyContent: "space-between", alignItems: "center", gap: "8px" }}>
+                  <div>
+                    <small style={{ color: "var(--crm-muted)", fontSize: "11px", display: "block" }}>Chave PIX configurada:</small>
+                    <strong style={{ color: "var(--crm-ink-2)", fontSize: "13px", letterSpacing: "0.5px" }}>{activePixKey}</strong>
+                    <small style={{ color: "#857f9d", fontSize: "11px", display: "block", marginTop: "2px" }}>{activeBeneficiary}{activeBank ? ` · ${activeBank}` : ""}</small>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleCopyPix}
+                    style={{
+                      background: copiedPix ? "#00db8c" : "var(--grad-primary)",
+                      color: "#fff",
+                      border: "none",
+                      borderRadius: "8px",
+                      padding: "8px 12px",
+                      fontSize: "12px",
+                      fontWeight: 700,
+                      cursor: "pointer",
+                      display: "flex",
+                      alignItems: "center",
+                      gap: "6px",
+                      transition: "all 0.2s ease"
+                    }}
+                  >
+                    <Copy size={13} /> {copiedPix ? "Copiado!" : "Copiar Chave"}
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleCopyPix}
-                  style={{
-                    background: copiedPix ? "#00db8c" : "var(--grad-primary)",
-                    color: "#fff",
-                    border: "none",
-                    borderRadius: "8px",
-                    padding: "8px 12px",
-                    fontSize: "12px",
-                    fontWeight: 700,
-                    cursor: "pointer",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "6px",
-                    transition: "all 0.2s ease"
-                  }}
-                >
-                  <Copy size={13} /> {copiedPix ? "Copiado!" : "Copiar Chave"}
-                </button>
-              </div>
+              )}
 
               <p style={{ margin: 0, fontSize: "12px", color: "#b9b4cc", lineHeight: 1.4 }}>
-                ℹ️ <strong>Como funciona a liberação:</strong> Realize o PIX de R$ {chosenPlan?.price || "139,90"} e confirme a solicitação abaixo. O administrador Master irá conferir o recebimento no banco e ativar o plano escolhido após a confirmação.
+                ℹ️ Você paga somente a mensalidade do plano escolhido — sem taxa de implantação.
               </p>
             </div>
 

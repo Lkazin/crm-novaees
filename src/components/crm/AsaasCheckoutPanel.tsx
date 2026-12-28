@@ -260,6 +260,13 @@ export function AsaasCheckoutPanel({
     void loadCheckout();
   }, [loadCheckout]);
 
+  useEffect(() => {
+    if (initialPlanId && payload?.plans.some((p) => p.id === initialPlanId)) {
+      setSelectedPlanId(initialPlanId);
+      setActiveCheckout(null);
+    }
+  }, [initialPlanId, payload?.plans]);
+
   // 4-minute hard countdown for PIX QR Code security
   useEffect(() => {
     if (!activeCheckout || activeCheckout.billingType !== "PIX") {

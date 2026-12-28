@@ -2058,8 +2058,19 @@ export default function ClientWorkspace({
     }
   }
 
+  const [checkoutTargetPlan, setCheckoutTargetPlan] = useState<string | undefined>(undefined);
+
   function openUpgradeRequest(targetPlan = "Profissional", reason = "") {
-    setUpgradeModal({ open: true, targetPlan, reason });
+    const normalizedId = commercialPlanId(targetPlan);
+    if (!embedded) {
+      setCheckoutTargetPlan(normalizedId);
+      setActiveTab("plano");
+      setTimeout(() => {
+        document.getElementById("asaas-checkout-section")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }, 120);
+      return;
+    }
+    setUpgradeModal({ open: true, targetPlan: normalizedId, reason });
   }
 
   async function handleSubmitUpgradeRequest(targetPlanId: string, note: string) {
@@ -7569,23 +7580,18 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
 
             {/* SEÇÃO EQUIPE & OPERADORES (ETAPA 7) */}
             {activeTab === "equipe" && (
-              <>
-                <TeamOperatorsSection
-                  operators={teamOperators}
-                  maxOperators={data?.plan?.maxOperators ?? 3}
-                  planName={data?.plan?.name || (data?.plan?.isTrial ? "Teste Grátis" : "Profissional")}
-                  isSuspended={isSuspended}
-                  ownerEmail={(data?.viewer?.role === "owner" || data?.viewer?.role === "admin") ? data.viewer.email : undefined}
-                  ownerName={currentTenantObj?.name ? `${currentTenantObj.name} (Administrador)` : "Proprietário / Titular"}
-                  onAddOperator={handleAddOperator}
-                  onUpdateOperatorRole={handleUpdateOperatorRole}
-                  onRevokeOperator={handleRevokeOperator}
-                  onRequestUpgrade={(targetPlan, reason) => openUpgradeRequest(targetPlan, reason)}
-                />
-                <div style={{marginTop: "24px"}}>
-                  <HowAttendanceWorksPanel />
-                </div>
-              </>
+              <TeamOperatorsSection
+                operators={teamOperators}
+                maxOperators={data?.plan?.maxOperators ?? 3}
+                planName={data?.plan?.name || (data?.plan?.isTrial ? "Teste Grátis" : "Profissional")}
+                isSuspended={isSuspended}
+                ownerEmail={(data?.viewer?.role === "owner" || data?.viewer?.role === "admin") ? data.viewer.email : undefined}
+                ownerName={currentTenantObj?.name ? `${currentTenantObj.name} (Administrador)` : "Proprietário / Titular"}
+                onAddOperator={handleAddOperator}
+                onUpdateOperatorRole={handleUpdateOperatorRole}
+                onRevokeOperator={handleRevokeOperator}
+                onRequestUpgrade={(targetPlan, reason) => openUpgradeRequest(targetPlan, reason)}
+              />
             )}
 
             {/* SEÇÃO INDICADORES & RELATÓRIOS (ETAPA 7) */}
@@ -7922,9 +7928,10 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                     mode="checkout"
                     onOpenFinanceTab={() => setActiveTab("financeiro")}
                     initialPlanId={
-                      typeof window !== "undefined"
+                      checkoutTargetPlan ||
+                      (typeof window !== "undefined"
                         ? new URLSearchParams(window.location.search).get("checkout") || undefined
-                        : undefined
+                        : undefined)
                     }
                     highlightTrialPaywall={Boolean(data?.plan?.isTrial || isSuspended)}
                     onActivated={() => { void fetchData(tenant, false); }}
@@ -8016,76 +8023,60 @@ ${wizardData.faqs.trim() || "Tire dúvidas rápidas diretamente por aqui."}`;
                 {/* Histórico de Recargas Adicionais */}
                 <RechargeHistoryTable recharges={data?.plan?.rechargesHistory} />
 
-                {/* HISTÓRICO DE FATURAS E MENSALIDADES DA EMPRESA */}
+                {/* HISTÓRICO LEGADO DE MENSALIDADES — exibido apenas se houver registros manuais anteriores */}
+                {(data?.plan?.paymentHistory || []).length > 0 && (
                 <div className="op-card" style={{padding: "24px", borderRadius: "16px"}}>
                   <div style={{display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: "16px", flexWrap: "wrap", gap: "10px"}}>
                     <div>
                       <h3 style={{margin: 0, fontSize: "18px", fontWeight: 800, color: "#0f172a"}}>
-                        Faturas &amp; Histórico de Mensalidades
+                        Histórico de Mensalidades Anteriores
                       </h3>
                       <p style={{margin: "4px 0 0", fontSize: "13px", color: "#475569"}}>
-                        Consulte o histórico de mensalidades e ciclos registrados na sua conta.
+                        Ciclos registrados manualmente antes do faturamento online.
                       </p>
                     </div>
-
-                    {data?.plan?.status !== "paid" && !data?.plan?.isTrial && (
-                      <span style={{
-                        padding: "6px 14px", borderRadius: "999px", fontSize: "12px", fontWeight: 800,
-                        background: "#fff1f2", color: "#be123c", border: "1px solid #fecdd3"
-                      }}>
-                        ⚠️ Mensalidade Pendente (R$ {data?.plan?.price || "—"})
-                      </span>
-                    )}
                   </div>
 
-                  {/* Tabela de Mensalidades */}
-                  {(data?.plan?.paymentHistory || []).length === 0 ? (
-                    <div style={{padding: "16px", textAlign: "center", color: "#64748b", fontSize: "13px"}}>
-                      {data?.plan?.isTrial
-                        ? "Sua empresa está utilizando o período de Teste Grátis de 7 dias (sem faturas geradas)."
-                        : "Nenhum histórico de mensalidade anterior registrado."}
-                    </div>
-                  ) : (
-                    <div style={{overflowX: "auto"}}>
-                      <table style={{width: "100%", borderCollapse: "collapse", fontSize: "13px", color: "#334155"}}>
-                        <thead>
-                          <tr style={{borderBottom: "1px solid #e2e8f0", textAlign: "left", color: "#64748b", fontSize: "11px", textTransform: "uppercase"}}>
-                            <th style={{padding: "10px"}}>Fatura / Ciclo</th>
-                            <th style={{padding: "10px"}}>Plano</th>
-                            <th style={{padding: "10px"}}>Valor</th>
-                            <th style={{padding: "10px"}}>Vencimento</th>
-                            <th style={{padding: "10px"}}>Situação</th>
-                            <th style={{padding: "10px"}}>Data do Pagamento</th>
+                  <div style={{overflowX: "auto"}}>
+                    <table style={{width: "100%", borderCollapse: "collapse", fontSize: "13px", color: "#334155"}}>
+                      <thead>
+                        <tr style={{borderBottom: "1px solid #e2e8f0", textAlign: "left", color: "#64748b", fontSize: "11px", textTransform: "uppercase"}}>
+                          <th style={{padding: "10px"}}>Fatura / Ciclo</th>
+                          <th style={{padding: "10px"}}>Plano</th>
+                          <th style={{padding: "10px"}}>Valor</th>
+                          <th style={{padding: "10px"}}>Vencimento</th>
+                          <th style={{padding: "10px"}}>Situação</th>
+                          <th style={{padding: "10px"}}>Data do Pagamento</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {(data?.plan?.paymentHistory || []).map((pay: Record<string, unknown>, idx: number) => (
+                          <tr key={idx} style={{borderBottom: "1px solid #f1f5f9"}}>
+                            <td style={{padding: "10px", color: "#0f172a", fontWeight: 600}}>
+                              #{String(pay.id || `fat-${idx + 1}`)}
+                            </td>
+                            <td style={{padding: "10px"}}>{String(pay.planName || data?.plan?.name || "CRM")}</td>
+                            <td style={{padding: "10px", color: "#047857", fontWeight: 700}}>R$ {String(pay.amount || "0,00")}</td>
+                            <td style={{padding: "10px"}}>{String(pay.dueDate || "—")}</td>
+                            <td style={{padding: "10px"}}>
+                              <span style={{
+                                padding: "3px 8px", borderRadius: "6px", fontSize: "11px", fontWeight: 700,
+                                background: pay.status === "paid" ? "#ecfdf5" : "#fff1f2",
+                                color: pay.status === "paid" ? "#047857" : "#be123c"
+                              }}>
+                                {pay.status === "paid" ? "Pago" : "Pendente"}
+                              </span>
+                            </td>
+                            <td style={{padding: "10px", color: "#64748b"}}>
+                              {pay.paidAt ? new Date(String(pay.paidAt)).toLocaleDateString("pt-BR") : "—"}
+                            </td>
                           </tr>
-                        </thead>
-                        <tbody>
-                          {(data?.plan?.paymentHistory || []).map((pay: Record<string, unknown>, idx: number) => (
-                            <tr key={idx} style={{borderBottom: "1px solid #f1f5f9"}}>
-                              <td style={{padding: "10px", color: "#0f172a", fontWeight: 600}}>
-                                #{String(pay.id || `fat-${idx + 1}`)}
-                              </td>
-                              <td style={{padding: "10px"}}>{String(pay.planName || data?.plan?.name || "CRM")}</td>
-                              <td style={{padding: "10px", color: "#047857", fontWeight: 700}}>R$ {String(pay.amount || "0,00")}</td>
-                              <td style={{padding: "10px"}}>{String(pay.dueDate || "—")}</td>
-                              <td style={{padding: "10px"}}>
-                                <span style={{
-                                  padding: "3px 8px", borderRadius: "6px", fontSize: "11px", fontWeight: 700,
-                                  background: pay.status === "paid" ? "#ecfdf5" : "#fff1f2",
-                                  color: pay.status === "paid" ? "#047857" : "#be123c"
-                                }}>
-                                  {pay.status === "paid" ? "Pago" : "Pendente"}
-                                </span>
-                              </td>
-                              <td style={{padding: "10px", color: "#64748b"}}>
-                                {pay.paidAt ? new Date(String(pay.paidAt)).toLocaleDateString("pt-BR") : "—"}
-                              </td>
-                            </tr>
-                          ))}
-                        </tbody>
-                      </table>
-                    </div>
-                  )}
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
                 </div>
+                )}
 
                 {/* Explicação da franquia em um único lugar (recolhível por padrão) */}
                 <QuotaExplainer audience="client" defaultExpanded={false} />
