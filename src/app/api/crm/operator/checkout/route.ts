@@ -250,7 +250,13 @@ export async function POST(request: NextRequest) {
 
     const auth = await authorizeCrmTenant(request, tenantId, ["owner", "admin"]);
     if (!auth) {
-      return privateJson({ error: "unauthorized", message: "Acesso não autorizado para faturamento." }, 401);
+      return privateJson(
+        {
+          error: "unauthorized",
+          message: "Sua sessão expirou ou você não tem permissão de faturamento. Faça login novamente para gerar o pagamento.",
+        },
+        401
+      );
     }
 
     const [effectivePlan, masterPlans, dataObj] = await Promise.all([
@@ -360,13 +366,25 @@ export async function POST(request: NextRequest) {
       externalReference,
     });
 
-    // 3. Fetch PIX QR Code immediately when billingType === PIX
+    // 3. Fetch PIX QR Code immediately when billingType === PIX (with one quick retry if Asaas is still generating it)
     let pixQrCode: { encodedImage: string; payload: string; expirationDate: string } | null = null;
+    let pixQrWarning: string | null = null;
     if (billingType === "PIX") {
-      try {
-        pixQrCode = await getAsaasPixQrCode(payment.id);
-      } catch (qrErr) {
-        console.warn("[operator-checkout] Could not fetch PIX QR immediately:", qrErr);
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        try {
+          pixQrCode = await getAsaasPixQrCode(payment.id);
+          if (pixQrCode?.encodedImage || pixQrCode?.payload) {
+            pixQrWarning = null;
+            break;
+          }
+        } catch (qrErr) {
+          const msg = qrErr instanceof Error ? qrErr.message : String(qrErr);
+          console.warn(`[operator-checkout] PIX QR attempt ${attempt} failed:`, msg);
+          pixQrWarning = msg.startsWith("asaas_error:") ? msg.slice("asaas_error:".length) : msg;
+          if (attempt < 2) {
+            await new Promise((r) => setTimeout(r, 650));
+          }
+        }
       }
     }
 
@@ -451,6 +469,7 @@ export async function POST(request: NextRequest) {
           bankSlipUrl: payment.bankSlipUrl || null,
         },
         pixQrCode,
+        pixQrWarning,
         pixLocalExpiresAt,
         createdAt: nowIso,
         breakdown,

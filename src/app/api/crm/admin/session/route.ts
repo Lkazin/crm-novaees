@@ -119,6 +119,13 @@ export async function POST(request: NextRequest) {
         path: "/",
         maxAge: 0
       });
+      response.cookies.set("nw_crm_refresh", "", {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: isSecure,
+        path: "/",
+        maxAge: 0
+      });
 
       return response;
     }

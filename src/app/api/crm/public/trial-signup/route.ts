@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { isAllowedOrigin, privateJson, sessionCookieName, supabaseSettings } from "@/lib/crm/supabase-server";
+import { isAllowedOrigin, privateJson, refreshCookieName, sessionCookieName, supabaseSettings } from "@/lib/crm/supabase-server";
 import {
   checkTrialEligibility,
   ensureRedisReady,
@@ -436,7 +436,7 @@ export async function POST(request: NextRequest) {
         signal: AbortSignal.timeout(9000),
       });
       if (loginRes.ok) {
-        const authData = (await loginRes.json()) as { access_token?: string; expires_in?: number };
+        const authData = (await loginRes.json()) as { access_token?: string; refresh_token?: string; expires_in?: number };
         if (authData.access_token) {
           const forwardedProto = request.headers.get("x-forwarded-proto")?.split(",")[0]?.trim().toLowerCase();
           const isLocal = request.nextUrl.hostname.includes("localhost") || request.nextUrl.hostname.includes("127.0.0.1");
@@ -449,6 +449,15 @@ export async function POST(request: NextRequest) {
             path: "/",
             maxAge,
           });
+          if (authData.refresh_token) {
+            response.cookies.set(refreshCookieName(), authData.refresh_token, {
+              httpOnly: true,
+              sameSite: "lax",
+              secure: isHttps,
+              path: "/",
+              maxAge: 30 * 24 * 3600,
+            });
+          }
         }
       }
     } catch {}

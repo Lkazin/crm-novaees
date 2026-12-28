@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isAllowedOrigin, privateJson, sessionCookieName, supabaseSettings, verifyOperator } from "@/lib/crm/supabase-server";
+import { isAllowedOrigin, privateJson, refreshCookieName, sessionCookieName, supabaseSettings, verifyOperator } from "@/lib/crm/supabase-server";
 import { extractClientIp, isLoginBlocked, recordFailedLoginAttempt, resetLoginAttempts } from "@/lib/crm/master-auth";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
       }
       return privateJson({error:"invalid_credentials"},401);
     }
-    const data = await auth.json() as {access_token?: string; expires_in?: number; user?:{id?:string}};
+    const data = await auth.json() as {access_token?: string; refresh_token?: string; expires_in?: number; user?:{id?:string}};
     if (!data.access_token || !data.user?.id || data.access_token.length>4096)
       return privateJson({error:"login_failed"},503);
     await resetLoginAttempts(ip, false);
@@ -49,6 +49,12 @@ export async function POST(request: NextRequest) {
       httpOnly:true,sameSite:"lax",secure:isSecure,
       path:"/",maxAge
     });
+    if (data.refresh_token) {
+      response.cookies.set(refreshCookieName(),data.refresh_token,{
+        httpOnly:true,sameSite:"lax",secure:isSecure,
+        path:"/",maxAge:30*24*3600
+      });
+    }
     return response;
   } catch { return privateJson({error:"login_unavailable"},503); }
 }
@@ -66,5 +72,6 @@ export async function DELETE(request: NextRequest) {
   const isSecure = !isLocal && (fwdProto === "https" || request.nextUrl.protocol === "https:");
   const res=NextResponse.json({authenticated:false},{headers:{"Cache-Control":"no-store"}});
   res.cookies.set(sessionCookieName(),"",{httpOnly:true,sameSite:"lax",secure:isSecure,path:"/",maxAge:0});
+  res.cookies.set(refreshCookieName(),"",{httpOnly:true,sameSite:"lax",secure:isSecure,path:"/",maxAge:0});
   return res;
 }

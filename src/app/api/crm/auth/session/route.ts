@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { isAllowedOrigin, privateJson, sessionCookieName, supabaseSettings, verifyOperator, supabaseRows } from "@/lib/crm/supabase-server";
+import { isAllowedOrigin, privateJson, refreshCookieName, sessionCookieName, supabaseSettings, verifyOperator, supabaseRows } from "@/lib/crm/supabase-server";
 import {
   MASTER_COOKIE_NAME,
   MASTER_SESSION_TTL_SEC,
@@ -209,6 +209,7 @@ export async function POST(request: NextRequest) {
 
     // 1. Attempt Supabase Auth if email is provided
     let supaAccessToken: string | null = null;
+    let supaRefreshToken: string | null = null;
     let supaUserId: string | null = null;
     let supaUserEmail: string | null = null;
     let supaMaxAge = 3600;
@@ -225,9 +226,10 @@ export async function POST(request: NextRequest) {
         });
 
         if (authRes.ok) {
-          const authData = await authRes.json() as { access_token?: string; expires_in?: number; user?: { id?: string; email?: string } };
+          const authData = await authRes.json() as { access_token?: string; refresh_token?: string; expires_in?: number; user?: { id?: string; email?: string } };
           if (authData.access_token && authData.user?.id) {
             supaAccessToken = authData.access_token;
+            supaRefreshToken = typeof authData.refresh_token === "string" ? authData.refresh_token : null;
             supaUserId = authData.user.id;
             supaUserEmail = authData.user.email || email;
             supaMaxAge = Math.max(60, Math.min(30 * 24 * 3600, Number(authData.expires_in ?? 3600)));
@@ -309,6 +311,7 @@ export async function POST(request: NextRequest) {
 
         // A Master session must not leave a store session active.
         response.cookies.set(sessionCookieName(), "", { httpOnly: true, sameSite: "lax", secure: isHttps, path: "/", maxAge: 0 });
+        response.cookies.set(refreshCookieName(), "", { httpOnly: true, sameSite: "lax", secure: isHttps, path: "/", maxAge: 0 });
         // Valid Master authentication immediately clears any temporary lockout on this IP
         await resetLoginAttempts(ip, true);
 
@@ -378,7 +381,7 @@ export async function POST(request: NextRequest) {
 
         await resetLoginAttempts(ip, false);
 
-        // Set Client/Operator session cookie
+        // Set Client/Operator session cookie + 30-day refresh cookie for seamless auto-renewal
         response.cookies.set(sessionCookieName(), supaAccessToken, {
           httpOnly: true,
           sameSite: "lax",
@@ -386,6 +389,15 @@ export async function POST(request: NextRequest) {
           path: "/",
           maxAge
         });
+        if (supaRefreshToken) {
+          response.cookies.set(refreshCookieName(), supaRefreshToken, {
+            httpOnly: true,
+            sameSite: "lax",
+            secure: isHttps,
+            path: "/",
+            maxAge: 30 * 24 * 3600
+          });
+        }
 
         // CRITICAL: Always completely delete and burn any previous master cookie
         response.cookies.set({
@@ -463,8 +475,15 @@ export async function DELETE(request: NextRequest) {
     maxAge: 0
   });
 
-  // Destroy Client/Operator cookie
+  // Destroy Client/Operator cookies
   response.cookies.set(sessionCookieName(), "", {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: isHttps,
+    path: "/",
+    maxAge: 0
+  });
+  response.cookies.set(refreshCookieName(), "", {
     httpOnly: true,
     sameSite: "lax",
     secure: isHttps,

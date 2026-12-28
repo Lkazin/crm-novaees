@@ -184,6 +184,7 @@ export async function middleware(request: NextRequest) {
 
   const masterCookie = request.cookies.get("nw_master_session")?.value;
   const operatorCookie = request.cookies.get("nw_crm_session")?.value;
+  const refreshCookie = request.cookies.get("nw_crm_refresh")?.value;
 
   // 1. Redirect legacy /operator routes to /cliente
   if (pathname === "/operator") {
@@ -206,7 +207,9 @@ export async function middleware(request: NextRequest) {
     isObfuscatedClient;
 
   const hasValidMaster = needsMasterCheck ? await verifyMasterCookieInEdge(masterCookie) : false;
-  const hasValidOperator = isValidOperatorJwtFormat(operatorCookie);
+  const hasValidOperatorJwt = isValidOperatorJwtFormat(operatorCookie);
+  const hasOperatorRefresh = Boolean(refreshCookie && refreshCookie.length >= 8 && refreshCookie.length <= 2048);
+  const hasValidOperator = hasValidOperatorJwt || hasOperatorRefresh;
 
   // 2. Protect /admin routes: must have verified Master session cookie.
   if (pathname === "/admin" || pathname.startsWith("/admin/")) {
@@ -256,7 +259,7 @@ export async function middleware(request: NextRequest) {
       return applyIndexingHeaders(NextResponse.next(), surface, pathname);
     }
 
-    if (hasValidOperator) {
+    if (hasValidOperatorJwt) {
       return applyIndexingHeaders(NextResponse.redirect(new URL(resolveClientWorkspacePath(surface), request.url)), surface, pathname);
     }
     return applyIndexingHeaders(NextResponse.next(), surface, pathname);

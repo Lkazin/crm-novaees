@@ -46,7 +46,7 @@ function fixture() {
     "@/lib/crm/surface": { resolveAppSurface, resolveClientWorkspacePath },
     "@/lib/crm/supabase-server": {
       isAllowedOrigin: () => true, privateJson: (value: unknown, status = 200) => Response.json(value, {status}),
-      sessionCookieName: () => "nw_crm_session", supabaseSettings: () => ({url: "https://fixture.supabase.co", key: "fixture-public-key"}),
+      sessionCookieName: () => "nw_crm_session", refreshCookieName: () => "nw_crm_refresh", supabaseSettings: () => ({url: "https://fixture.supabase.co", key: "fixture-public-key"}),
       verifyOperator: async () => state.user ? {id: USER, email: "fixture@example.invalid", token: "fixture-client-token"} : null,
       supabaseRows: async (path: string) => {
         if (path.startsWith("crm_tenant_memberships")) {
@@ -70,7 +70,7 @@ function fixture() {
       state.authCalls++;
       const body = JSON.parse(String(init.body));
       return body.password === "fixture-client-password"
-        ? Response.json({access_token: "fixture-client-token", user: {id: USER, email: "fixture@example.invalid"}, expires_in: 3600})
+        ? Response.json({access_token: "fixture-client-token", refresh_token: "fixture-refresh-token", user: {id: USER, email: "fixture@example.invalid"}, expires_in: 3600})
         : Response.json({error: "invalid_credentials"}, {status: 400});
     },
   });
@@ -89,9 +89,11 @@ test("Client and Master credentials issue only the selected panel session", asyn
   assert.equal((await master.json()).redirectTo, "/admin");
   assert.match(master.headers.get("set-cookie") || "", /nw_master_session=fixture-signed-session/);
   assert.match(master.headers.get("set-cookie") || "", /nw_crm_session=;.*Max-Age=0/);
+  assert.match(master.headers.get("set-cookie") || "", /nw_crm_refresh=;.*Max-Age=0/);
   const client = await f.post("fixture-client-password", "client", "fixture@example.invalid");
   assert.equal((await client.json()).redirectTo, "/cliente");
   assert.match(client.headers.get("set-cookie") || "", /nw_crm_session=fixture-client-token/);
+  assert.match(client.headers.get("set-cookie") || "", /nw_crm_refresh=fixture-refresh-token/);
   assert.match(client.headers.get("set-cookie") || "", /nw_master_session=;.*Max-Age=0/);
   assert.equal((await f.post("fixture-client-password", "master", "fixture@example.invalid")).status, 401);
 });

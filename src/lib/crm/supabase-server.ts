@@ -2,6 +2,8 @@ import "server-only";
 import { cookies } from "next/headers";
 
 const COOKIE = "nw_crm_session";
+const REFRESH_COOKIE = "nw_crm_refresh";
+const REFRESH_TTL_SEC = 30 * 24 * 3600;
 type SupaUser = { id?: string; email?: string };
 export function supabaseSettings() {
   const url = (process.env.CRM_SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL)?.trim() ?? "";
@@ -11,23 +13,92 @@ export function supabaseSettings() {
   return { url: url.replace(/\/$/, ""), key };
 }
 export function sessionCookieName() { return COOKIE; }
+export function refreshCookieName() { return REFRESH_COOKIE; }
 export async function verifyOperator() {
   let token: string | undefined;
+  let refreshToken: string | undefined;
+  let cookieStore: Awaited<ReturnType<typeof cookies>> | null = null;
   try {
-    token = (await cookies()).get(COOKIE)?.value;
+    cookieStore = await cookies();
+    token = cookieStore.get(COOKIE)?.value;
+    refreshToken = cookieStore.get(REFRESH_COOKIE)?.value;
   } catch {
     token = undefined;
+    refreshToken = undefined;
   }
-  if (!token || token.length > 4096) return null;
-  const {url,key} = supabaseSettings();
-  const res = await fetch(url+"/auth/v1/user", {
-    headers: { apikey: key, Authorization: "Bearer "+token },
-    cache: "no-store", signal: AbortSignal.timeout(6000)
-  });
-  if (!res.ok) return null;
-  const user = await res.json() as SupaUser;
-  if (!user.id || !/^[0-9a-f-]{36}$/.test(user.id)) return null;
-  return { token, id: user.id, email: user.email ?? "" };
+
+  const { url, key } = supabaseSettings();
+
+  if (token && token.length <= 4096) {
+    try {
+      const res = await fetch(url + "/auth/v1/user", {
+        headers: { apikey: key, Authorization: "Bearer " + token },
+        cache: "no-store", signal: AbortSignal.timeout(6000)
+      });
+      if (res.ok) {
+        const user = await res.json() as SupaUser;
+        if (user.id && /^[0-9a-f-]{36}$/.test(user.id)) {
+          return { token, id: user.id, email: user.email ?? "" };
+        }
+      }
+    } catch {
+      // fall through to refresh token if available
+    }
+  }
+
+  // Silent session refresh when the 1-hour Supabase access token expires
+  if (refreshToken && refreshToken.length >= 8 && refreshToken.length <= 2048) {
+    try {
+      const refRes = await fetch(url + "/auth/v1/token?grant_type=refresh_token", {
+        method: "POST",
+        headers: { apikey: key, "Content-Type": "application/json" },
+        body: JSON.stringify({ refresh_token: refreshToken }),
+        cache: "no-store",
+        signal: AbortSignal.timeout(7000),
+      });
+      if (refRes.ok) {
+        const refData = await refRes.json() as {
+          access_token?: string;
+          refresh_token?: string;
+          expires_in?: number;
+          user?: SupaUser;
+        };
+        const newAccess = refData.access_token;
+        const userId = refData.user?.id;
+        if (newAccess && newAccess.length <= 4096 && userId && /^[0-9a-f-]{36}$/.test(userId)) {
+          if (cookieStore) {
+            try {
+              const isProd = process.env.NODE_ENV === "production";
+              const accessMaxAge = Math.max(60, Math.min(Number(refData.expires_in ?? 3600) - 30, 3600));
+              cookieStore.set(COOKIE, newAccess, {
+                httpOnly: true,
+                sameSite: "lax",
+                secure: isProd,
+                path: "/",
+                maxAge: accessMaxAge,
+              });
+              if (refData.refresh_token && refData.refresh_token.length <= 2048) {
+                cookieStore.set(REFRESH_COOKIE, refData.refresh_token, {
+                  httpOnly: true,
+                  sameSite: "lax",
+                  secure: isProd,
+                  path: "/",
+                  maxAge: REFRESH_TTL_SEC,
+                });
+              }
+            } catch {
+              // Read-only context (e.g. Server Component): still honor refreshed token for this request
+            }
+          }
+          return { token: newAccess, id: userId, email: refData.user?.email ?? "" };
+        }
+      }
+    } catch {
+      return null;
+    }
+  }
+
+  return null;
 }
 export async function supabaseRows<T>(path: string, token: string): Promise<T> {
   const {url,key} = supabaseSettings();

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Check,
   CheckCircle2,
@@ -188,9 +188,12 @@ export function AsaasCheckoutPanel({
   const [submitting, setSubmitting] = useState(false);
   const [checkingPayment, setCheckingPayment] = useState(false);
   const [error, setError] = useState("");
+  const [sessionExpired, setSessionExpired] = useState(false);
+  const [pixQrWarning, setPixQrWarning] = useState("");
   const [successMsg, setSuccessMsg] = useState("");
   const [copiedPix, setCopiedPix] = useState(false);
   const [activeCheckout, setActiveCheckout] = useState<LatestCheckoutState | null>(null);
+  const checkoutBoxRef = useRef<HTMLDivElement | null>(null);
   const [pixSecondsLeft, setPixSecondsLeft] = useState<number>(240);
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [marketingConsent, setMarketingConsent] = useState(false);
@@ -298,6 +301,8 @@ export function AsaasCheckoutPanel({
       return;
     }
     setError("");
+    setSessionExpired(false);
+    setPixQrWarning("");
     setSuccessMsg("");
     setSubmitting(true);
 
@@ -319,9 +324,14 @@ export function AsaasCheckoutPanel({
           marketingConsent,
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setError(data.message || "Não foi possível gerar o pagamento agora.");
+        if (res.status === 401) {
+          setSessionExpired(true);
+          setError(data.message || "Sua sessão expirou por inatividade. Entre novamente para concluir seu pagamento com segurança.");
+        } else {
+          setError(data.message || "Não foi possível gerar o pagamento agora.");
+        }
         return;
       }
 
@@ -344,7 +354,13 @@ export function AsaasCheckoutPanel({
         pixLocalExpiresAt: data.pixLocalExpiresAt || (billingType === "PIX" ? new Date(Date.now() + 4 * 60 * 1000).toISOString() : null),
         createdAt: data.createdAt || new Date().toISOString(),
       };
+      if (data.pixQrWarning) {
+        setPixQrWarning(String(data.pixQrWarning));
+      }
       setActiveCheckout(nextCheckout);
+      setTimeout(() => {
+        checkoutBoxRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+      }, 120);
 
       if (billingType === "CREDIT_CARD" && data.payment.invoiceUrl) {
         window.open(data.payment.invoiceUrl, "_blank", "noopener,noreferrer");
@@ -721,6 +737,7 @@ export function AsaasCheckoutPanel({
       {/* Formulário de Checkout Asaas OU Tela de PIX / Fatura Ativa */}
       {activeCheckout && (activeCheckout.status || "").toUpperCase() === "PENDING" ? (
         <div
+          ref={checkoutBoxRef}
           style={{
             padding: "20px",
             borderRadius: "14px",
@@ -812,6 +829,24 @@ export function AsaasCheckoutPanel({
               </div>
             )}
 
+            {activeCheckout.billingType === "PIX" && !activeCheckout.pixPayload && !activeCheckout.pixEncodedImage && pixSecondsLeft > 0 && (
+              <div
+                style={{
+                  padding: "10px 12px",
+                  borderRadius: "10px",
+                  background: "#fffbeb",
+                  border: "1px solid #fcd34d",
+                  color: "#92400e",
+                  fontSize: "12.5px",
+                  fontWeight: 600,
+                }}
+              >
+                A cobrança PIX foi gerada no Asaas, mas a imagem do QR Code não retornou instantaneamente
+                {pixQrWarning ? ` (${pixQrWarning})` : ""}. Clique em{" "}
+                <strong>Abrir Fatura Oficial Asaas</strong> abaixo para visualizar e pagar o PIX com segurança.
+              </div>
+            )}
+
             <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginTop: "6px" }}>
               {activeCheckout.billingType === "PIX" && pixSecondsLeft <= 0 ? (
                 <button
@@ -841,19 +876,25 @@ export function AsaasCheckoutPanel({
                       target="_blank"
                       rel="noopener noreferrer"
                       style={{
-                        padding: "9px 14px",
+                        padding: "10px 16px",
                         borderRadius: "10px",
-                        background: "#0f172a",
+                        background:
+                          activeCheckout.billingType === "CREDIT_CARD"
+                            ? "linear-gradient(135deg, #7c3aed, #ec4899)"
+                            : "#0f172a",
                         color: "#fff",
                         textDecoration: "none",
-                        fontWeight: 700,
+                        fontWeight: 800,
                         fontSize: "13px",
                         display: "inline-flex",
                         alignItems: "center",
                         gap: "6px",
                       }}
                     >
-                      <ExternalLink size={15} /> Abrir Fatura Oficial Asaas
+                      <ExternalLink size={15} />{" "}
+                      {activeCheckout.billingType === "CREDIT_CARD"
+                        ? "Pagar com Cartão no Ambiente Seguro Asaas"
+                        : "Abrir Fatura Oficial Asaas"}
                     </a>
                   )}
                   <button
@@ -1164,6 +1205,47 @@ export function AsaasCheckoutPanel({
               </span>
             </label>
           </div>
+
+          {error && (
+            <div
+              role="alert"
+              style={{
+                padding: "12px 16px",
+                borderRadius: "12px",
+                background: "#fff1f2",
+                border: "1px solid #fecdd3",
+                color: "#be123c",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                flexWrap: "wrap",
+                gap: "10px",
+                fontWeight: 700,
+                fontSize: "13.5px",
+              }}
+            >
+              <span style={{ display: "inline-flex", alignItems: "center", gap: "8px" }}>
+                <AlertCircle size={18} />
+                <span>{error}</span>
+              </span>
+              {sessionExpired && (
+                <a
+                  href="/entrar"
+                  style={{
+                    padding: "7px 14px",
+                    borderRadius: "9px",
+                    background: "#be123c",
+                    color: "#ffffff",
+                    textDecoration: "none",
+                    fontWeight: 800,
+                    fontSize: "12.5px",
+                  }}
+                >
+                  Entrar novamente
+                </a>
+              )}
+            </div>
+          )}
 
           <button
             type="submit"
