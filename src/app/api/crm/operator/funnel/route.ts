@@ -24,7 +24,7 @@ import {
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
-type SettingsRow = { config?: Record<string, unknown> };
+type SettingsRow = { business_description?: string | null };
 type ConvRow = {
   id: string;
   contact_id: string;
@@ -32,8 +32,21 @@ type ConvRow = {
   mode: string;
   last_message_at: string | null;
   assigned_to: string | null;
-  created_at: string;
 };
+
+function parseTenantConfigJson(raw: string | null | undefined): Record<string, unknown> {
+  if (!raw || typeof raw !== "string") return {};
+  const trimmed = raw.trim();
+  if (!trimmed.startsWith("{")) return {};
+  try {
+    const parsed = JSON.parse(trimmed);
+    return parsed && typeof parsed === "object" && !Array.isArray(parsed)
+      ? (parsed as Record<string, unknown>)
+      : {};
+  } catch {
+    return {};
+  }
+}
 type ContactRow = {
   id: string;
   phone: string;
@@ -104,9 +117,9 @@ export async function GET(request: NextRequest) {
     }
 
     const [settingsRows, conversations, contacts, messages] = await Promise.all([
-      serviceFetch<SettingsRow[]>(`crm_tenant_settings?select=config&tenant_id=eq.${tenantId}&limit=1`),
+      serviceFetch<SettingsRow[]>(`crm_tenant_settings?select=business_description&tenant_id=eq.${tenantId}&limit=1`),
       serviceFetch<ConvRow[]>(
-        `crm_conversations?select=id,contact_id,status,mode,last_message_at,assigned_to,created_at&tenant_id=eq.${tenantId}&order=last_message_at.desc.nullslast&limit=120`
+        `crm_conversations?select=id,contact_id,status,mode,last_message_at,assigned_to&tenant_id=eq.${tenantId}&order=last_message_at.desc.nullslast&limit=120`
       ),
       serviceFetch<ContactRow[]>(
         `crm_contacts?select=id,phone,display_name&tenant_id=eq.${tenantId}&limit=300`
@@ -116,7 +129,7 @@ export async function GET(request: NextRequest) {
       ).catch(() => [] as MsgRow[]),
     ]);
 
-    const config = settingsRows[0]?.config ?? {};
+    const config = parseTenantConfigJson(settingsRows[0]?.business_description);
     const stored = readStoredFunnel(config);
 
     // Operator lookup for nice owner/sector badges on deal cards
@@ -183,10 +196,10 @@ export async function GET(request: NextRequest) {
         assignedDepartment: saved?.assignedDepartment || assignedMeta?.departmentLabel || null,
         source: "whatsapp",
         movedBy: saved?.movedBy || (hint.detectedByAi ? "ai" : undefined),
-        createdAt: saved?.createdAt || conv.created_at,
-        updatedAt: saved?.updatedAt || conv.last_message_at || conv.created_at,
+        createdAt: saved?.createdAt || conv.last_message_at || latestMsg?.created_at || new Date().toISOString(),
+        updatedAt: saved?.updatedAt || conv.last_message_at || latestMsg?.created_at || new Date().toISOString(),
         lastMessagePreview: latestMsg?.body ? latestMsg.body.slice(0, 140) : "",
-        lastMessageAt: conv.last_message_at || latestMsg?.created_at || conv.created_at,
+        lastMessageAt: conv.last_message_at || latestMsg?.created_at || null,
         conversationMode: conv.mode,
       });
       seenIds.add(conv.id);
@@ -253,9 +266,9 @@ export async function POST(request: NextRequest) {
     }
 
     const settingsRows = await serviceFetch<SettingsRow[]>(
-      `crm_tenant_settings?select=config&tenant_id=eq.${tenantId}&limit=1`
+      `crm_tenant_settings?select=business_description&tenant_id=eq.${tenantId}&limit=1`
     );
-    const stored = readStoredFunnel(settingsRows[0]?.config);
+    const stored = readStoredFunnel(parseTenantConfigJson(settingsRows[0]?.business_description));
 
     const rawId = typeof body.id === "string" ? body.id.trim() : "";
     const isNewManual = !rawId;
@@ -370,9 +383,9 @@ export async function DELETE(request: NextRequest) {
     }
 
     const settingsRows = await serviceFetch<SettingsRow[]>(
-      `crm_tenant_settings?select=config&tenant_id=eq.${tenantId}&limit=1`
+      `crm_tenant_settings?select=business_description&tenant_id=eq.${tenantId}&limit=1`
     );
-    const stored = readStoredFunnel(settingsRows[0]?.config);
+    const stored = readStoredFunnel(parseTenantConfigJson(settingsRows[0]?.business_description));
     const nextDeals = { ...stored.deals };
     const nowIso = new Date().toISOString();
 

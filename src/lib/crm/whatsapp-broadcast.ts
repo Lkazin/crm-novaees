@@ -306,7 +306,7 @@ async function readSupabaseBroadcastConfig(scope: BroadcastScope, ownerId: strin
     }
 
     const res = await fetch(
-      `${url}/rest/v1/crm_tenant_settings?tenant_id=eq.${encodeURIComponent(tenantId)}&select=config&limit=1`,
+      `${url}/rest/v1/crm_tenant_settings?tenant_id=eq.${encodeURIComponent(tenantId)}&select=business_description&limit=1`,
       {
         headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` },
         cache: "no-store",
@@ -314,8 +314,11 @@ async function readSupabaseBroadcastConfig(scope: BroadcastScope, ownerId: strin
       }
     );
     if (!res.ok) return null;
-    const rows = (await res.json()) as Array<{ config?: Record<string, unknown> }>;
-    const raw = rows[0]?.config?.[configKey];
+    const rows = (await res.json()) as Array<{ business_description?: string | null }>;
+    const rawDesc = rows[0]?.business_description;
+    if (!rawDesc || !rawDesc.trim().startsWith("{")) return null;
+    const parsedDesc = JSON.parse(rawDesc) as Record<string, unknown>;
+    const raw = parsedDesc[configKey];
     return raw ? normalizeState(raw) : null;
   } catch {
     return null;
@@ -518,7 +521,7 @@ export async function listConnectedTenantInstances(tenantId: string): Promise<Co
 
   try {
     const res = await fetch(
-      `${url}/rest/v1/crm_channels?tenant_id=eq.${encodeURIComponent(tenantId)}&select=instance_name,display_name,phone_number,status&order=updated_at.desc`,
+      `${url}/rest/v1/crm_channels?tenant_id=eq.${encodeURIComponent(tenantId)}&select=id,instance_name,status`,
       {
         headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` },
         cache: "no-store",
@@ -527,9 +530,8 @@ export async function listConnectedTenantInstances(tenantId: string): Promise<Co
     );
     if (!res.ok) return [];
     const rows = (await res.json()) as Array<{
+      id?: string;
       instance_name?: string;
-      display_name?: string | null;
-      phone_number?: string | null;
       status?: string | null;
     }>;
 
@@ -564,8 +566,7 @@ export async function listConnectedTenantInstances(tenantId: string): Promise<Co
 
       results.push({
         instanceName,
-        label: row.display_name?.trim() || row.phone_number?.trim() || instanceName,
-        phoneNumber: row.phone_number?.trim() || undefined,
+        label: instanceName,
         connected,
       });
     }

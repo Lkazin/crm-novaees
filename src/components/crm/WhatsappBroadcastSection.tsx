@@ -199,9 +199,9 @@ export function WhatsappBroadcastSection({
         setLockReason(data.featureState?.reason || "");
         setPlanName(data.planName || "");
         setIsTrial(Boolean(data.isTrial));
-        setDailyLimit(isMaster ? null : Number(data.dailyLimit || 0));
+        setDailyLimit(isMaster || data.dailyLimit === null ? null : Number(data.dailyLimit || 0));
         setTodaySent(Number(data.todaySent || 0));
-        setRemainingToday(isMaster ? null : Number(data.remainingToday || 0));
+        setRemainingToday(isMaster || data.remainingToday === null ? null : Number(data.remainingToday || 0));
         setBusinessHoursWarning(data.businessHours?.warningMessage || null);
 
         const instList: ConnectedInstance[] = Array.isArray(data.instances) ? data.instances : [];
@@ -679,11 +679,11 @@ export function WhatsappBroadcastSection({
               <ShieldCheck size={14} color="#059669" /> Envios Hoje (Segurança)
             </div>
             <div style={{ marginTop: "6px", fontSize: "18px", fontWeight: 800, color: "#0f172a" }}>
-              {isMaster ? `${todaySent} enviado(s)` : `${todaySent} / ${dailyLimit}`}
+              {isMaster || dailyLimit === null ? `${todaySent} enviado(s)` : `${todaySent} / ${dailyLimit}`}
             </div>
             <div style={{ fontSize: "11.5px", color: "#64748b" }}>
-              {isMaster
-                ? "Painel Master · intervalos automáticos ativos"
+              {isMaster || dailyLimit === null
+                ? "Painel Administrativo · intervalos automáticos ativos"
                 : `Restam ${remainingToday ?? 0} envios hoje no seu plano`}
             </div>
           </div>

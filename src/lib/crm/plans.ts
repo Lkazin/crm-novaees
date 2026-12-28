@@ -1618,8 +1618,21 @@ export async function getEffectiveTenantPlan(
     }
     const ownId = process.env.CRM_MASTER_OWN_TENANT_ID?.trim();
     const isOwnTenant = ownId ? tenantId === ownId : tenants[0].name?.trim().toLowerCase() === "novaesweb";
-    if (!rawTenantPlan.planId && !rawTenantPlan.name && isOwnTenant) {
-      rawTenantPlan = { planId: "crm-enterprise", name: "Empresarial", status: "paid", autoBlock: false };
+    if (isOwnTenant) {
+      // Painel Administrativo (NovaesWeb) tem 100% de todos os recursos liberados sem bloqueios de plano ou trial
+      isSuspended = false;
+      suspensionReason = "";
+      rawTenantPlan = {
+        ...rawTenantPlan,
+        planId: "crm-enterprise",
+        name: "Empresarial",
+        status: "paid",
+        isTrial: false,
+        autoBlock: false,
+        dueDate: "2099-12-31",
+        contractedPlan: undefined,
+        pendingPlanUpdate: undefined,
+      };
     }
   }
 

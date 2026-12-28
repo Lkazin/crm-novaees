@@ -37,12 +37,12 @@ async function fetchMasterAudienceClients(optOutState: Awaited<ReturnType<typeof
 
   try {
     const [tenantsRes, settingsRes] = await Promise.all([
-      fetch(`${url}/rest/v1/crm_tenants?select=id,name,slug,status&order=created_at.desc&limit=200`, {
+      fetch(`${url}/rest/v1/crm_tenants?select=id,name,status&order=name.asc&limit=200`, {
         headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` },
         cache: "no-store",
         signal: AbortSignal.timeout(7000),
       }),
-      fetch(`${url}/rest/v1/crm_tenant_settings?select=tenant_id,business_description,config&limit=200`, {
+      fetch(`${url}/rest/v1/crm_tenant_settings?select=tenant_id,business_description&limit=200`, {
         headers: { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` },
         cache: "no-store",
         signal: AbortSignal.timeout(7000),
@@ -53,13 +53,11 @@ async function fetchMasterAudienceClients(optOutState: Awaited<ReturnType<typeof
     const tenants = (await tenantsRes.json()) as Array<{
       id: string;
       name: string;
-      slug?: string;
       status?: string;
     }>;
     const settingsRows = (await settingsRes.json()) as Array<{
       tenant_id: string;
       business_description?: string | null;
-      config?: Record<string, unknown> | null;
     }>;
     const settingsByTenant = new Map(settingsRows.map((s) => [s.tenant_id, s]));
 
@@ -70,8 +68,7 @@ async function fetchMasterAudienceClients(optOutState: Awaited<ReturnType<typeof
       const configuredMasterId = process.env.CRM_MASTER_OWN_TENANT_ID?.trim();
       if (
         (configuredMasterId && t.id === configuredMasterId) ||
-        t.name.trim().toLowerCase() === "novaesweb" ||
-        (t.slug || "").trim().toLowerCase() === "novaesweb"
+        t.name.trim().toLowerCase() === "novaesweb"
       ) {
         continue;
       }
@@ -86,13 +83,12 @@ async function fetchMasterAudienceClients(optOutState: Awaited<ReturnType<typeof
       }
 
       const businessDetails = (parsedDesc.businessDetails as Record<string, unknown> | undefined) || {};
-      const config = (sRow?.config as Record<string, unknown> | undefined) || {};
       const rawPhone =
         String(
           businessDetails.businessWhatsapp ||
             businessDetails.whatsapp ||
-            (config.businessWhatsapp as string | undefined) ||
-            (config.recoveryPhone as string | undefined) ||
+            (parsedDesc.businessWhatsapp as string | undefined) ||
+            (parsedDesc.recoveryPhone as string | undefined) ||
             ""
         ).trim();
       const phone = normalizePhone(rawPhone);

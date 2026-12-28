@@ -53,11 +53,11 @@ async function fetchTenantContactsForBroadcast(
   try {
     const [tenantRows, settingsRows, contactsRows, convRows] = await Promise.all([
       serviceFetch<Array<{ name?: string }>>(`crm_tenants?select=name&id=eq.${tenantId}&limit=1`).catch(() => []),
-      serviceFetch<Array<{ config?: Record<string, unknown> }>>(
-        `crm_tenant_settings?select=config&tenant_id=eq.${tenantId}&limit=1`
+      serviceFetch<Array<{ business_description?: string | null }>>(
+        `crm_tenant_settings?select=business_description&tenant_id=eq.${tenantId}&limit=1`
       ).catch(() => []),
       serviceFetch<Array<{ id: string; phone: string; display_name: string | null }>>(
-        `crm_contacts?select=id,phone,display_name&tenant_id=eq.${tenantId}&order=updated_at.desc.nullslast&limit=400`
+        `crm_contacts?select=id,phone,display_name,created_at&tenant_id=eq.${tenantId}&order=created_at.desc&limit=400`
       ).catch(() => []),
       serviceFetch<Array<{ id: string; contact_id: string }>>(
         `crm_conversations?select=id,contact_id&tenant_id=eq.${tenantId}&order=last_message_at.desc.nullslast&limit=400`
@@ -65,7 +65,13 @@ async function fetchTenantContactsForBroadcast(
     ]);
 
     const storeName = tenantRows[0]?.name || "Sua Loja";
-    const config = settingsRows[0]?.config || {};
+    let config: Record<string, unknown> = {};
+    const rawDesc = settingsRows[0]?.business_description || "";
+    if (rawDesc.trim().startsWith("{")) {
+      try {
+        config = JSON.parse(rawDesc) as Record<string, unknown>;
+      } catch {}
+    }
     const salesFunnelRaw = (config.salesFunnel as { deals?: Record<string, StoredFunnelDeal> } | undefined)?.deals || {};
 
     const convByContact = new Map<string, string>();
@@ -114,11 +120,14 @@ export async function GET(request: NextRequest) {
       return privateJson({ error: "unauthorized" }, 401);
     }
 
+    const isMasterAdmin = Boolean(auth.isMaster);
     const gate = await requireTenantFeature(tenantId, "whatsapp_broadcast");
     const effectivePlan = gate.effectivePlan;
-    const dailyLimit = getBroadcastDailyLimitForPlan(effectivePlan.planId, effectivePlan.isTrial);
+    const dailyLimit: number | null = isMasterAdmin
+      ? null
+      : getBroadcastDailyLimitForPlan(effectivePlan.planId, effectivePlan.isTrial);
 
-    if (!gate.allowed || dailyLimit <= 0) {
+    if (!isMasterAdmin && (!gate.allowed || (dailyLimit !== null && dailyLimit <= 0))) {
       return privateJson({
         ok: true,
         locked: true,
@@ -163,7 +172,7 @@ export async function GET(request: NextRequest) {
       isTrial: effectivePlan.isTrial,
       dailyLimit,
       todaySent,
-      remainingToday: Math.max(0, dailyLimit - todaySent),
+      remainingToday: dailyLimit === null ? null : Math.max(0, dailyLimit - todaySent),
       businessHours: isBrazilBusinessHours(),
       instances,
       contacts,
@@ -196,11 +205,14 @@ export async function POST(request: NextRequest) {
       return privateJson({ error: "unauthorized" }, 401);
     }
 
+    const isMasterAdmin = Boolean(auth.isMaster);
     const gate = await requireTenantFeature(tenantId, "whatsapp_broadcast");
     const effectivePlan = gate.effectivePlan;
-    const dailyLimit = getBroadcastDailyLimitForPlan(effectivePlan.planId, effectivePlan.isTrial);
+    const dailyLimit: number | null = isMasterAdmin
+      ? null
+      : getBroadcastDailyLimitForPlan(effectivePlan.planId, effectivePlan.isTrial);
 
-    if (!gate.allowed || dailyLimit <= 0) {
+    if (!isMasterAdmin && (!gate.allowed || (dailyLimit !== null && dailyLimit <= 0))) {
       return privateJson(
         {
           error: "PLAN_FEATURE_LOCKED",
@@ -268,7 +280,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (action === "start_campaign") {
-      const riskAccepted = body.riskAccepted === true;
+      const riskAccepted = isMasterAdmin || body.riskAccepted === true;
       if (!riskAccepted) {
         return privateJson(
           {
