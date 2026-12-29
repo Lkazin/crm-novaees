@@ -4,7 +4,12 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import ts from "typescript";
 import { NextRequest, NextResponse } from "next/server";
-import { resolveAppSurface, resolveClientWorkspacePath } from "./surface";
+import {
+  resolveAppSurface,
+  resolveClientAppHost,
+  resolveClientCookieDomain,
+  resolveClientWorkspacePath,
+} from "./surface";
 
 const USER = "11111111-1111-4111-8111-111111111111";
 const TENANT = "22222222-2222-4222-8222-222222222222";
@@ -43,7 +48,12 @@ function fixture() {
       resetLoginAttempts: async () => { state.attempts = 0; },
       getActiveMasterOtpForIp: async () => null,
     },
-    "@/lib/crm/surface": { resolveAppSurface, resolveClientWorkspacePath },
+    "@/lib/crm/surface": {
+      resolveAppSurface,
+      resolveClientAppHost,
+      resolveClientCookieDomain,
+      resolveClientWorkspacePath,
+    },
     "@/lib/crm/supabase-server": {
       isAllowedOrigin: () => true, privateJson: (value: unknown, status = 200) => Response.json(value, {status}),
       sessionCookieName: () => "nw_crm_session", refreshCookieName: () => "nw_crm_refresh", supabaseSettings: () => ({url: "https://fixture.supabase.co", key: "fixture-public-key"}),

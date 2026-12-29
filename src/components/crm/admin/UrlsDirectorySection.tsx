@@ -46,6 +46,7 @@ type Props<T extends UrlClientItem> = {
 };
 
 const PUBLIC_DOMAIN_ORIGIN = "https://crm.novaesweb.site";
+const CLIENT_APP_ORIGIN = "https://app.novaesweb.site";
 
 export function UrlsDirectorySection<T extends UrlClientItem>({
   clients,
@@ -83,11 +84,22 @@ export function UrlsDirectorySection<T extends UrlClientItem>({
         icon: <Globe size={18} color="#059669" />,
       },
       {
+        id: "client_app_subdomain",
+        group: "Área do Cliente",
+        title: "Painel Oficial do Cliente (Subdomínio Exclusivo app.novaesweb.site)",
+        description: "Endereço limpo e profissional para clientes e operadores entrarem direto no CRM (bloqueia /admin com 404 e não entra no Google).",
+        url: `${CLIENT_APP_ORIGIN}/`,
+        badge: "Oficial",
+        badgeBg: "#ecfdf5",
+        badgeColor: "#047857",
+        icon: <Sparkles size={18} color="#059669" />,
+      },
+      {
         id: "client_login",
         group: "Área do Cliente",
         title: "Portal de Login do Cliente (Recuperar Senha / Entrar)",
-        description: "Tela de entrada para clientes com e-mail, senha e recuperação de senha via WhatsApp.",
-        url: `${PUBLIC_DOMAIN_ORIGIN}/entrar`,
+        description: "Tela de entrada para clientes com e-mail, senha e recuperação de senha via E-mail ou WhatsApp.",
+        url: `${CLIENT_APP_ORIGIN}/entrar`,
         badge: "Clientes",
         badgeBg: "#f5f3ff",
         badgeColor: "#6d28d9",
@@ -96,10 +108,10 @@ export function UrlsDirectorySection<T extends UrlClientItem>({
       {
         id: "client_panel_public",
         group: "Área do Cliente",
-        title: "Área do Cliente — URL Protegida Padrão (Domínio Público)",
-        description: "Endereço ofuscado do painel do cliente em crm.novaesweb.site (bloqueia /cliente fácil de adivinhar).",
+        title: "Área do Cliente — Link Compatível Antigo (crm.novaesweb.site)",
+        description: "Mantido 100% compatível para clientes que já salvaram o link antigo nos favoritos.",
         url: `${PUBLIC_DOMAIN_ORIGIN}${PUBLIC_CLIENT_WORKSPACE_PATH}`,
-        badge: "Protegido",
+        badge: "Compatível",
         badgeBg: "#eff6ff",
         badgeColor: "#1d4ed8",
         icon: <Lock size={18} color="#2563eb" />,

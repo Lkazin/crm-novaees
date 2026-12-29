@@ -22,7 +22,12 @@ import {
   getActiveMasterOtpForIp
 } from "@/lib/crm/master-auth";
 import { findUserRecoveryPhoneByEmail, createRecoveryChallenge } from "@/lib/crm/recovery-store";
-import { resolveAppSurface, resolveClientWorkspacePath } from "@/lib/crm/surface";
+import {
+  resolveAppSurface,
+  resolveClientAppHost,
+  resolveClientCookieDomain,
+  resolveClientWorkspacePath,
+} from "@/lib/crm/surface";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -39,6 +44,13 @@ async function resolveTenantWorkspaceRedirect(
   tenantId: string | undefined,
   token: string
 ): Promise<string> {
+  if (surface === "client") {
+    return "/";
+  }
+  const clientAppHost = resolveClientAppHost();
+  if (surface === "public" && clientAppHost) {
+    return `https://${clientAppHost}/`;
+  }
   const fallback = resolveClientWorkspacePath(surface);
   if (surface !== "public" || !tenantId || !UUID.test(tenantId)) {
     return fallback;
@@ -409,11 +421,15 @@ export async function POST(request: NextRequest) {
         await resetLoginAttempts(ip, false);
 
         // Set Client/Operator session cookie + 30-day refresh cookie for seamless auto-renewal
+        const clientCookieDomain = resolveClientCookieDomain(
+          request.headers.get("x-forwarded-host") || request.headers.get("host")
+        );
         response.cookies.set(sessionCookieName(), supaAccessToken, {
           httpOnly: true,
           sameSite: "lax",
           secure: isHttps,
           path: "/",
+          ...(clientCookieDomain ? { domain: clientCookieDomain } : {}),
           maxAge
         });
         if (supaRefreshToken) {
@@ -422,6 +438,7 @@ export async function POST(request: NextRequest) {
             sameSite: "lax",
             secure: isHttps,
             path: "/",
+            ...(clientCookieDomain ? { domain: clientCookieDomain } : {}),
             maxAge: 30 * 24 * 3600
           });
         }
@@ -502,7 +519,10 @@ export async function DELETE(request: NextRequest) {
     maxAge: 0
   });
 
-  // Destroy Client/Operator cookies
+  // Destroy Client/Operator cookies (both host-only and shared parent domain if configured)
+  const clientCookieDomain = resolveClientCookieDomain(
+    request.headers.get("x-forwarded-host") || request.headers.get("host")
+  );
   response.cookies.set(sessionCookieName(), "", {
     httpOnly: true,
     sameSite: "lax",
@@ -517,6 +537,24 @@ export async function DELETE(request: NextRequest) {
     path: "/",
     maxAge: 0
   });
+  if (clientCookieDomain) {
+    response.cookies.set(sessionCookieName(), "", {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: isHttps,
+      path: "/",
+      domain: clientCookieDomain,
+      maxAge: 0
+    });
+    response.cookies.set(refreshCookieName(), "", {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: isHttps,
+      path: "/",
+      domain: clientCookieDomain,
+      maxAge: 0
+    });
+  }
 
   return response;
 }

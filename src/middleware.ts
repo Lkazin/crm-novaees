@@ -214,12 +214,29 @@ export async function middleware(request: NextRequest) {
     pathname === "/novaescrmadm/" ||
     pathname === "/cliente" ||
     pathname.startsWith("/cliente/") ||
+    (surface === "client" && pathname === "/") ||
     isObfuscatedClient;
 
   const hasValidMaster = needsMasterCheck ? await verifyMasterCookieInEdge(masterCookie) : false;
   const hasValidOperatorJwt = isValidOperatorJwtFormat(operatorCookie);
   const hasOperatorRefresh = Boolean(refreshCookie && refreshCookie.length >= 8 && refreshCookie.length <= 2048);
   const hasValidOperator = hasValidOperatorJwt || hasOperatorRefresh;
+
+  // 1b. Dedicated client subdomain (app.novaesweb.site):
+  // Root "/" opens the client workspace directly when logged in, or redirects to clean "/entrar" login.
+  if (surface === "client" && pathname === "/") {
+    if (request.nextUrl.searchParams.has("error") || request.nextUrl.searchParams.has("logout")) {
+      const loginUrl = new URL("/entrar", request.url);
+      loginUrl.search = request.nextUrl.search;
+      return applyIndexingHeaders(NextResponse.redirect(loginUrl), surface, "/entrar");
+    }
+    if (hasValidOperator || hasValidMaster) {
+      const rewritten = new URL("/cliente", request.url);
+      rewritten.search = request.nextUrl.search;
+      return applyIndexingHeaders(NextResponse.rewrite(rewritten), surface, pathname);
+    }
+    return applyIndexingHeaders(NextResponse.redirect(new URL("/entrar", request.url)), surface, "/entrar");
+  }
 
   // 2. Protect /admin routes: must have verified Master session cookie.
   if (pathname === "/admin" || pathname.startsWith("/admin/")) {
@@ -249,7 +266,7 @@ export async function middleware(request: NextRequest) {
       return applyIndexingHeaders(NextResponse.redirect(new URL("/admin?section=crm", request.url)), surface, pathname);
     }
     if (!hasValidOperator && !hasValidMaster) {
-      const loginPath = surface === "public" ? "/entrar" : "/";
+      const loginPath = surface === "public" || surface === "client" ? "/entrar" : "/";
       const loginUrl = new URL(loginPath, request.url);
       loginUrl.searchParams.set("error", "unauthorized_client");
       return applyIndexingHeaders(NextResponse.redirect(loginUrl), surface, pathname);

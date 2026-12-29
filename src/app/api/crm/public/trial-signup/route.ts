@@ -11,7 +11,11 @@ import {
 } from "@/lib/crm/plans";
 import type { StoredTenantConfig } from "@/lib/crm/settings-types";
 import { TENANT_UUID } from "@/lib/crm/tenant-access";
-import { resolveAppSurface } from "@/lib/crm/surface";
+import {
+  resolveAppSurface,
+  resolveClientAppHost,
+  resolveClientCookieDomain,
+} from "@/lib/crm/surface";
 import { notifyTrialSignupWhatsapp } from "@/lib/crm/lifecycle-notifications";
 import { notifyTrialSignupEmails } from "@/lib/crm/resend-email";
 
@@ -391,16 +395,26 @@ export async function POST(request: NextRequest) {
       await redis.set(`crm:trial:registered:phone:${whatsappDigits}`, tenantId, "EX", 365 * 86400).catch(() => {});
     }
 
-    // 10. Auto-login the new owner immediately so they land directly inside their unique private workspace
-    const surface = resolveAppSurface(request.headers.get("x-forwarded-host") || request.headers.get("host"));
-    const baseRedirectPath = surface === "public" ? `/acesso-${privateAccessSlug}` : "/cliente";
+    // 10. Auto-login the new owner immediately so they land directly inside their workspace
+    const rawHost = request.headers.get("x-forwarded-host") || request.headers.get("host");
+    const surface = resolveAppSurface(rawHost);
+    const clientAppHost = resolveClientAppHost();
+    const customDomain = (process.env.CRM_CUSTOM_DOMAIN || "crm.novaesweb.site").trim();
+    const fullPanelUrl = clientAppHost
+      ? `https://${clientAppHost}/`
+      : `https://${customDomain}/acesso-${privateAccessSlug}`;
+    const baseRedirectPath =
+      surface === "public" && clientAppHost
+        ? `https://${clientAppHost}/`
+        : surface === "client"
+          ? "/"
+          : surface === "public"
+            ? `/acesso-${privateAccessSlug}`
+            : "/cliente";
     const redirectTo =
       directCheckout && interestedPlan && interestedPlan !== "crm-trial"
         ? `${baseRedirectPath}?checkout=${encodeURIComponent(interestedPlan)}`
         : baseRedirectPath;
-
-    const customDomain = (process.env.CRM_CUSTOM_DOMAIN || "crm.novaesweb.site").trim();
-    const fullPanelUrl = `https://${customDomain}/acesso-${privateAccessSlug}`;
 
     const planLabelMap: Record<string, string> = {
       "crm-essential": "Essencial (R$ 79,80/mês)",
@@ -462,11 +476,13 @@ export async function POST(request: NextRequest) {
           const isLocal = request.nextUrl.hostname.includes("localhost") || request.nextUrl.hostname.includes("127.0.0.1");
           const isHttps = !isLocal && (forwardedProto === "https" || request.nextUrl.protocol === "https:");
           const maxAge = Math.max(60, Math.min(Number(authData.expires_in ?? 3600) - 30, 3600));
+          const clientCookieDomain = resolveClientCookieDomain(rawHost);
           response.cookies.set(sessionCookieName(), authData.access_token, {
             httpOnly: true,
             sameSite: "lax",
             secure: isHttps,
             path: "/",
+            ...(clientCookieDomain ? { domain: clientCookieDomain } : {}),
             maxAge,
           });
           if (authData.refresh_token) {
@@ -475,6 +491,7 @@ export async function POST(request: NextRequest) {
               sameSite: "lax",
               secure: isHttps,
               path: "/",
+              ...(clientCookieDomain ? { domain: clientCookieDomain } : {}),
               maxAge: 30 * 24 * 3600,
             });
           }

@@ -8,6 +8,8 @@ import {
   isObfuscatedClientWorkspacePath,
   PUBLIC_CLIENT_WORKSPACE_PATH,
   resolveClientWorkspacePath,
+  resolveClientAppHost,
+  resolveClientCookieDomain,
   mapObfuscatedClientToInternalPath,
 } from "./surface";
 import { estimateCostUsd } from "./ai-usage";
@@ -69,6 +71,27 @@ test("individual per-company obfuscated URLs (/acesso-<24hex>) are recognized an
   assert.equal(evaluateSurfaceRoute(customPath, "public").action, "allow");
   assert.equal(mapObfuscatedClientToInternalPath(customPath), "/cliente");
   assert.equal(mapObfuscatedClientToInternalPath(`${customPath}/knowledge`), "/cliente/knowledge");
+});
+
+test("client subdomain (app.novaesweb.site) isolates admin paths, resolves root workspace, and shares parent cookie safely", () => {
+  const env = {
+    CRM_CUSTOM_DOMAIN: "crm.novaesweb.site",
+    APP_CLIENT_HOSTS: "app.novaesweb.site",
+  };
+  assert.equal(resolveAppSurface("app.novaesweb.site", env), "client");
+  assert.equal(resolveClientWorkspacePath("client"), "/");
+  assert.equal(resolveClientAppHost(env), "app.novaesweb.site");
+  assert.equal(evaluateSurfaceRoute("/admin", "client").action, "not_found");
+  assert.equal(evaluateSurfaceRoute("/novaescrmadm", "client").action, "not_found");
+  assert.equal(evaluateSurfaceRoute("/api/crm/admin/clients", "client").action, "not_found");
+  assert.equal(evaluateSurfaceRoute("/", "client").action, "allow");
+  assert.equal(evaluateSurfaceRoute("/entrar", "client").action, "allow");
+  assert.equal(evaluateSurfaceRoute(PUBLIC_CLIENT_WORKSPACE_PATH, "client").action, "allow");
+
+  assert.equal(resolveClientCookieDomain("crm.novaesweb.site", env), ".novaesweb.site");
+  assert.equal(resolveClientCookieDomain("app.novaesweb.site", env), ".novaesweb.site");
+  assert.equal(resolveClientCookieDomain("crm-ai-app-production.up.railway.app", env), undefined);
+  assert.equal(resolveClientCookieDomain("localhost:3000", env), undefined);
 });
 
 test("estimateCostUsd prices modern Gemini 3.1 Flash Lite and 2.5 Flash models accurately", () => {

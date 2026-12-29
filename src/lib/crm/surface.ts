@@ -46,7 +46,40 @@ export function resolveAppSurface(
 }
 
 export function resolveClientWorkspacePath(surface: AppSurface): string {
+  if (surface === "client") return "/";
   return surface === "public" ? PUBLIC_CLIENT_WORKSPACE_PATH : "/cliente";
+}
+
+export function resolveClientAppHost(
+  env: Record<string, string | undefined> = process.env
+): string | null {
+  const hosts = parseHostList(env.APP_CLIENT_HOSTS);
+  return hosts[0] || null;
+}
+
+/**
+ * Returns a shared parent cookie domain (e.g. ".novaesweb.site") ONLY when the
+ * current request host and APP_CLIENT_HOSTS share the same apex domain, allowing
+ * seamless client signup/login from crm.novaesweb.site -> app.novaesweb.site.
+ * NEVER use this for Master Admin cookies (which must remain strictly host-only).
+ */
+export function resolveClientCookieDomain(
+  rawHost: string | null | undefined,
+  env: Record<string, string | undefined> = process.env
+): string | undefined {
+  const host = normalizeRequestHost(rawHost);
+  const clientHost = resolveClientAppHost(env);
+  if (!host || !clientHost) return undefined;
+  if (host === "localhost" || host === "127.0.0.1" || host.endsWith(".up.railway.app")) {
+    return undefined;
+  }
+  const hostParts = host.split(".");
+  const clientParts = clientHost.split(".");
+  if (hostParts.length < 2 || clientParts.length < 2) return undefined;
+  const hostApex = hostParts.slice(-2).join(".");
+  const clientApex = clientParts.slice(-2).join(".");
+  if (hostApex !== clientApex) return undefined;
+  return `.${clientApex}`;
 }
 
 export function isAdminPath(pathname: string): boolean {

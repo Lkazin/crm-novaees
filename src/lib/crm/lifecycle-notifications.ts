@@ -10,6 +10,7 @@ import {
   sendResendEmail,
 } from "./resend-email";
 import { NOVAESWEB_SUPPORT_WHATSAPP_DISPLAY } from "./support-contact";
+import { resolveClientAppHost } from "./surface";
 
 function resolveMasterAlertPhone(): string {
   return (
@@ -231,10 +232,11 @@ export async function runTrialLifecycleReminders(): Promise<{
     const reminders = (parsed.trialRemindersSent && typeof parsed.trialRemindersSent === "object"
       ? { ...(parsed.trialRemindersSent as Record<string, string>) }
       : {}) as Record<string, string>;
+    const clientAppHost = resolveClientAppHost();
     const accessSlug = typeof parsed.privateAccessSlug === "string" && parsed.privateAccessSlug
       ? `/acesso-${parsed.privateAccessSlug}`
       : "/acesso-9f4k2m8x7q3p6v1z5n0w4r2b9d6c";
-    const panelUrl = `https://${customDomain}${accessSlug}`;
+    const panelUrl = clientAppHost ? `https://${clientAppHost}/` : `https://${customDomain}${accessSlug}`;
 
     let effective;
     try {
