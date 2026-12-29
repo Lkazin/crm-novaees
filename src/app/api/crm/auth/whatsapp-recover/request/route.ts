@@ -6,7 +6,8 @@ import { getRedis } from "@/lib/crm/plans";
 import {
   getMasterRecoveryPhoneConfig,
   findUserRecoveryPhoneByEmail,
-  createRecoveryChallenge
+  createRecoveryChallenge,
+  createMasterEmailRecoveryChallenge
 } from "@/lib/crm/recovery-store";
 
 export const runtime = "nodejs";
@@ -57,9 +58,28 @@ export async function POST(request: NextRequest) {
 
     const body = await request.json();
     const scope = body.scope === "master" ? "master" : "client";
+    const channel = body.channel === "email" ? "email" : "whatsapp";
     const email = typeof body.email === "string" ? body.email.trim().toLowerCase() : "";
 
     if (scope === "master") {
+      if (channel === "email") {
+        const emailChallenge = await createMasterEmailRecoveryChallenge();
+        if (!emailChallenge.success) {
+          const msg =
+            emailChallenge.error === "resend_not_configured"
+              ? "Envio de e-mail (Resend) não está configurado no servidor no momento."
+              : "Não foi possível enviar o código para o e-mail oficial do Master agora. Tente novamente ou use o WhatsApp.";
+          return privateJson({ error: emailChallenge.error || "email_challenge_failed", message: msg }, 503);
+        }
+        return privateJson({
+          ok: true,
+          channel: "email",
+          challengeId: emailChallenge.challengeId,
+          maskedPhone: emailChallenge.maskedEmail,
+          message: `Código de segurança de 6 dígitos enviado para o e-mail oficial ${emailChallenge.maskedEmail}.`
+        });
+      }
+
       const masterConfig = await getMasterRecoveryPhoneConfig();
       if (!masterConfig.phone) {
         return privateJson({

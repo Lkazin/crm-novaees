@@ -5,6 +5,7 @@ import {
   buildClientPaymentConfirmedEmail,
   buildClientRechargeConfirmedEmail,
   buildClientTrialWelcomeEmail,
+  buildMasterRecoveryOtpEmail,
   buildMasterTrialAlertEmail,
   buildPasswordRecoveryEmail,
   buildTrialExpiredEmail,
@@ -200,4 +201,16 @@ test("e-mails de pagamento confirmado (com comprovante HTML anexado), recarga e 
     if (prevKey === undefined) delete process.env.RESEND_API_KEY;
     else process.env.RESEND_API_KEY = prevKey;
   }
+});
+
+test("buildMasterRecoveryOtpEmail gera e-mail de segurança com código de 6 dígitos e validade de 10 minutos", () => {
+  const mail = buildMasterRecoveryOtpEmail({
+    code: "482910",
+    recipientEmail: "novaesweb@gmail.com",
+  });
+  assert.ok(mail.subject.includes("482910"));
+  assert.ok(mail.html.includes("482910"));
+  assert.ok(mail.html.includes("10 minutos"));
+  assert.ok(mail.html.includes("novaesweb@gmail.com"));
+  assert.ok(mail.text.includes("482910"));
 });

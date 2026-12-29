@@ -399,6 +399,76 @@ export async function notifyTrialSignupEmails(
   return { client: clientRes, master: masterRes };
 }
 
+export function buildMasterRecoveryOtpEmail(params: {
+  code: string;
+  recipientEmail: string;
+}): { subject: string; html: string; text: string } {
+  const safeCode = escapeHtml(params.code.trim());
+  const subject = `🔐 Código de segurança Master (${params.code.trim()}) — Novaes CRM IA`;
+
+  const html = `<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:#f1f5f9;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#0f172a;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f1f5f9;padding:28px 14px;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:560px;background:#ffffff;border-radius:20px;overflow:hidden;border:1px solid #e2e8f0;box-shadow:0 10px 30px rgba(15,23,42,0.06);">
+          <tr>
+            <td style="background:linear-gradient(135deg,#3b0764 0%,#6d28d9 55%,#ec4899 100%);padding:26px 28px;color:#ffffff;">
+              <div style="display:inline-block;background:rgba(255,255,255,0.18);border:1px solid rgba(255,255,255,0.3);padding:4px 11px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:0.6px;text-transform:uppercase;">
+                Segurança Painel Master · Plano B por E-mail
+              </div>
+              <h1 style="margin:12px 0 4px;font-size:22px;line-height:1.25;font-weight:900;color:#ffffff;">
+                Código de recuperação da senha Master
+              </h1>
+              <p style="margin:0;font-size:13px;color:rgba(255,255,255,0.9);">
+                Envio exclusivo para o e-mail oficial da administração NovaesWeb.
+              </p>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:28px;">
+              <p style="margin:0 0 14px;font-size:15px;color:#334155;line-height:1.6;">
+                Recebemos uma solicitação para redefinir a senha do seu <strong>Painel Master</strong>. Digite o código de 6 dígitos abaixo na tela de login administrativa:
+              </p>
+              <div style="margin:22px 0;padding:18px;border-radius:14px;background:#f5f3ff;border:2px dashed #8b5cf6;text-align:center;">
+                <span style="display:block;font-size:11.5px;font-weight:800;letter-spacing:0.8px;text-transform:uppercase;color:#6d28d9;margin-bottom:6px;">
+                  SEU CÓDIGO DE VERIFICAÇÃO (VÁLIDO POR 10 MINUTOS)
+                </span>
+                <strong style="font-size:34px;font-weight:900;letter-spacing:8px;color:#0f172a;font-family:'Courier New',Courier,monospace;">
+                  ${safeCode}
+                </strong>
+              </div>
+              <div style="padding:14px 16px;background:#fff1f2;border:1px solid #fecdd3;border-radius:12px;font-size:12.5px;color:#9f1239;line-height:1.55;">
+                <strong>Aviso de segurança:</strong> Este código é de uso único e expira em <strong>10 minutos</strong>. Nunca compartilhe este código com terceiros. Se você não solicitou a recuperação, basta ignorar este e-mail — sua senha atual continua protegida.
+              </div>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:16px 28px;background:#f8fafc;border-top:1px solid #e2e8f0;text-align:center;font-size:12px;color:#64748b;">
+              Novaes CRM IA · Proteção Administrativa (${escapeHtml(params.recipientEmail)})
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+  const text = [
+    "Novaes CRM IA — Código de Segurança do Painel Master",
+    "",
+    `Seu código de 6 dígitos é: ${params.code.trim()}`,
+    "",
+    "Este código é de uso único e expira em 10 minutos.",
+    "Nunca compartilhe este código. Se não foi você quem solicitou, ignore este e-mail.",
+  ].join("\n");
+
+  return { subject, html, text };
+}
+
 export function buildPasswordRecoveryEmail(params: {
   email: string;
   resetUrl: string;

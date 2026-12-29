@@ -5,6 +5,7 @@ import { supabaseSettings } from "./supabase-server";
 import { resolveMasterOwnTenant } from "./master-own-tenant";
 import { saveMasterPassword, resetLoginAttempts, timingSafeMatch } from "./master-auth";
 import { normalizeLocalServiceUrl } from "@/lib/runtime-url";
+import { buildMasterRecoveryOtpEmail, resolveResendConfig, sendResendEmail } from "./resend-email";
 
 // Types
 export interface RecoveryChallenge {
@@ -393,6 +394,91 @@ export async function createRecoveryChallenge(
     success: true,
     challengeId,
     maskedPhone: maskPhone(normalized)
+  };
+}
+
+function maskRecoveryEmail(email: string): string {
+  const clean = String(email || "").trim().toLowerCase();
+  const [local, domain] = clean.split("@");
+  if (!local || !domain) return "***";
+  if (local.length <= 2) return `${local[0] || "*"}***@${domain}`;
+  return `${local.slice(0, 2)}***${local.slice(-1)}@${domain}`;
+}
+
+/**
+ * Plan B for Master Admin password recovery: sends a 6-digit cryptographic OTP
+ * strictly to the configured official Master email (MASTER_NOTIFICATION_EMAIL / novaesweb@gmail.com)
+ * via Resend, reusing the exact same Redis challenge & single-use reset ticket store.
+ */
+export async function createMasterEmailRecoveryChallenge(): Promise<{
+  success: boolean;
+  challengeId: string;
+  maskedEmail: string;
+  error?: string;
+}> {
+  const { apiKey, masterEmail } = resolveResendConfig();
+  const cleanEmail = String(masterEmail || "").trim().toLowerCase();
+  if (!cleanEmail || !cleanEmail.includes("@")) {
+    return { success: false, challengeId: "", maskedEmail: "", error: "master_email_not_configured" };
+  }
+
+  const shouldDispatch = !process.env.SKIP_EMAIL_DISPATCH && process.env.NODE_ENV !== "test" && !process.env.CI;
+  if (shouldDispatch && !apiKey) {
+    return { success: false, challengeId: "", maskedEmail: maskRecoveryEmail(cleanEmail), error: "resend_not_configured" };
+  }
+
+  const challengeId = crypto.randomUUID();
+  const code = generateSecureOtp();
+  const now = Date.now();
+  const expiresAt = now + 10 * 60 * 1000;
+
+  const challenge: RecoveryChallenge = {
+    id: challengeId,
+    scope: "master",
+    identifier: "master",
+    phone: `email:${cleanEmail}`,
+    code,
+    attemptsRemaining: 3,
+    expiresAt,
+    createdAt: now,
+  };
+
+  inMemoryChallenges.set(challengeId, challenge);
+  try {
+    const redis = getRedis();
+    if (redis && redis.status !== "end") {
+      await redis.set(`crm:rec_challenge:${challengeId}`, JSON.stringify(challenge), "EX", 600);
+    }
+  } catch {}
+
+  if (shouldDispatch) {
+    const mail = buildMasterRecoveryOtpEmail({ code, recipientEmail: cleanEmail });
+    const sent = await sendResendEmail({
+      to: cleanEmail,
+      subject: mail.subject,
+      html: mail.html,
+      text: mail.text,
+    });
+    if (!sent.ok) {
+      inMemoryChallenges.delete(challengeId);
+      try {
+        const redis = getRedis();
+        if (redis && redis.status !== "end") await redis.del(`crm:rec_challenge:${challengeId}`);
+      } catch {}
+      console.warn(`[master-email-otp] Resend dispatch failed: ${sent.error}`);
+      return {
+        success: false,
+        challengeId: "",
+        maskedEmail: maskRecoveryEmail(cleanEmail),
+        error: sent.error || "resend_delivery_failed",
+      };
+    }
+  }
+
+  return {
+    success: true,
+    challengeId,
+    maskedEmail: maskRecoveryEmail(cleanEmail),
   };
 }
 

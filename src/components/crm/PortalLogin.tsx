@@ -193,8 +193,9 @@ export default function PortalLogin({ scope }: { scope: "master" | "client" }) {
     }
   }
 
-  async function handleRequestWhatsappOtp() {
+  async function handleRequestWhatsappOtp(channelOverride?: "whatsapp" | "email") {
     if (recoveryLoading) return;
+    const activeChannel = channelOverride || recoveryMethod;
     setRecoveryLoading(true);
     setError("");
     setNotice("");
@@ -203,7 +204,7 @@ export default function PortalLogin({ scope }: { scope: "master" | "client" }) {
         method: "POST",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ scope, email: email.trim() })
+        body: JSON.stringify({ scope, channel: activeChannel, email: email.trim() })
       });
       const data = await res.json();
       if (!res.ok) {
@@ -213,7 +214,12 @@ export default function PortalLogin({ scope }: { scope: "master" | "client" }) {
       setRecoveryMaskedPhone(data.maskedPhone || "");
       setRecoveryStep(2);
       setResendCooldown(30);
-      setNotice(data.message || `Código enviado para seu WhatsApp ${data.maskedPhone}.`);
+      setNotice(
+        data.message ||
+          (activeChannel === "email"
+            ? `Código enviado para o e-mail oficial ${data.maskedPhone}.`
+            : `Código enviado para seu WhatsApp ${data.maskedPhone}.`)
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : "Falha ao solicitar código.");
     } finally {
@@ -518,7 +524,9 @@ export default function PortalLogin({ scope }: { scope: "master" | "client" }) {
 
             <p className={styles.intro}>
               {recover
-                ? "Informe o e-mail cadastrado para receber as instruções de recuperação."
+                ? master
+                  ? "Escolha receber o código de 6 dígitos no seu WhatsApp oficial ou no e-mail oficial do Master (Plano B via Resend)."
+                  : "Escolha recuperar sua senha com código no WhatsApp ou link seguro por E-mail."
                 : master
                   ? "Entre com as credenciais de superadministrador para gerenciar toda a plataforma e as empresas integradas."
                   : "Entre com o e-mail e a senha fornecidos para gerenciar o WhatsApp e os atendimentos da sua empresa."}
@@ -535,7 +543,7 @@ export default function PortalLogin({ scope }: { scope: "master" | "client" }) {
                 <div style={{ display: "flex", gap: "8px", marginBottom: "1.2rem" }}>
                   <button
                     type="button"
-                    onClick={() => { setRecoveryMethod("whatsapp"); setError(""); setNotice(""); }}
+                    onClick={() => { setRecoveryMethod("whatsapp"); setRecoveryStep(1); setOtpCode(""); setError(""); setNotice(""); }}
                     style={{
                       flex: 1, padding: "9px 12px", borderRadius: "10px", border: "1px solid",
                       borderColor: recoveryMethod === "whatsapp" ? "#ec4899" : "rgba(255,255,255,0.1)",
@@ -548,7 +556,7 @@ export default function PortalLogin({ scope }: { scope: "master" | "client" }) {
                   </button>
                   <button
                     type="button"
-                    onClick={() => { setRecoveryMethod("email"); setError(""); setNotice(""); }}
+                    onClick={() => { setRecoveryMethod("email"); setRecoveryStep(1); setOtpCode(""); setError(""); setNotice(""); }}
                     style={{
                       flex: 1, padding: "9px 12px", borderRadius: "10px", border: "1px solid",
                       borderColor: recoveryMethod === "email" ? "#a855f7" : "rgba(255,255,255,0.1)",
@@ -557,18 +565,20 @@ export default function PortalLogin({ scope }: { scope: "master" | "client" }) {
                       fontWeight: 700, fontSize: "12px", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: "6px"
                     }}
                   >
-                    <Mail size={15} color={recoveryMethod === "email" ? "#a855f7" : "#94a3b8"} /> Por E-mail
+                    <Mail size={15} color={recoveryMethod === "email" ? "#a855f7" : "#94a3b8"} /> {master ? "Por E-mail (Plano B)" : "Por E-mail"}
                   </button>
                 </div>
 
-                {recoveryMethod === "whatsapp" ? (
+                {recoveryMethod === "whatsapp" || master ? (
                   <>
                     {recoveryStep === 1 && (
-                      <form onSubmit={e => { e.preventDefault(); void handleRequestWhatsappOtp(); }}>
+                      <form onSubmit={e => { e.preventDefault(); void handleRequestWhatsappOtp(recoveryMethod); }}>
                         <div style={{ marginBottom: "1rem" }}>
                           <p style={{ fontSize: "13px", color: "#cbd5e1", margin: "0 0 10px", lineHeight: "1.5" }}>
                             {master
-                              ? "O código de segurança será enviado para o WhatsApp de recuperação cadastrado da administração Master."
+                              ? recoveryMethod === "email"
+                                ? "Plano B seguro: enviaremos um código de 6 dígitos exclusivamente para o e-mail oficial do Master (novaesweb@gmail.com) via Resend — ideal caso o WhatsApp esteja desconectado."
+                                : "O código de segurança será enviado para o WhatsApp de recuperação cadastrado da administração Master."
                               : "Informe o e-mail da sua conta para enviarmos o código de recuperação ao seu WhatsApp verificado."}
                           </p>
 
@@ -601,7 +611,11 @@ export default function PortalLogin({ scope }: { scope: "master" | "client" }) {
                             </>
                           ) : (
                             <>
-                              <span>📱 Enviar Código no WhatsApp</span>
+                              <span>
+                                {master && recoveryMethod === "email"
+                                  ? "📧 Enviar Código no E-mail Oficial"
+                                  : "📱 Enviar Código no WhatsApp"}
+                              </span>
                               <ArrowRight size={19} />
                             </>
                           )}
@@ -613,7 +627,8 @@ export default function PortalLogin({ scope }: { scope: "master" | "client" }) {
                       <form onSubmit={e => void handleVerifyWhatsappOtp(e)}>
                         <div style={{ textAlign: "center", marginBottom: "0.85rem" }}>
                           <span style={{ fontSize: "0.88rem", color: "#f472b6", fontWeight: 700, display: "inline-flex", alignItems: "center", gap: "0.35rem" }}>
-                            <Smartphone size={17} /> Código enviado para {recoveryMaskedPhone || "seu WhatsApp"}
+                            {master && recoveryMethod === "email" ? <Mail size={17} /> : <Smartphone size={17} />} Código enviado para{" "}
+                            {recoveryMaskedPhone || (master && recoveryMethod === "email" ? "o e-mail oficial" : "seu WhatsApp")}
                           </span>
                           <p style={{ fontSize: "0.8rem", color: "#94a3b8", margin: "0.25rem 0 0" }}>
                             Digite o código de 6 dígitos que você recebeu (válido por 10 minutos).
@@ -659,13 +674,15 @@ export default function PortalLogin({ scope }: { scope: "master" | "client" }) {
                           className={styles.back}
                           disabled={recoveryLoading || resendCooldown > 0}
                           style={{ marginTop: "10px", width: "100%", opacity: recoveryLoading || resendCooldown > 0 ? 0.65 : 1 }}
-                          onClick={() => void handleRequestWhatsappOtp()}
+                          onClick={() => void handleRequestWhatsappOtp(recoveryMethod)}
                         >
                           {recoveryLoading
                             ? "Reenviando código..."
                             : resendCooldown > 0
                               ? `Enviar novamente (${resendCooldown}s)`
-                              : "📱 Enviar código novamente no WhatsApp"}
+                              : master && recoveryMethod === "email"
+                                ? "📧 Enviar código novamente no E-mail"
+                                : "📱 Enviar código novamente no WhatsApp"}
                         </button>
 
                         <button
