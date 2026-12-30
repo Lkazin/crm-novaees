@@ -14,6 +14,8 @@ export type StoredTenantPlan = Record<string, unknown> & {
   contractedPlan?: ContractedSnapshot;
   pendingPlanUpdate?: PendingPlanUpdate;
   monthlyQuotaUsed?: Record<string, number>;
+  billingExempt?: boolean;
+  isSiteOnly?: boolean;
 };
 
 export const DEFAULT_AUTOCLOSE_MESSAGE =
@@ -32,6 +34,9 @@ export type AutoCloseSettings = {
 };
 
 export type StoredTenantConfig = Record<string, unknown> & {
+  accountType?: "standard" | "site_only";
+  siteIntegrationId?: string;
+  siteCode?: string;
   plan?: StoredTenantPlan;
   suspension?: { isSuspended?: boolean; publicReason?: string; internalNote?: string; updatedAt?: string; actor?: string };
   usageCounters?: { trialUsed?: number; monthly?: Record<string, number> };

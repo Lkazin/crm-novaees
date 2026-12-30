@@ -25,6 +25,7 @@ import {
   isOptOutMessageText,
   recordTenantBroadcastOptOutByInstance
 } from "@/lib/crm/whatsapp-broadcast";
+import { isSiteOnlyTenant } from "@/lib/crm/site-integrations";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -273,6 +274,11 @@ export async function POST(request: NextRequest) {
         return json({ status: "ignored", reason: "connection_event_handled" });
       }
       if (ev === "MESSAGES_DELETE" || ev === "CHATS_DELETE") {
+        const inst = String(payloadRec.instance ?? payloadRec.instanceName ?? "").trim();
+        const ch = inst ? await resolveChannelForInstance(inst).catch(() => null) : null;
+        if (ch?.tenant_id && (await isSiteOnlyTenant(ch.tenant_id).catch(() => false))) {
+          return json({ status: "ignored", reason: "site_only_privacy_guard" });
+        }
         await handleWhatsAppDeleteEvent(ev, payloadRec);
         return json({ status: "ignored", reason: "delete_event_synced" });
       }
@@ -283,6 +289,9 @@ export async function POST(request: NextRequest) {
         if (inst && supaUrl && supaKey) {
           const ch = await resolveChannelForInstance(inst).catch(() => null);
           if (ch?.tenant_id) {
+            if (await isSiteOnlyTenant(ch.tenant_id).catch(() => false)) {
+              return json({ status: "ignored", reason: "site_only_privacy_guard" });
+            }
             await handleWhatsAppMessageUpdate(supaUrl, supaKey, ch.tenant_id, payloadRec, inst);
           }
         }
@@ -292,9 +301,17 @@ export async function POST(request: NextRequest) {
         const rawData = payloadRec.data && typeof payloadRec.data === "object" && !Array.isArray(payloadRec.data)
           ? (payloadRec.data as Record<string, unknown>)
           : null;
+        const inst = String(payloadRec.instance ?? payloadRec.instanceName ?? rawData?.instance ?? "").trim();
+        if (inst && typeof resolveChannelForInstance === "function") {
+          try {
+            const chSiteCheck = await resolveChannelForInstance(inst);
+            if (chSiteCheck?.tenant_id && (await isSiteOnlyTenant(chSiteCheck.tenant_id))) {
+              return json({ status: "ignored", reason: "site_only_privacy_guard" });
+            }
+          } catch {}
+        }
         const keyObj = rawData?.key && typeof rawData.key === "object" ? (rawData.key as Record<string, unknown>) : null;
         if (keyObj?.fromMe === true) {
-          const inst = String(payloadRec.instance ?? payloadRec.instanceName ?? rawData?.instance ?? "").trim();
           const supaUrl = process.env.CRM_SUPABASE_URL?.trim().replace(/\/$/, "");
           const supaKey = process.env.CRM_SUPABASE_SERVICE_ROLE_KEY?.trim();
           if (inst && supaUrl && supaKey) {

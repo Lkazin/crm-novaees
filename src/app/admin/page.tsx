@@ -26,6 +26,7 @@ import { PlansSection } from "@/components/crm/admin/PlansSection";
 import { ReceiptsAndPaymentsSection, downloadHtmlFile, openPrintableHtml } from "@/components/crm/admin/ReceiptsAndPaymentsSection";
 import { UrlsDirectorySection } from "@/components/crm/admin/UrlsDirectorySection";
 import { MarketingUpdatesSection } from "@/components/crm/admin/MarketingUpdatesSection";
+import { SiteIntegrationsSection } from "@/components/crm/admin/SiteIntegrationsSection";
 import { WhatsappBroadcastSection } from "@/components/crm/WhatsappBroadcastSection";
 import {
   summarizeClientPayments,
@@ -44,9 +45,10 @@ const ClientWorkspace = dynamic(() => import("@/components/crm/ClientWorkspace")
 });
 
 type CrmTab = "whatsapp" | "conhecimento" | "artigos" | "simulador" | "horarios" | "atendimentos" | "funil" | "disparos" | "equipe" | "relatorios" | "contatos" | "plano" | "financeiro" | "seguranca";
-type MasterSection = "customers" | "clients" | "plans" | "kpis" | "receipts" | "providers" | "crm" | "disparos" | "novidades" | "recharges" | "security" | "urls" | "users";
+type MasterSection = "customers" | "clients" | "site_integrations" | "plans" | "kpis" | "receipts" | "providers" | "crm" | "disparos" | "novidades" | "recharges" | "security" | "urls" | "users";
 const MASTER_SECTIONS: Record<MasterSection, { title: string; description: string }> = {
   clients: { title: "Empresas & Clientes", description: "Gerencie empresas/lojas, clientes responsáveis e logins de acesso em um só lugar." },
+  site_integrations: { title: "Integração de Lojas", description: "Prompts prontos passo a passo para conectar novos sites ao WhatsApp e fila de aprovação automática de Empresas de Site." },
   customers: { title: "Empresas & Clientes", description: "Cadastre, edite e consulte os dados comerciais dos clientes responsáveis." },
   users: { title: "Empresas & Clientes", description: "Crie e gerencie logins de acesso, senhas e permissões vinculados às empresas." },
   plans: { title: "Planos & Níveis de IA", description: "Planos estruturais (Essencial, Profissional e Empresarial), níveis de inteligência da IA, mensalidade e recursos." },
@@ -188,6 +190,10 @@ type Client = {
   operatorsCount?: number;
   maxOperators?: number;
   isMasterOwnTenant?: boolean;
+  isSiteOnly?: boolean;
+  accountType?: "standard" | "site_only";
+  siteCode?: string | null;
+  siteIntegrationId?: string | null;
   plan: {
     planId?: string;
     name: string;
@@ -869,7 +875,7 @@ export default function AdminCRM() {
   const [searchTerm, setSearchTerm] = useState("");
   const deferredSearchTerm = useDeferredValue(searchTerm);
   const [filterStatus, setFilterStatus] = useState<
-    "all" | "site_signup" | "trial_active" | "trial_expired" | "paid_clients" | "active" | "overdue" | "suspended"
+    "all" | "site_signup" | "site_only" | "trial_active" | "trial_expired" | "paid_clients" | "active" | "overdue" | "suspended"
   >("all");
   const [filterPlan, setFilterPlan] = useState<string>("all");
   const [currentNav, setCurrentNav] = useState<MasterSection>("clients");
@@ -1542,6 +1548,9 @@ export default function AdminCRM() {
       if (filterStatus === "site_signup") {
         return c.signupSource === "self_service_trial" || (c.businessDetails as Record<string, string> | undefined)?.signupSource === "self_service_trial";
       }
+      if (filterStatus === "site_only") {
+        return Boolean(c.isSiteOnly || c.accountType === "site_only" || c.plan?.planId === "site-integration-only");
+      }
       if (filterStatus === "trial_active") {
         return Boolean(c.plan.isTrial) && c.plan.trialStatus !== "expired" && c.plan.trialStatus !== "quota_exhausted";
       }
@@ -1549,6 +1558,7 @@ export default function AdminCRM() {
         return Boolean(c.plan.isTrial) && (c.plan.trialStatus === "expired" || c.plan.trialStatus === "quota_exhausted");
       }
       if (filterStatus === "paid_clients") {
+        if (c.isSiteOnly || c.accountType === "site_only" || c.plan?.planId === "site-integration-only") return false;
         const hasAsaasPaid = (c.asaasBilling?.invoices || []).some(inv => inv.status === "RECEIVED" || inv.status === "CONFIRMED");
         const hasManualPaid = (c.paymentHistory || []).length > 0;
         return (!c.plan.isTrial && c.plan.status === "paid" && !c.isMasterOwnTenant) || hasAsaasPaid || hasManualPaid;
@@ -2864,6 +2874,17 @@ export default function AdminCRM() {
 
           <button
             type="button"
+            className={`nw-nav-button ${currentNav === "site_integrations" ? "active" : ""}`}
+            aria-current={currentNav === "site_integrations" ? "page" : undefined}
+            title="Integração de Lojas (Prompts passo a passo e aprovação de sites)"
+            onClick={() => navigateSection("site_integrations")}
+          >
+            <Layers size={17}/>
+            <span>Integração de Lojas</span>
+          </button>
+
+          <button
+            type="button"
             className={`nw-nav-button ${currentNav === "novidades" ? "active" : ""}`}
             aria-current={currentNav === "novidades" ? "page" : undefined}
             title="Novidades & Atualizações (E-mail Resend + WhatsApp somente para autorizados LGPD)"
@@ -3240,6 +3261,15 @@ export default function AdminCRM() {
             mode="master"
             onNotice={(msg) => setNotice(msg)}
             onError={(msg) => setError(msg)}
+          />
+        )}
+        {currentNav === "site_integrations" && (
+          <SiteIntegrationsSection
+            onNotice={(msg) => setNotice(msg)}
+            onError={(msg) => setError(msg)}
+            onTenantCreated={() => {
+              void fetchClients();
+            }}
           />
         )}
         {currentNav === "novidades" && (
@@ -4547,6 +4577,14 @@ export default function AdminCRM() {
                 </button>
                 <button
                   type="button"
+                  className={`op-filter-chip ${filterStatus === "site_only" ? "active" : ""}`}
+                  onClick={() => setFilterStatus("site_only")}
+                  style={{borderColor: filterStatus === "site_only" ? "#0284c7" : undefined}}
+                >
+                  🛍️ Empresas de Site ({clients.filter(c => Boolean(c.isSiteOnly || c.accountType === "site_only" || c.plan?.planId === "site-integration-only")).length})
+                </button>
+                <button
+                  type="button"
                   className={`op-filter-chip ${filterStatus === "trial_active" ? "active" : ""}`}
                   onClick={() => setFilterStatus("trial_active")}
                   style={{borderColor: filterStatus === "trial_active" ? "#9333ea" : undefined}}
@@ -4694,6 +4732,16 @@ export default function AdminCRM() {
                         <div>
                           <div style={{display: "flex", alignItems: "center", gap: "8px", flexWrap: "wrap"}}>
                             <strong style={{fontSize: "17px", color: "#0f172a"}}>{client.name}</strong>
+                            {(client.isSiteOnly || client.accountType === "site_only" || client.plan?.planId === "site-integration-only") && (
+                              <span style={{
+                                background: "#e0f2fe",
+                                color: "#0369a1",
+                                border: "1px solid #bae6fd",
+                                padding: "2px 8px", borderRadius: "6px", fontSize: "11px", fontWeight: 800
+                              }}>
+                                🛍️ EMPRESA DE SITE{client.siteCode ? ` (${client.siteCode})` : ""} • SEM PLANO
+                              </span>
+                            )}
                             {(client.signupSource === "self_service_trial" || (client.businessDetails as Record<string, string> | undefined)?.signupSource === "self_service_trial") && (
                               <span style={{
                                 background: "#f5f3ff",

@@ -735,6 +735,10 @@ export async function replaceTenantPlan(tenantId: string, plan: Record<string, u
   if (!result.ok) throw new Error(`tenant_plan_write_failed:${result.status}`);
   const saved = await result.json() as Record<string, unknown>;
   if (!saved || typeof saved !== "object" || !saved.plan) throw new Error("tenant_plan_write_unconfirmed");
+  const redis = await ensureRedisReady().catch(() => null);
+  if (redis) {
+    await redis.del(`crm:tenant:account_type:${tenantId}`).catch(() => {});
+  }
 }
 
 export async function enforceTenantOperatorLimit(tenantId: string, limit: number, url?: string, serviceKey?: string): Promise<void> {
@@ -1655,6 +1659,41 @@ export async function getEffectiveTenantPlan(
   }
   if (typeof rawTenantPlan.internalSuspensionNote === "string" && rawTenantPlan.internalSuspensionNote.trim()) {
     internalSuspensionNote = rawTenantPlan.internalSuspensionNote.trim();
+  }
+
+  const hasStandardPlan = Boolean(
+    typeof rawTenantPlan.planId === "string" &&
+      rawTenantPlan.planId.trim() !== "" &&
+      rawTenantPlan.planId !== "site-integration-only" &&
+      rawTenantPlan.isSiteOnly !== true
+  );
+  const isSiteOnlyTenantPlan =
+    !hasStandardPlan &&
+    (parsedRoot.accountType === "site_only" ||
+      rawTenantPlan.isSiteOnly === true ||
+      rawTenantPlan.planId === "site-integration-only");
+
+  if (isSiteOnlyTenantPlan) {
+    return {
+      tenantId,
+      planId: "site-integration-only",
+      planName: "Empresa de Site (Sem Plano)",
+      price: "0,00",
+      quotaLimit: 0,
+      maxOperators: 0,
+      maxWhatsappConnections: 1,
+      allowedFeatures: [],
+      dueDate: "2099-12-31",
+      status: "paid",
+      autoBlock: false,
+      isOverdue: false,
+      isSuspended,
+      suspensionReason: isSuspended ? suspensionReason : undefined,
+      publicSuspensionReason,
+      internalSuspensionNote,
+      hasCustomOverride: false,
+      isTrial: false,
+    };
   }
 
   const now = new Date();

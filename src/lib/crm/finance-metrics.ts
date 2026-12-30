@@ -36,6 +36,8 @@ export type FinanceClient = {
   status: string;
   created_at: string;
   isMasterOwnTenant?: boolean;
+  isSiteOnly?: boolean;
+  accountType?: "standard" | "site_only";
   suspension?: { isSuspended?: boolean };
   paymentHistory?: FinancePayment[];
   plan: {
@@ -305,7 +307,9 @@ export function computeFinanceMetrics(input: {
   const now = input.now ?? new Date();
   const today = startOfDay(now);
   const { from, to } = input.filters;
-  const base = input.clients.filter(c => !c.isMasterOwnTenant);
+  const base = input.clients.filter(
+    c => !c.isMasterOwnTenant && !c.isSiteOnly && c.accountType !== "site_only" && c.plan?.planId !== "site-integration-only"
+  );
 
   const classified = base.map(c => ({ c, cls: classifyClient(c, now) }));
   const scoped = classified.filter(({ c, cls }) => {

@@ -128,6 +128,9 @@ export async function GET(request: NextRequest) {
       let privateAccessSlug = "";
       let termsAcceptance: Record<string, unknown> | null = null;
       let storeInfo = "";
+      let accountType: "standard" | "site_only" = "standard";
+      let siteCode = "";
+      let siteIntegrationId = "";
       let businessDetails: Record<string, string> = {
         customerId: "",
         ownerName: "",
@@ -168,6 +171,15 @@ export async function GET(request: NextRequest) {
           if (typeof parsed.storeInfo === "string") {
             storeInfo = parsed.storeInfo;
           }
+          if (parsed.accountType === "site_only") {
+            accountType = "site_only";
+          }
+          if (typeof parsed.siteCode === "string") {
+            siteCode = parsed.siteCode;
+          }
+          if (typeof parsed.siteIntegrationId === "string") {
+            siteIntegrationId = parsed.siteIntegrationId;
+          }
           if (parsed.businessDetails && typeof parsed.businessDetails === "object") {
             businessDetails = { ...businessDetails, ...parsed.businessDetails };
           }
@@ -202,12 +214,26 @@ export async function GET(request: NextRequest) {
 
       const resolvedEmail = primaryUser?.email || businessDetails.ownerEmail || "—";
 
+      const isSiteOnly =
+        plan.planId === "site-integration-only" ||
+        plan.isSiteOnly === true ||
+        (accountType === "site_only" && (!plan.planId || plan.planId === "site-integration-only"));
+      if (!isSiteOnly) {
+        accountType = "standard";
+      } else {
+        accountType = "site_only";
+      }
+
       clients.push({
         id: t.id,
         name: t.name,
         status: t.status,
         isNovaesOwn,
         isMasterOwnTenant:isNovaesOwn,
+        accountType,
+        isSiteOnly,
+        siteCode: siteCode || null,
+        siteIntegrationId: siteIntegrationId || null,
         email: resolvedEmail,
         userId: primaryMemb?.user_id ?? null,
         customerId: businessDetails.customerId || null,

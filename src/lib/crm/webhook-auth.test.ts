@@ -14,9 +14,10 @@ function handler() {
   "@/lib/agent/processor":{processWebhook:async()=>({status:"ignored"})},
   "@/lib/agent/parse":{parseIncoming:()=>null},
   "@/lib/agent/media":{resolveIncomingMediaMessage:async()=>null},
-  "@/lib/crm/inbox":{}, "@/lib/crm/supabase-ingest":{}, "@/lib/crm/outbound-guard":{},
+  "@/lib/crm/inbox":{}, "@/lib/crm/supabase-ingest":{resolveChannelForInstance:async()=>null}, "@/lib/crm/outbound-guard":{},
   "@/lib/crm/plans":{}, "@/lib/crm/whatsapp-slots":{}, "@/lib/crm/chat-sync":{}, "@/lib/crm/whatsapp-lid":{},
   "@/lib/crm/whatsapp-broadcast":{isOptOutMessageText:()=>false,recordTenantBroadcastOptOutByInstance:async()=>false},
+  "@/lib/crm/site-integrations":{isSiteOnlyTenant:async()=>false},
  };
  const fixtureModule={exports:{} as {POST:(r:NextRequest)=>Promise<Response>}};
  const code=ts.transpileModule(fs.readFileSync("src/app/api/evolution/webhook/route.ts","utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText;
