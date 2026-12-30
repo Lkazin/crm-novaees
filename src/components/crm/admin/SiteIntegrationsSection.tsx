@@ -185,6 +185,27 @@ export function SiteIntegrationsSection({
     void loadData();
   }, [loadData]);
 
+  // Auto-poll connection state every 4s while inline QR modal is open
+  useEffect(() => {
+    if (!inlineQr || inlineQr.loading || inlineQr.connected || inlineQr.error) return;
+    const timer = setInterval(async () => {
+      try {
+        const res = await fetch(
+          `/api/crm/whatsapp/status?instance=${encodeURIComponent(inlineQr.instanceName)}&tenantId=${encodeURIComponent(inlineQr.tenantId)}`,
+          { cache: "no-store" }
+        );
+        if (!res.ok) return;
+        const data = await res.json().catch(() => ({}));
+        if (data.connected || data.state === "open") {
+          setInlineQr((prev) => (prev ? { ...prev, connected: true, qrCode: null } : null));
+          onNotice(`WhatsApp da loja ${inlineQr.storeName} conectado com sucesso!`);
+          void loadData();
+        }
+      } catch {}
+    }, 4000);
+    return () => clearInterval(timer);
+  }, [inlineQr, loadData, onNotice]);
+
   const prompts = useMemo(
     () =>
       buildStoreIntegrationPrompts({

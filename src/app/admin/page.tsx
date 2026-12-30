@@ -4769,7 +4769,7 @@ export default function AdminCRM() {
                             }}>
                               {isBlocked ? "SUSPENSO / BLOQUEADO" : isOverdue ? "PAGAMENTO PENDENTE" : "ATIVO"}
                             </span>
-                            {!client.isMasterOwnTenant && client.hasLogin === false && (
+                            {!client.isMasterOwnTenant && !client.isSiteOnly && client.accountType !== "site_only" && client.plan?.planId !== "site-integration-only" && client.hasLogin === false && (
                               <span style={{
                                 background: "rgba(168,85,247,0.2)",
                                 color: "#7c3aed",
@@ -4812,22 +4812,33 @@ export default function AdminCRM() {
                           <div style={{display: "flex", alignItems: "center", gap: "12px", marginTop: "6px", fontSize: "12px", color: "#b3a9c7", flexWrap: "wrap"}}>
                             <span style={{display: "flex", alignItems: "center", gap: "4px"}}>
                               <Smartphone size={13} color={client.whatsappStatus === "connected" ? "#00db8c" : "#8e87a2"}/>
-                              WhatsApp: <strong>{client.connectedWhatsappCount ?? (client.whatsappStatus === "connected" ? 1 : 0)}/{client.maxWhatsappConnections ?? client.plan.maxWhatsappConnections ?? 1}</strong> (de 5 espaços)
+                              WhatsApp: <strong>{client.connectedWhatsappCount ?? (client.whatsappStatus === "connected" ? 1 : 0)}/{client.maxWhatsappConnections ?? client.plan.maxWhatsappConnections ?? 1}</strong>
                             </span>
-                            <span>•</span>
-                            <span style={{display: "flex", alignItems: "center", gap: "4px"}}>
-                              <Users size={13} color="#7c3aed"/>
-                              Operadores: <strong>{client.operatorsCount ?? 1}/{client.maxOperators ?? client.plan.maxOperators ?? 1}</strong>
-                            </span>
-                            <span>•</span>
-                            <span style={{display: "flex", alignItems: "center", gap: "4px"}}>
-                              <Bot size={13} color="#7c3aed"/>
-                              Consumo IA: <strong>{client.plan.quotaUsed ?? 0}/{client.plan.customQuotaOverride || client.plan.quotaLimit || 200}</strong>
-                            </span>
-                            <span>•</span>
-                            <span style={{display: "flex", alignItems: "center", gap: "4px"}}>
-                              <Calendar size={13}/> Vence em: {client.plan.dueDate}
-                            </span>
+                            {(client.isSiteOnly || client.accountType === "site_only" || client.plan?.planId === "site-integration-only") ? (
+                              <>
+                                <span>•</span>
+                                <span style={{color: "#0369a1", fontWeight: 700}}>
+                                  Sem plano e sem cobrança • Somente avisos de pedido no WhatsApp (IA desligada)
+                                </span>
+                              </>
+                            ) : (
+                              <>
+                                <span>•</span>
+                                <span style={{display: "flex", alignItems: "center", gap: "4px"}}>
+                                  <Users size={13} color="#7c3aed"/>
+                                  Operadores: <strong>{client.operatorsCount ?? 1}/{client.maxOperators ?? client.plan.maxOperators ?? 1}</strong>
+                                </span>
+                                <span>•</span>
+                                <span style={{display: "flex", alignItems: "center", gap: "4px"}}>
+                                  <Bot size={13} color="#7c3aed"/>
+                                  Consumo IA: <strong>{client.plan.quotaUsed ?? 0}/{client.plan.customQuotaOverride || client.plan.quotaLimit || 200}</strong>
+                                </span>
+                                <span>•</span>
+                                <span style={{display: "flex", alignItems: "center", gap: "4px"}}>
+                                  <Calendar size={13}/> Vence em: {client.plan.dueDate}
+                                </span>
+                              </>
+                            )}
                           </div>
 
                           {isBlocked && (client.plan.adminSuspensionReason || client.plan.adminInternalNote) && (

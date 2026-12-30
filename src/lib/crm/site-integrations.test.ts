@@ -1,11 +1,19 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import {
   DEFAULT_SITE_ORDER_TEMPLATES,
   buildStoreIntegrationPrompts,
   mergeSiteOrderTemplates,
   renderSiteOrderMessage,
 } from "./site-integrations-prompts";
+import {
+  buildSiteInstanceName,
+  hashIntegrationSecret,
+  isSameWhatsappNumber,
+  maskWhatsappForLog,
+  normalizeBrWhatsappDigits,
+} from "./site-integrations";
 
 describe("site-integrations-prompts", () => {
   it("renders all 3 delivery order stages and pickup variant cleanly", () => {
@@ -71,5 +79,37 @@ describe("site-integrations-prompts", () => {
     assert.match(prompts[4].prompt, /out_for_delivery/);
     assert.match(prompts[4].prompt, /delivered/);
     assert.match(prompts[5].prompt, /courier_app/);
+  });
+
+  it("enforces strict per-store tenant/instance/key isolation and masks customer phones", () => {
+    // Two stores with the exact same name still get completely separate WhatsApp instances
+    const instA = buildSiteInstanceName("Pizzaria Central", "SITE-0001");
+    const instB = buildSiteInstanceName("Pizzaria Central", "SITE-0002");
+    assert.notEqual(instA, instB);
+    assert.match(instA, /^site_/);
+    assert.match(instB, /^site_/);
+    assert.ok(!/_[2345]$/.test(instA));
+    assert.ok(!/_[2345]$/.test(instB));
+
+    // Keys hash uniquely
+    const hashA = hashIntegrationSecret("nwcrm_site_storeA_secret_key");
+    const hashB = hashIntegrationSecret("nwcrm_site_storeB_secret_key");
+    assert.notEqual(hashA, hashB);
+    assert.equal(hashA.length, 64);
+
+    // Phone normalization & masking never expose full digits
+    assert.equal(normalizeBrWhatsappDigits("(21) 98130-9575"), "5521981309575");
+    assert.equal(maskWhatsappForLog("5521981309575"), "219****9575");
+    assert.equal(isSameWhatsappNumber("21981309575", "5521981309575"), true);
+    assert.equal(isSameWhatsappNumber("21981309575", "5511999990000"), false);
+
+    // Notify and status routes NEVER read tenantId/siteId/instanceName from request body or query
+    const notifySrc = fs.readFileSync("src/app/api/crm/integrations/sites/notify/route.ts", "utf8");
+    const statusSrc = fs.readFileSync("src/app/api/crm/integrations/sites/status/route.ts", "utf8");
+    assert.match(notifySrc, /resolveSiteIntegrationByApiKey/);
+    assert.ok(!notifySrc.includes("body.tenantId"), "notify route must never trust tenantId from body");
+    assert.ok(!notifySrc.includes("body.siteId"), "notify route must never trust siteId from body");
+    assert.match(statusSrc, /resolveSiteIntegrationByApiKey/);
+    assert.ok(!statusSrc.includes("searchParams.get(\"tenantId\")"));
   });
 });

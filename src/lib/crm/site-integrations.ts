@@ -115,8 +115,10 @@ export function buildSiteInstanceName(storeName: string, siteCode: string): stri
 }
 
 export function isSameWhatsappNumber(a: string, b: string): boolean {
-  const ka = canonicalPhoneKey(a);
-  const kb = canonicalPhoneKey(b);
+  const na = normalizeBrWhatsappDigits(a) || a;
+  const nb = normalizeBrWhatsappDigits(b) || b;
+  const ka = canonicalPhoneKey(na);
+  const kb = canonicalPhoneKey(nb);
   if (!ka || !kb) return false;
   return ka === kb;
 }
@@ -395,6 +397,10 @@ export async function approveSiteIntegration(params: {
       body: {
         tenant_id: tenantId,
         business_description: JSON.stringify(settingsPayload),
+        ai_sending_enabled: false,
+        human_handoff_enabled: false,
+        campaigns_enabled: false,
+        automation_execution_enabled: false,
       },
     });
     if (!settingsRes.ok) {
@@ -402,12 +408,18 @@ export async function approveSiteIntegration(params: {
       await sbFetch(`crm_tenant_settings?tenant_id=eq.${encodeURIComponent(tenantId)}`, {
         method: "PATCH",
         prefer: "return=minimal",
-        body: { business_description: JSON.stringify(settingsPayload) },
+        body: {
+          business_description: JSON.stringify(settingsPayload),
+          ai_sending_enabled: false,
+          human_handoff_enabled: false,
+          campaigns_enabled: false,
+          automation_execution_enabled: false,
+        },
       });
     }
 
-    // 3. Provision isolated WhatsApp channel row for this store
-    await sbFetch("crm_channels", {
+    // 3. Provision isolated WhatsApp channel row for this store (slot 1)
+    const chInsertRes = await sbFetch("crm_channels", {
       method: "POST",
       prefer: "return=minimal",
       body: {
@@ -415,8 +427,17 @@ export async function approveSiteIntegration(params: {
         provider: "evolution",
         instance_name: instanceName,
         status: "disconnected",
+        slot_index: 1,
       },
     });
+    if (!chInsertRes.ok) {
+      return {
+        ok: false,
+        statusHttp: 500,
+        error: "channel_create_failed",
+        message: "Empresa criada, mas falhou ao reservar a instância isolada de WhatsApp.",
+      };
+    }
   } else {
     // Re-activating existing Empresa de Site
     await sbFetch(`crm_tenants?id=eq.${encodeURIComponent(tenantId)}`, {
@@ -585,7 +606,7 @@ async function resolveConnectedSiteInstance(integration: SiteIntegrationRecord):
   }
 
   const chRes = await sbFetch<Array<{ instance_name: string; status: string }>>(
-    `crm_channels?tenant_id=eq.${encodeURIComponent(integration.tenant_id)}&select=instance_name,status&order=updated_at.desc&limit=5`
+    `crm_channels?tenant_id=eq.${encodeURIComponent(integration.tenant_id)}&select=instance_name,status&order=created_at.desc&limit=5`
   );
   const channels = chRes.ok && Array.isArray(chRes.data) ? chRes.data : [];
   const preferred =
